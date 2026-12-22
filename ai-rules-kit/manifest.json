@@ -4,14 +4,14 @@
     "lessons_bytes": 2582,
     "lessons_lines": 18
   },
-  "channel": "test",
+  "channel": "release",
   "excluded_private_sources": [
     "Lessons-архив.md",
     "credential stores",
     "project files",
     "local settings"
   ],
-  "exported_at": "2026-12-22T11:55:27+03:00",
+  "exported_at": "2026-12-22T11:57:00+03:00",
   "files": [
     {
       "bytes": 14548,
@@ -479,9 +479,9 @@
       "sha256": "cc3cf3e58a73b56087ca968918c415e4725d851bf7bffd3f0163ad15103de51c"
     },
     {
-      "bytes": 364912,
+      "bytes": 364908,
       "path": "НАЧНИ С МЕНЯ.html",
-      "sha256": "f4f94be82bac3f3bac8441cda33600fcadd38ddeb5d4e2a5b75cea645442fc5f"
+      "sha256": "dece212ac86b3d1ba9f53a2baced7b01949498c06b8a85be7ff8d469a5b24461"
     }
   ],
   "kit_name": "ai-rules-kit",
@@ -494,6 +494,6 @@
     "{{WORKSPACE_ROOT}}"
   ],
   "schema_version": "1.0",
-  "title": "VT 1.0.0.2",
-  "version": "1.0.0.2"
+  "title": "V1.0.0",
+  "version": "1.0.0"
 }
