@@ -1513,7 +1513,8 @@ class UpdateJournal:
         # Keep the latest profile until every other restore can be safely retried.
         for path, saved, archive in sorted(reversed(changes), key=lambda item: item[0] == self.profile_path):
             if saved is None:
-                if archive.exists() or _is_symlink_or_junction(archive):
+                # The same bytes are there after a retry: the first time the file was busy and could not leave its place.
+                if _is_symlink_or_junction(archive) or archive.exists() and archive.read_bytes() != path.read_bytes():
                     raise ValueError("Файл восстановления уже существует")
                 shutil.move(str(path), str(archive))
             else:
@@ -1528,7 +1529,9 @@ class UpdateJournal:
     def keep_own_changes(self, index, row, path):
         """The person went on working after the update. Their text stays, only the kit's own part goes back. None — not clear how."""
         now = path.read_bytes()
-        report = "/ai-rules/audit/" in path.as_posix()  # measurements: the second phase rewrites them, a person does not
+        root = self.targets[path]
+        inside = path.relative_to(root).as_posix() if root.name == "ai-rules" else ""  # place inside the installed kit
+        report = inside.startswith("audit/")  # measurements: the second phase rewrites them, a person does not
         if row["before"] is None:
             return now if report else None
         saved = _ensure_safe_path(self.folder / f"original-{index}", root=self.folder).read_bytes()
@@ -1536,9 +1539,9 @@ class UpdateJournal:
             raise ValueError("Повреждена резервная копия")
         if report:
             return saved
-        if any(path.as_posix().endswith("/ai-rules/" + rel) for rel in (*USER_EDITABLE_FILES, TABLE_THEME_REL)):
+        if inside in (*USER_EDITABLE_FILES, TABLE_THEME_REL):
             return now
-        if "/ai-rules/" in path.as_posix():
+        if inside:
             return None  # a kit file: its text may mention the markers, but it is not a rules file of a program
         try:
             if path == self.profile_path:

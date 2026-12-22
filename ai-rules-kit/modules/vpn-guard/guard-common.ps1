@@ -139,7 +139,7 @@ function Get-GuardLongPath([string]$Path) {
         # «*» .NET в пути не принимает: раскрываем целые папки до неё.
         $star = $full.IndexOf('*')
         $cut = if ($star -lt 0) { $full.Length } else { $full.LastIndexOf('\', $star) }
-        try { $full = [IO.Path]::GetFullPath($full.Substring(0, $cut)) + $full.Substring($cut) } catch {}
+        if ($full.Substring(0, $cut) -match '~\d') { try { $full = [IO.Path]::GetFullPath($full.Substring(0, $cut)) + $full.Substring($cut) } catch {} }
     }
     return $full
 }

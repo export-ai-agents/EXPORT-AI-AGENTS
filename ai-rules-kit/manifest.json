@@ -11,12 +11,12 @@
     "project files",
     "local settings"
   ],
-  "exported_at": "2026-12-22T11:43:16+03:00",
+  "exported_at": "2026-12-22T11:55:27+03:00",
   "files": [
     {
       "bytes": 14548,
       "path": "CHAT_QUESTIONS.md",
-      "sha256": "562c42581f199386c5e4ce4d3ff89adab4edd2d95435e872ca59b8c6a7ce46d8"
+      "sha256": "80c7651f35084c36425bb2403b5d18c296b1afa1a1b70038a35e286904b85ffb"
     },
     {
       "bytes": 11825,
@@ -241,12 +241,12 @@
     {
       "bytes": 6,
       "path": "modules/vpn-guard/VERSION",
-      "sha256": "5dae0c0a5ed3cdaa78704e25bb38d72c31018311e933283d06ed4f93360bfc6c"
+      "sha256": "2bde3ae39f59ee21201f87089cf7d215cf58ea437711e3d8e3e65fbc3078c798"
     },
     {
-      "bytes": 43447,
+      "bytes": 43494,
       "path": "modules/vpn-guard/guard-common.ps1",
-      "sha256": "57a4db6298e3275cab4b532accbb0bd4b68df8618126025573a1c4f72886b598"
+      "sha256": "9397bad97e55a7c3f4417a01a692aaddc2272f63a70aea74b0b3ea474de8a8d7"
     },
     {
       "bytes": 10999,
@@ -424,9 +424,9 @@
       "sha256": "e02e586ee3f35c8e63dd5c6779290d2a6eab2762348fd90f42f518eede5e7ccd"
     },
     {
-      "bytes": 112426,
+      "bytes": 112662,
       "path": "tools/install_kit.py",
-      "sha256": "a7cc71b67679f4edd104ab0cb1b7ab7225a40b78df97782605e21b9be9a1b407"
+      "sha256": "d3d7058c6e1fe76100b8bc96b76d270718b699e8781e26676a881b3040aa5fcf"
     },
     {
       "bytes": 4209,
@@ -454,9 +454,9 @@
       "sha256": "f07621c73422b397e3ddc659da9b7e9a9abb4d4e647935c2398f2b257cefd20f"
     },
     {
-      "bytes": 24726,
+      "bytes": 24832,
       "path": "tools/update_kit.py",
-      "sha256": "b73799310f4ebca4e075652a1705ed65e0c5968f3b378f68bdb74248fc6129a5"
+      "sha256": "9fb041fbca41d8292faf9e3794ddca69bbc777cbcf2da5a3c9132a7829b7bd55"
     },
     {
       "bytes": 27604,
@@ -481,7 +481,7 @@
     {
       "bytes": 364912,
       "path": "НАЧНИ С МЕНЯ.html",
-      "sha256": "6e9c99f8c11c7f503253cdf6e7ca5ab3c274a7f0c417e7f619e3676430b18096"
+      "sha256": "f4f94be82bac3f3bac8441cda33600fcadd38ddeb5d4e2a5b75cea645442fc5f"
     }
   ],
   "kit_name": "ai-rules-kit",
@@ -494,6 +494,6 @@
     "{{WORKSPACE_ROOT}}"
   ],
   "schema_version": "1.0",
-  "title": "VT 1.0.0.1",
-  "version": "1.0.0.1"
+  "title": "VT 1.0.0.2",
+  "version": "1.0.0.2"
 }

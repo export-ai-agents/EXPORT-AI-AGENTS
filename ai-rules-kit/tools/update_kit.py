@@ -262,6 +262,7 @@ class Updater:
         if len(raw) != card["bytes"] or hashlib.sha256(raw).hexdigest() != card["sha256"]:
             raise UpdateError("Скачанный архив не совпал с описанием выпуска. Ничего не меняю")
         kit = unpack(package, place, title)
+        stuck = self.unfinished()  # an older story, not this installation
         for step in (("--dry-run",), ("--apply", "--consent", "--reapply"), ("--check",)):
             try:
                 done = self.run_installer(kit, *step)
@@ -273,7 +274,7 @@ class Updater:
             if done.returncode:
                 said = (done.stdout + done.stderr).strip()[-1500:]
                 print(said)
-                if step[0] == "--apply" and not self.cancel_unfinished():
+                if step[0] == "--apply" and self.unfinished() != stuck and not self.cancel_unfinished():
                     raise UpdateError("❗ Установка прервана, и вернуть прежние файлы сразу не вышло: какой-то файл занят. Закройте программы ИИ и запустите --undo --consent")
                 if "Конфликт с локальным файлом" in said:
                     raise UpdateError(f"Осталась {self.title}: вы меняли файл набора, он назван выше. Переименуйте его, повторите обновление и перенесите свои правки в файл правил своей программы, вне блока AI-RULES-KIT")
