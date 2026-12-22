@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Пайплайн проекта</title>
+<style>
+:root{
+  --tk-bg:#ffffff;
+  --tk-fg:#171717;
+  --tk-muted-fg:#6b7280;
+  --tk-muted:#f3f4f6;
+  --tk-card:#ffffff;
+  --tk-border:#e5e7eb;
+  --tk-border-strong:#d1d5db;
+  --tk-accent:#2563eb;
+  --tk-ok:#16a34a;
+  --tk-warn:#d97706;
+  --tk-err:#dc2626;
+  --tk-rev:#9333ea;
+  --tk-wait:#64748b;
+  --tk-radius:8px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --tk-bg:#141416;
+    --tk-fg:#f3f4f6;
+    --tk-muted-fg:#9ca3af;
+    --tk-muted:#26272b;
+    --tk-card:#1c1d21;
+    --tk-border:#2e3036;
+    --tk-border-strong:#3f424b;
+    --tk-accent:#60a5fa;
+    --tk-ok:#4ade80;
+    --tk-warn:#fbbf24;
+    --tk-err:#f87171;
+    --tk-rev:#c084fc;
+    --tk-wait:#94a3b8;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:16px;
+  font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);
+  background:var(--background,var(--tk-bg));
+  color:var(--foreground,var(--tk-fg));
+  font-size:13px;
+  line-height:1.45;
+}
+.wrap{max-width:1180px;margin:0 auto}
+.meta{font-size:11px;color:var(--muted-foreground,var(--tk-muted-fg));margin:0 0 4px}
+h3{margin:0 0 12px;font-size:16px;font-weight:700}
+h3 .sub{font-weight:400;font-size:12px;color:var(--muted-foreground,var(--tk-muted-fg))}
+.tog{font-size:11.5px;color:var(--muted-foreground,var(--tk-muted-fg));margin:0 0 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;user-select:none}
+.blk{border:1px solid var(--border,var(--tk-border));border-radius:var(--radius,var(--tk-radius));margin-bottom:12px;background:var(--card,var(--tk-card));overflow:hidden}
+summary{cursor:pointer;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;list-style:none}
+summary::-webkit-details-marker{display:none}
+.bl{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-weight:800;font-size:15px}
+.bn{font-weight:700}
+.gate{font-size:11px;color:var(--muted-foreground,var(--tk-muted-fg));flex-basis:100%;order:5}
+.pw{display:flex;align-items:center;gap:8px;margin-left:auto}
+.prog{width:76px;height:6px;background:var(--muted,var(--tk-muted));border-radius:3px;overflow:hidden}
+.prog b{display:block;height:100%;background:var(--tk-ok)}
+.cnt{font-size:11px;color:var(--muted-foreground,var(--tk-muted-fg));white-space:nowrap;font-variant-numeric:tabular-nums}
+.head,.row{display:grid;grid-template-columns:40px minmax(160px,1.6fr) minmax(130px,1fr) minmax(130px,1fr) 96px 34px 60px 98px 44px;gap:0 12px;padding:12px 14px;border-top:1px solid var(--border,var(--tk-border));align-items:start;position:relative}
+.head{font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted-foreground,var(--tk-muted-fg));font-weight:600;padding-top:7px;padding-bottom:7px}
+.row.done{opacity:.6}
+.row.chg::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--tk-accent)}
+.id{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-weight:800}
+.n{font-weight:700}
+.d{color:var(--muted-foreground,var(--tk-muted-fg));font-size:12px;margin-top:3px}
+.git{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-size:10.5px;color:var(--muted-foreground,var(--tk-muted-fg));margin-top:5px}
+.who{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-size:11.5px;line-height:1.6}
+.who .c{font-family:var(--font-sans,system-ui,sans-serif);font-size:11px;color:var(--muted-foreground,var(--tk-muted-fg))}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+.bars{display:inline-flex;gap:2px;vertical-align:middle;margin-left:4px}
+.bars i{width:4px;height:10px;border-radius:1px;background:var(--border,var(--tk-border-strong))}
+.bars i.on{background:var(--foreground,var(--tk-fg))}
+.warn{font-family:var(--font-sans,system-ui,sans-serif);font-size:10.5px;color:var(--tk-warn)}
+.ind{font-family:var(--font-sans,system-ui,sans-serif);font-size:10.5px;color:var(--tk-rev)}
+.was{display:block;font-family:var(--font-sans,system-ui,sans-serif);font-size:10.5px;color:var(--tk-accent);margin-top:2px}
+.was s{color:var(--muted-foreground,var(--tk-muted-fg))}
+.up{color:var(--tk-ok);font-weight:700}
+.dn{color:var(--tk-err);font-weight:700}
+body.nochg .was,body.nochg .row.chg::before{display:none}
+.info{display:contents}
+.stw{display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.st{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
+.s-new{background:rgba(59,130,246,.16);color:var(--tk-accent)}
+.s-work{background:rgba(245,158,11,.16);color:var(--tk-warn)}
+.s-rev{background:rgba(168,85,247,.16);color:var(--tk-rev)}
+.s-wait{background:rgba(100,116,139,.16);color:var(--tk-wait)}
+.s-done{background:rgba(22,163,74,.16);color:var(--tk-ok)}
+.pr{font-weight:800;font-size:12px}
+.p1{color:var(--tk-err)}.p2{color:var(--tk-warn)}.p3{color:var(--muted-foreground,var(--tk-muted-fg))}
+.rd{font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rd.hot{color:var(--tk-err);font-weight:700}
+.tm{font-size:11.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tm small{display:block;color:var(--muted-foreground,var(--tk-muted-fg));font-size:10.5px;margin-top:2px}
+.dep{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-size:11.5px;color:var(--muted-foreground,var(--tk-muted-fg))}
+.ty{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:0 4px;margin-left:6px;vertical-align:1px}
+.afk{color:var(--muted-foreground,var(--tk-muted-fg));border:1px solid var(--border,var(--tk-border-strong))}
+.hitl{color:var(--tk-err);border:1px solid var(--tk-err)}
+.chk{display:inline-block;font-size:10.5px;margin-left:6px;color:var(--tk-err);white-space:nowrap}
+.chk.ok{color:var(--tk-ok)}
+.lbl{display:none}
+.log{border:1px solid var(--border,var(--tk-border));border-radius:var(--radius,var(--tk-radius));margin:4px 0 12px;background:var(--card,var(--tk-card))}
+.log summary{font-weight:700;font-size:13px}
+.log ul{margin:0;padding:0 14px 12px 30px;font-size:12px}
+.log li{margin:4px 0}
+.log .tid{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-weight:800}
+.log .why{color:var(--muted-foreground,var(--tk-muted-fg))}
+.leg{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px 18px;font-size:11px;color:var(--muted-foreground,var(--tk-muted-fg))}
+.leg b{color:var(--foreground,var(--tk-fg))}
+.leg div{line-height:1.55}
+@media (min-width:721px){
+  .row .info .stw{order:1}.row .pr{order:2}.row .info .rd{order:3}.row .info .tm{order:4}.row .info .dep{order:5}
+}
+@media (max-width:720px){
+  body{padding:10px}
+  .head{display:none}
+  .row{grid-template-columns:30px 1fr auto;grid-template-areas:"id main pr" ". exe exe" ". rev rev" ". info info";gap:6px 8px}
+  .id{grid-area:id}.main{grid-area:main}.pr{grid-area:pr}.exe{grid-area:exe}.rev{grid-area:rev}
+  .info{grid-area:info;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  .stw{flex-direction:row;align-items:center;gap:6px}
+  .lbl{display:inline;font-family:var(--font-sans,system-ui,sans-serif);font-size:10.5px;color:var(--muted-foreground,var(--tk-muted-fg));margin-right:4px}
+  .tm small{display:inline;margin-left:4px}
+  .pw{margin-left:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="meta" id="meta"></p>
+  <h3 id="title"></h3>
+  <label class="tog"><input type="checkbox" id="tg" checked> показывать изменения с прошлой версии</label>
+  <details class="log" id="logbox" open><summary id="logt"></summary><ul id="logl"></ul></details>
+  <div id="w"></div>
+  <div class="leg">
+    <div><b>Важность</b><br><span class="pr p1">P1</span> делать сейчас — без него стоит работа<br><span class="pr p2">P2</span> следующим, после P1<br><span class="pr p3">P3</span> когда будет время</div>
+    <div><b>Интеллект (effort)</b><br><span id="efleg"></span></div>
+    <div><b>Тип</b><br><span class="ty afk" style="margin-left:0">AFK</span> исполнитель делает сам<br><span class="ty hitl" style="margin-left:0">HITL</span> нужен <span id="user_leg">{{USER_NAME}}</span>: <span class="chk" style="margin-left:0">☐ ждёт</span> <span class="chk ok">☑ проверено</span></div>
+    <div><b>Проверяющий</b><br>Модель другой компании. <span class="warn">⚠ лимит</span> — у других исчерпан лимит, проверяет та же компания.</div>
+    <div><b>Круг правок</b><br>1–2 — норма. <span class="rd hot">3+ ⚑</span> — стоп, <span class="ind">независимый проверяющий</span> вне контекста.</div>
+    <div><b>Изменения</b><br><span style="color:var(--tk-accent)">▍</span> синяя полоска — тикет менялся.<br><span class="was"><s>было</s> → стало</span><span class="up">▲</span> интеллект выше · <span class="dn">▼</span> ниже</div>
+  </div>
+</div>
+<script id="pipeline-data" type="application/json">
+{
+  "title": "Пайплайн: Демо-проект",
+  "subtitle": "пример данных",
+  "user_name": "{{USER_NAME}}",
+  "meta": {"created": "2026-01-15", "ver": 2, "prev": 1, "upd": "2026-01-15 12:00", "build": "1 с"},
+  "chapters": [
+    {
+      "l": "1",
+      "n": "Базовая настройка",
+      "gate": "независимая глава",
+      "open": true,
+      "t": [
+        {"id": "1a", "n": "Конфигурация среды", "d": "Единый файл настроек и проверка схемы", "ty": "AFK", "ex": ["OpenAI", "gpt-5", "medium"], "rv": ["Anthropic", "Sonnet", "high"], "s": "done", "p": 1, "rd": 1, "pl": "20 мин", "sp": "16 мин", "dep": "—", "br": "feat-1a", "cm": "a1b2c3d"},
+        {"id": "1b", "n": "Проверка приёмки", "d": "Сверка критериев и запуск тестов", "ty": "HITL", "ok": 1, "ex": ["Google", "Gemini", "high"], "rv": ["OpenAI", "gpt-5", "high", "ind"], "s": "done", "p": 1, "rd": 2, "pl": "30 мин", "sp": "28 мин", "dep": "1a", "br": "feat-1b", "cm": "e4f5a6b"}
+      ]
+    },
+    {
+      "l": "2",
+      "n": "Основной модуль",
+      "gate": "ворота: начинается после главы 1",
+      "open": true,
+      "t": [
+        {"id": "2a", "n": "Обработка данных", "d": "Чтение, валидация и сохранение отчёта", "ty": "AFK", "ex": ["Anthropic", "Sonnet", "high"], "rv": ["Google", "Gemini", "medium"], "s": "work", "p": 1, "rd": 1, "pl": "35 мин", "sp": "14 мин", "dep": "1b", "br": "feat-2a", "cm": "—", "ch": {"ex": ["Anthropic", "Sonnet", "medium"], "s": "new"}},
+        {"id": "2b", "n": "Итоговая проверка", "d": "Сквозной тест на контрольном наборе", "ty": "HITL", "ok": 0, "ex": ["OpenAI", "gpt-5", "medium"], "rv": ["Anthropic", "Sonnet", "medium"], "s": "wait", "p": 2, "rd": 0, "pl": "20 мин", "sp": "—", "dep": "2a", "br": "—", "cm": "—"}
+      ]
+    }
+  ],
+  "log": [
+    ["2a", "интеллект", "medium", "high ▲", "усложнилась логика валидации"],
+    ["2a", "статус", "Новый", "В работе", "глава 1 завершена"]
+  ]
+}
+</script>
+<script>
+(function(){
+  const D=JSON.parse(document.getElementById('pipeline-data').textContent);
+  const META=D.meta||{};
+  const UNAME=D.user_name||'{{USER_NAME}}';
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const has=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k);
+  document.title=D.title||'Пайплайн';
+  document.getElementById('meta').textContent=`Пайплайн создан ${META.created||'—'} · версия ${META.ver||1} · обновлено ${META.upd||'—'} · сборка ${META.build||'—'}`;
+  document.getElementById('title').innerHTML=esc(D.title||'Пайплайн')+(D.subtitle?` <span class="sub">— ${esc(D.subtitle)}</span>`:'');
+  document.getElementById('user_leg').textContent=UNAME;
+  const CO={Anthropic:'#d97757',OpenAI:'#10a37f',Google:'#4285f4',DeepSeek:'#4d6bfe',Other:'#6b7280'};
+  const ST={new:['Новый','s-new'],work:['В работе','s-work'],rev:['Проверка','s-rev'],wait:['Ждёт','s-wait'],done:['Закрыт','s-done']};
+  const EF={low:1,medium:2,high:3,xhigh:4};
+  const bars=e=>'<span class="bars">'+[1,2,3,4].map(i=>`<i class="${i<=(EF[e]||0)?'on':''}"></i>`).join('')+'</span>';
+  document.getElementById('efleg').innerHTML=['low','medium','high','xhigh'].map(e=>bars(e)+' '+e).join(' · ');
+  const same=(a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1]&&a[2]===b[2];
+  function who(x,lbl,old){
+    if(!x||!x.length)return `<span class="lbl">${esc(lbl)}</span>—`;
+    const [c,m,e,f]=x;
+    const dotColor=has(CO,c)?CO[c]:CO.Other;
+    let s=`<span class="lbl">${esc(lbl)}</span><span class="dot" style="background:${dotColor}"></span><span class="c">${esc(c)}</span> ${esc(m)}${bars(e)}${f==='limit'?' <span class="warn">⚠ лимит</span>':''}${f==='ind'?' <span class="ind">независимый</span>':''}`;
+    if(old&&!same(old,x)){
+      let txt;
+      if(old[0]===c&&old[1]===m){
+        const up=(EF[e]||0)>(EF[old[2]]||0);
+        txt=`интеллект <s>${esc(old[2])}</s> → ${esc(e)} <span class="${up?'up':'dn'}">${up?'▲':'▼'}</span>`;
+      }else{
+        txt=`<s>${esc(old[0])} ${esc(old[1])}${old[3]==='limit'?' ⚠':''}</s> → сейчас`;
+      }
+      s+=`<span class="was">${txt}</span>`;
+    }
+    return s;
+  }
+  const LOG=D.log||[];
+  const logbox=document.getElementById('logbox');
+  if(!LOG.length){logbox.style.display='none';}
+  else{
+    document.getElementById('logt').textContent=`Что изменилось: версия ${META.prev||0} → ${META.ver||1} (${LOG.length})`;
+    document.getElementById('logl').innerHTML=LOG.map(([t,f,a,b,why])=>`<li><span class="tid">${esc(t)}</span> · ${esc(f)}: <s style="color:var(--muted-foreground,var(--tk-muted-fg))">${esc(a)}</s> → <b>${esc(b)}</b> <span class="why">— ${esc(why)}</span></li>`).join('');
+  }
+  const w=document.getElementById('w');
+  w.innerHTML=(D.chapters||[]).map(b=>{
+    const items=b.t||[];
+    const done=items.filter(x=>x.s==='done').length;
+    const pct=items.length?Math.round(done/items.length*100):0;
+    return `<details class="blk" ${b.open!==false?'open':''}><summary><span class="bl">${esc(b.l)}</span><span class="bn">${esc(b.n)}</span><span class="pw"><span class="prog"><b style="width:${pct}%"></b></span><span class="cnt">${done}/${items.length}</span></span><span class="gate">${esc(b.gate||'')}</span></summary>`+
+    '<div class="head"><span>№</span><span>Тикет</span><span>Исполнитель</span><span>Проверяющий</span><span>Статус</span><span>P</span><span>Круг</span><span>Время</span><span>←</span></div>'+
+    items.map(t=>{
+      const ch=t.ch||{};
+      const st=has(ST,t.s)?ST[t.s]:ST.new;
+      const oldSt=ch.s?(has(ST,ch.s)?ST[ch.s]:[ch.s,'s-new']):null;
+      const rd=Math.max(0,Math.floor(Number(t.rd)||0));
+      const prio=Math.min(3,Math.max(1,Math.floor(Number(t.p)||2)));
+      return `<div class="row ${t.s==='done'?'done':''} ${t.ch?'chg':''}">`+
+      `<span class="id">${esc(t.id)}</span>`+
+      `<div class="main"><div><span class="n">${esc(t.n)}</span><span class="ty ${t.ty==='HITL'?'hitl':'afk'}">${esc(t.ty||'AFK')}</span>${t.ty==='HITL'?(t.ok?'<span class="chk ok">☑ проверено</span>':`<span class="chk">☐ ждёт: ${esc(UNAME)}</span>`):''}</div><div class="d">${esc(t.d||'')}</div><div class="git">${!t.br||t.br==='—'?'ветки ещё нет':`ветка ${esc(t.br)} · коммит ${esc(t.cm||'—')}`}</div></div>`+
+      `<div class="who exe">${who(t.ex,'делает',ch.ex)}</div>`+
+      `<div class="who rev">${who(t.rv,'проверяет',ch.rv)}</div>`+
+      `<div class="info"><span class="stw"><span class="st ${st[1]}">${esc(st[0])}</span>${oldSt?`<span class="was">было <s>${esc(oldSt[0])}</s></span>`:''}</span><span class="rd ${rd>=3?'hot':''}"><span class="lbl">круг</span>${rd||'—'}${rd>=3?' ⚑':''}</span><span class="tm"><span class="lbl">время</span>${esc(t.sp||'—')}<small>план ${esc(t.pl||'—')}</small></span><span class="dep"><span class="lbl">ждёт</span>${esc(t.dep||'—')}</span></div>`+
+      `<span class="pr p${prio}">P${prio}</span></div>`;
+    }).join('')+'</details>';
+  }).join('');
+  document.getElementById('tg').addEventListener('change',e=>document.body.classList.toggle('nochg',!e.target.checked));
+})();
+</script>
+</body>
+</html>

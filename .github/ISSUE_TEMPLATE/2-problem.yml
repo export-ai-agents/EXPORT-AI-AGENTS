@@ -1,0 +1,40 @@
+name: Сломалось
+description: Установка, обновление, страница, модуль
+title: "Сломалось: "
+labels: ["ошибка"]
+body:
+  - type: markdown
+    attributes:
+      value: "❗ Без паролей, ключей, ссылок `vless://`, `profile.json` и текстов ваших правил."
+  - type: input
+    id: version
+    attributes:
+      label: Версия набора
+      description: Внизу первой страницы, например VT 1.0.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: place
+    attributes:
+      label: Где сломалось
+      options: [Страница настройки, Установка, Обновление или возврат, Ответы ИИ, Таблицы, Пароли, VPN и Kill Switch, Другое]
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: Компьютер
+      options: [Windows, macOS, Linux, Телефон]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Что делали, чего ждали и что вышло
+      description: Текст ошибки скопируйте целиком. Имя пользователя в путях замените на «я».
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Файл отзыва, если получилось собрать

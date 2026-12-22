@@ -1,0 +1,499 @@
+{
+  "audit": {
+    "leaks_found": 0,
+    "lessons_bytes": 2582,
+    "lessons_lines": 18
+  },
+  "channel": "test",
+  "excluded_private_sources": [
+    "Lessons-архив.md",
+    "credential stores",
+    "project files",
+    "local settings"
+  ],
+  "exported_at": "2026-12-22T11:29:52+03:00",
+  "files": [
+    {
+      "bytes": 14548,
+      "path": "CHAT_QUESTIONS.md",
+      "sha256": "33a4629eb2408d1d370d773aed3529471add9737c533374eed551f0e5e85337b"
+    },
+    {
+      "bytes": 11825,
+      "path": "EXPORT_TEST.md",
+      "sha256": "f867ceb0cf45dbc33ad59e6aa8c48475fada2a871f10642ec619db9c3e13e803"
+    },
+    {
+      "bytes": 8248,
+      "path": "ONBOARDING.md",
+      "sha256": "564030727381b9419bbdbdbae4e6ba4f1d2c436e9e12a4936e4850772dda4fbd"
+    },
+    {
+      "bytes": 6086,
+      "path": "ONEFILE_PROMPT.md",
+      "sha256": "09bf1dbac3f72a0c28612765299bee816e720adbe8f1d8075fa82b52ca93ade1"
+    },
+    {
+      "bytes": 5300,
+      "path": "OPTIMIZE_EXISTING.md",
+      "sha256": "0562662c675a41a7fff24a6ace20c6dfcd624944df241152d339eb3b5e3b3d11"
+    },
+    {
+      "bytes": 4383,
+      "path": "README.md",
+      "sha256": "7d8dda024707754563da26a3544cef2fe8bba91941cb3f3dcf288defe5d10ea8"
+    },
+    {
+      "bytes": 3962,
+      "path": "README_RU.md",
+      "sha256": "bf2c161e9315a6059f0bdfe0c624caba4b7ea5c13612e1458da0a94a0fe64ddd"
+    },
+    {
+      "bytes": 18315,
+      "path": "START_HERE.md",
+      "sha256": "3d0261b68b9122ad77fb5581cdc3d58b8ba18cdb6c1084c85a86e1e0c1f1233a"
+    },
+    {
+      "bytes": 5781,
+      "path": "adapters/claude/CLAUDE.snippet.md",
+      "sha256": "638b8e1f160be02c7f835da28ab9e6f0531ff31e04d906b5b851ea7197ac8510"
+    },
+    {
+      "bytes": 5781,
+      "path": "adapters/codex/AGENTS.snippet.md",
+      "sha256": "638b8e1f160be02c7f835da28ab9e6f0531ff31e04d906b5b851ea7197ac8510"
+    },
+    {
+      "bytes": 5781,
+      "path": "adapters/cursor/cursorrules.md",
+      "sha256": "638b8e1f160be02c7f835da28ab9e6f0531ff31e04d906b5b851ea7197ac8510"
+    },
+    {
+      "bytes": 5781,
+      "path": "adapters/gemini/GEMINI.snippet.md",
+      "sha256": "638b8e1f160be02c7f835da28ab9e6f0531ff31e04d906b5b851ea7197ac8510"
+    },
+    {
+      "bytes": 5781,
+      "path": "adapters/generic/SYSTEM_PROMPT.md",
+      "sha256": "638b8e1f160be02c7f835da28ab9e6f0531ff31e04d906b5b851ea7197ac8510"
+    },
+    {
+      "bytes": 1291,
+      "path": "agents/code-reviewer.md",
+      "sha256": "56c530b268299e6a9af02c3c31c076fb897e8773e787959a4e5f9f09797b98d7"
+    },
+    {
+      "bytes": 1047,
+      "path": "agents/planner.md",
+      "sha256": "e6c00e797ba1ab396e87fa2edc14aaded391fea332021c80137507efa9be1212"
+    },
+    {
+      "bytes": 1224,
+      "path": "agents/proverka-oshibok.md",
+      "sha256": "25aff3e16347c67130b37f8932a06c150f5c2dd0181764853fab58dca662acc8"
+    },
+    {
+      "bytes": 1563,
+      "path": "agents/proverka-tz.md",
+      "sha256": "aa2f190fe4f6be0950b206218e32da3ee5746ba12c8ef5712d74b6a400e8cd34"
+    },
+    {
+      "bytes": 1123,
+      "path": "agents/security-reviewer.md",
+      "sha256": "59c056e6143e1d9a5e8ecab9a2260b1c3ea4a27fe22b89727c982f48410d1116"
+    },
+    {
+      "bytes": 1052,
+      "path": "agents/silent-failure-hunter.md",
+      "sha256": "44ea90b409992e82aa4e3b7ece20ec1bd04c7abf5001b05b42b8434f4f9e519f"
+    },
+    {
+      "bytes": 513,
+      "path": "commands/exporttest/SKILL.md",
+      "sha256": "2941945944df6e3c995136ae6c8304456767b50b1ff45a79c784c8fe199c7823"
+    },
+    {
+      "bytes": 2582,
+      "path": "lessons/Lessons.md",
+      "sha256": "6b1549edd9043c3f9571f085fc785d0dc284444b77a03a07dbd6f225a828f77d"
+    },
+    {
+      "bytes": 947,
+      "path": "lessons/lessons-format.md",
+      "sha256": "25dc3560d2db6ad93298877c1d56dcb777d354d4d71ba1bbe6850d88a89dfccc"
+    },
+    {
+      "bytes": 6708,
+      "path": "modules/orca-shutdown/README.md",
+      "sha256": "695d1c28f542ae3eb6e59ef2ff1a3b85bebc253a8356ac5e1889836cec2f3e23"
+    },
+    {
+      "bytes": 3464,
+      "path": "modules/orca-shutdown/chrome-policy.ps1",
+      "sha256": "27f7a58136564811eab1284f4b13c10a77c8de6024b79a8a6e94d10e3d70564f"
+    },
+    {
+      "bytes": 3455,
+      "path": "modules/orca-shutdown/install.ps1",
+      "sha256": "b38535473631bdb00e07f5a0e66bdf103abf5d6a7f10d0aa55aa675234e411f0"
+    },
+    {
+      "bytes": 6349,
+      "path": "modules/orca-shutdown/privacy.ps1",
+      "sha256": "cd16db1af02e2bd9a8491d21f946d40eea355f401b2980fd7797954fa9c01a63"
+    },
+    {
+      "bytes": 5515,
+      "path": "modules/orca-shutdown/status.ps1",
+      "sha256": "be5ee134f9eab3ddbf108fae8ee1aa5b16ce233861e8a9b61b06c5c9d3085145"
+    },
+    {
+      "bytes": 887,
+      "path": "modules/orca-shutdown/tests/check_toml.py",
+      "sha256": "2eef0ca2248c8e6619b120081fc3dc5dc43fb12fd7234ea13e02eb1822439f31"
+    },
+    {
+      "bytes": 1564,
+      "path": "modules/orca-shutdown/tests/fakeapp.ps1",
+      "sha256": "1670715e2538a472b2cf0110121cc38da8ecca328f0c9d816b6f8b11a101c5ed"
+    },
+    {
+      "bytes": 4385,
+      "path": "modules/orca-shutdown/tests/test_privacy.ps1",
+      "sha256": "b75dcf67b698d6221d9cd8156d4741ad5c52fad63f635921abbe159d63a83634"
+    },
+    {
+      "bytes": 18558,
+      "path": "modules/orca-shutdown/tests/test_watchdog.ps1",
+      "sha256": "2e096bef99a4013ac82938ccfa69f65ae6ff4b9fa4cb65faa3fadcdbd2036924"
+    },
+    {
+      "bytes": 26338,
+      "path": "modules/orca-shutdown/watchdog.ps1",
+      "sha256": "e05a3a62cb314cb4566a2eacd92b829290f28a6f7c0b2900fb20e596dd4b6da1"
+    },
+    {
+      "bytes": 3097,
+      "path": "modules/orca-shutdown/winvis.ps1",
+      "sha256": "c6ab7ebb7fe7a884fb8a4004033eff4a321b336093c42125626c094b510c2b17"
+    },
+    {
+      "bytes": 5861,
+      "path": "modules/password-vault/README.md",
+      "sha256": "196190ab79b317fa3cf2abd9783645dc9cf9b9eda63231c15a8562dfbf6782d3"
+    },
+    {
+      "bytes": 2194,
+      "path": "modules/password-vault/add.ps1",
+      "sha256": "c13acc947812e862befd62427f3340efb14f0d5769c20464c7af51d28d46da91"
+    },
+    {
+      "bytes": 800,
+      "path": "modules/password-vault/list.ps1",
+      "sha256": "3f1befdda7da8795d8f9b7688f6197baed3acf97b4cda3f081d340248d793da8"
+    },
+    {
+      "bytes": 2142,
+      "path": "modules/password-vault/new-password.ps1",
+      "sha256": "e718b278eb5fd85b313b90e08c68beea58316942b405744f3861d948df774d3f"
+    },
+    {
+      "bytes": 1343,
+      "path": "modules/password-vault/show.ps1",
+      "sha256": "02319ce262fa78fbe14865a29ef0033a862628e5c045cc231d628ac3f86a9c02"
+    },
+    {
+      "bytes": 11080,
+      "path": "modules/password-vault/tests/test_vault.ps1",
+      "sha256": "76e1f187c38ee7f75821bb4db4e5aa643a0635e9bd60b17290482a3f9e427ba1"
+    },
+    {
+      "bytes": 4276,
+      "path": "modules/password-vault/use-password.ps1",
+      "sha256": "27a81a1ae4a1ca6c015ef6af1493900b05cf5f45f040956f7cecfec7815b3be2"
+    },
+    {
+      "bytes": 8577,
+      "path": "modules/password-vault/vault-common.ps1",
+      "sha256": "019cb484a6b3622a25705b685161bd7b32a521a44d38874deadf91cb07f9bf14"
+    },
+    {
+      "bytes": 85,
+      "path": "modules/password-vault/Добавить пароль.cmd",
+      "sha256": "ccbb56334aad17888d0beedc503bf4002dcd3a8889d9a5070b82d069de6e86bd"
+    },
+    {
+      "bytes": 78,
+      "path": "modules/password-vault/Показать пароль.cmd",
+      "sha256": "04eeb7a30a8c781d313a05e610299ad1fdd0b284dc1150169de19f4a23e8a903"
+    },
+    {
+      "bytes": 86,
+      "path": "modules/password-vault/Список паролей.cmd",
+      "sha256": "ad5ed927e6634b625ac5c394f04794b2adca71f276802250be3dbebcfb22b5c7"
+    },
+    {
+      "bytes": 11093,
+      "path": "modules/vpn-guard/README.md",
+      "sha256": "b345c54d1e4ba37d842167f7661b168eacea80cca562d8a31aae0a6e0a516d64"
+    },
+    {
+      "bytes": 6,
+      "path": "modules/vpn-guard/VERSION",
+      "sha256": "77123b8e4bdbd54505bf6e8021527ac60281602a06fe307564532c4dba39dbca"
+    },
+    {
+      "bytes": 43155,
+      "path": "modules/vpn-guard/guard-common.ps1",
+      "sha256": "74d5dbf8d480daa37b794a888e5fc3075c2a9f8501abcfa602c7ee4175c38e6d"
+    },
+    {
+      "bytes": 10999,
+      "path": "modules/vpn-guard/guard.ps1",
+      "sha256": "45b57b3cd9df4d950d9b72ed7ffbe39ce8adf20fba2dff4cdd9fc8babae3c081"
+    },
+    {
+      "bytes": 2724,
+      "path": "modules/vpn-guard/look.ps1",
+      "sha256": "f8e4429b88af3e51681be2cc6821132b2b44b8498a43a9af0b37419302964cbb"
+    },
+    {
+      "bytes": 29476,
+      "path": "modules/vpn-guard/tests/test_guard.ps1",
+      "sha256": "27d1b787bfe4bc3c6197274da565c420e2b0a60000b82c3a9979399127efd502"
+    },
+    {
+      "bytes": 7295,
+      "path": "modules/vpn-guard/vpn-check.ps1",
+      "sha256": "e0f36282b5e98b577b84aac0e4e72cf2090565c0745f86c3ee77baa66c68cc7e"
+    },
+    {
+      "bytes": 17282,
+      "path": "modules/vpn-guard/vpn_profile.py",
+      "sha256": "7d669740f978a2d9328ee8a8bd053dc9837895b0698dc9612ad1b4c0f246d8f3"
+    },
+    {
+      "bytes": 124,
+      "path": "modules/vpn-guard/Ввести данные VPN.cmd",
+      "sha256": "23a01102af479400c60aa7741aed64472566b8496d7be2cf0838973837c7323d"
+    },
+    {
+      "bytes": 98,
+      "path": "modules/vpn-guard/Включить защиту.cmd",
+      "sha256": "e28a4179f80079505483ab2b33b3b32784ee7b709d040c213cf03efd4d9a7d81"
+    },
+    {
+      "bytes": 99,
+      "path": "modules/vpn-guard/Выключить защиту.cmd",
+      "sha256": "98e00379fa11125bda7c2e922f805563dd9ba046f25cca6755aedd29f5797818"
+    },
+    {
+      "bytes": 89,
+      "path": "modules/vpn-guard/Проверить VPN.cmd",
+      "sha256": "569058e6f91d0899a250b805ab3e8211c4ed154bc2a489f844d81dbf59b0cf48"
+    },
+    {
+      "bytes": 102,
+      "path": "modules/vpn-guard/Состояние защиты.cmd",
+      "sha256": "f17d4a1bb9f9f0db12fa59aeda4b26030a994d18bd6a745e934f7e970c52b928"
+    },
+    {
+      "bytes": 742,
+      "path": "profile.template.json",
+      "sha256": "2fe3297d0c17a171d9c4f83b9dc2c527bbe06a8854abfcf55e64e5fbc7422266"
+    },
+    {
+      "bytes": 2943,
+      "path": "rules/communication-style.md",
+      "sha256": "fd2f545a2e847d836108849b37aa45b0d301667740e740697fde154a0ab7a021"
+    },
+    {
+      "bytes": 3657,
+      "path": "rules/core-rules.md",
+      "sha256": "3f1a62a9eac179c4d7aeb19cd55a6019d5e139eddcf87cd74c7a1269780a424c"
+    },
+    {
+      "bytes": 2696,
+      "path": "rules/delegation.md",
+      "sha256": "47b946041a7feda28128a8c8f842f31fa6c448e2dac3ba63690bf8643b811482"
+    },
+    {
+      "bytes": 1596,
+      "path": "rules/handoff-protocol.md",
+      "sha256": "7b5c3df5b8299e62ea9bd500bc5176f5fb77a52ad4f3b1cfbf4da19a67b4adc2"
+    },
+    {
+      "bytes": 4070,
+      "path": "rules/models.md",
+      "sha256": "f4a76392368f2f96c72209d56ced5fe80c489f46ced2c97c9c9b636c72bb318f"
+    },
+    {
+      "bytes": 967,
+      "path": "rules/report-template.md",
+      "sha256": "e2c5d63bef932505456289878ec141762c65921cfdf926c1a285c71672ea3d40"
+    },
+    {
+      "bytes": 8230,
+      "path": "rules/tables.md",
+      "sha256": "b0b6968606fd1c01ceff27c45c85c12e7b6fcd8a00ba36f7a40e540705735a14"
+    },
+    {
+      "bytes": 4155,
+      "path": "rules/workflow-pipeline.md",
+      "sha256": "dd34e9a2ad077b7bbfde31894e73465ffa37bd9955447b252117056522ac5d9a"
+    },
+    {
+      "bytes": 6352,
+      "path": "skills/CATALOG.md",
+      "sha256": "58f52f39a1b1757a50784462b528ce5ca4602067a6ee06e10f82dfa4be2b25ff"
+    },
+    {
+      "bytes": 1384,
+      "path": "skills/handoff/SKILL.md",
+      "sha256": "ec99feae40f2c53be057f9ff3f3323f5b384a1dacdcc78c106ce31ed952d0339"
+    },
+    {
+      "bytes": 1614,
+      "path": "skills/lplan/SKILL.md",
+      "sha256": "b55e48dbc4e6cb17284111fd36ef71b359201b94e536190842f50bcbccdeab74"
+    },
+    {
+      "bytes": 2268,
+      "path": "skills/pipeline-table/SKILL.md",
+      "sha256": "624293b9b17dde01de63bb09e17b2cf92d07f24a86fc64ae2ff8c05ce2a574c9"
+    },
+    {
+      "bytes": 1311,
+      "path": "skills/research/SKILL.md",
+      "sha256": "20cf8f8be468172197b58b999cd0be886d2d58a99982479afcb611389461380c"
+    },
+    {
+      "bytes": 1765,
+      "path": "skills/review-two-axes/SKILL.md",
+      "sha256": "debd4320b7b54a292e15f72252f3c2cdc2b6e6c9d8af23509b818f1b77f3cef3"
+    },
+    {
+      "bytes": 1325,
+      "path": "skills/tdd/SKILL.md",
+      "sha256": "a91e4bd283ae80d835fb31eb531853a2292154377216563732014f8acab929ec"
+    },
+    {
+      "bytes": 1395,
+      "path": "skills/to-spec/SKILL.md",
+      "sha256": "670aca2f4ec2971683b786eaf50485c2157e16196b030e77c4122b7d5f6073cd"
+    },
+    {
+      "bytes": 1669,
+      "path": "skills/to-tickets/SKILL.md",
+      "sha256": "bc02bac6c991a86c67825b1d4698b3d9764f7a8d735586447c6479f0ac838881"
+    },
+    {
+      "bytes": 4811,
+      "path": "tools/FONTS_LICENSE.txt",
+      "sha256": "8f09c5c2ee1070e2f3c6bf0129661495d91985225fd314c57918d8750f508d4f"
+    },
+    {
+      "bytes": 28007,
+      "path": "tools/compare_dashboard.py",
+      "sha256": "93c5ec22374058ccc693133971d8215dbdf535287413200284e531375b0d8fd6"
+    },
+    {
+      "bytes": 33539,
+      "path": "tools/context_audit.py",
+      "sha256": "d5b28f406d8f055967a1e2128771311ad6bfbcd64b123cbbd724fcb9ee5e4d3d"
+    },
+    {
+      "bytes": 12090,
+      "path": "tools/feedback.py",
+      "sha256": "d4df3b9964251d0616b056136ad5cd951548706d4f9248f73726e8323a73e143"
+    },
+    {
+      "bytes": 6065,
+      "path": "tools/hooks/block_delete.py",
+      "sha256": "4bd2ea61194975f369f5e20baa8bbe4dac59028e040ed6ae5f3ea7b293177ed7"
+    },
+    {
+      "bytes": 5612,
+      "path": "tools/hooks/command_guard.py",
+      "sha256": "5895b8ebd6bf4630c3ac1f6f6811912ee6014ac07bfa08325c34acb5e3f85e3d"
+    },
+    {
+      "bytes": 1838,
+      "path": "tools/hooks/secret_guard.py",
+      "sha256": "e02e586ee3f35c8e63dd5c6779290d2a6eab2762348fd90f42f518eede5e7ccd"
+    },
+    {
+      "bytes": 112040,
+      "path": "tools/install_kit.py",
+      "sha256": "50fcb43a8dacf67ff775cb0b1c4b39bc0f8fddca7800d75a0dd5c7903d65eb97"
+    },
+    {
+      "bytes": 4209,
+      "path": "tools/lessons_lint.py",
+      "sha256": "ac65f2032ae1cc6925da432dc2e8c82edf34d9258e3c29d960dc7cf0830d2421"
+    },
+    {
+      "bytes": 11637,
+      "path": "tools/pipeline_view.py",
+      "sha256": "281313df76986196b500a1c23f22682d098865007c9c2b830e40d1632ed93e66"
+    },
+    {
+      "bytes": 17804,
+      "path": "tools/render_visual.py",
+      "sha256": "939c892574e73b3cfb40332993abd5db36dfe0b9b9e832f41d2c33f91a8cc3de"
+    },
+    {
+      "bytes": 232809,
+      "path": "tools/table_fonts.json",
+      "sha256": "feaf89a73e4bec24235f4d48d42067dd69bdf996e3d7af0ed66907770748aeff"
+    },
+    {
+      "bytes": 12983,
+      "path": "tools/table_theme.py",
+      "sha256": "f07621c73422b397e3ddc659da9b7e9a9abb4d4e647935c2398f2b257cefd20f"
+    },
+    {
+      "bytes": 24183,
+      "path": "tools/update_kit.py",
+      "sha256": "0be11a6177400f56f7b658f06e2524d318206187a40756e454c5b30320709b40"
+    },
+    {
+      "bytes": 27604,
+      "path": "tools/wide_table.py",
+      "sha256": "92d7315691cca8034e8483bea9528ab86453de7c4e8660fec837617da1ef9ffb"
+    },
+    {
+      "bytes": 137,
+      "path": "tools/Обновить набор.cmd",
+      "sha256": "a637eea1668d5837e1ceef3612403f230d0fe004ef5c2dedb748ca45d971f10c"
+    },
+    {
+      "bytes": 13325,
+      "path": "visuals/audit-comparison-template.html",
+      "sha256": "17bd685bc074973d08bf477af905ea71bc37a8b076f0f5fc2c6af4295133a93d"
+    },
+    {
+      "bytes": 16977,
+      "path": "visuals/pipeline-template.html",
+      "sha256": "cc3cf3e58a73b56087ca968918c415e4725d851bf7bffd3f0163ad15103de51c"
+    },
+    {
+      "bytes": 364912,
+      "path": "НАЧНИ С МЕНЯ.html",
+      "sha256": "adc3fe0f5006b5f023f6012109891086fcf9b405387cebb445f74296782d03e2"
+    }
+  ],
+  "kit_name": "ai-rules-kit",
+  "mode": "neutral",
+  "placeholders": [
+    "{{EXPORT_TEST_PATH}}",
+    "{{QUARANTINE_DIR}}",
+    "{{QUARANTINE_LOG}}",
+    "{{USER_NAME}}",
+    "{{WORKSPACE_ROOT}}"
+  ],
+  "schema_version": "1.0",
+  "title": "VT 1.0.0.0",
+  "version": "1.0.0.0"
+}

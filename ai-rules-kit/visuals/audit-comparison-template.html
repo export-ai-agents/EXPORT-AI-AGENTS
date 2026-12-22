@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Сравнение контекста: Было → Стало</title>
+<style>
+:root{
+  --tk-bg:#ffffff;
+  --tk-fg:#171717;
+  --tk-muted-fg:#6b7280;
+  --tk-muted:#f3f4f6;
+  --tk-card:#ffffff;
+  --tk-border:#e5e7eb;
+  --tk-accent:#2563eb;
+  --tk-ok:#16a34a;
+  --tk-warn:#d97706;
+  --tk-err:#dc2626;
+  --tk-old:#9ca3af;
+  --tk-radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --tk-bg:#141416;
+    --tk-fg:#f3f4f6;
+    --tk-muted-fg:#9ca3af;
+    --tk-muted:#26272b;
+    --tk-card:#1c1d21;
+    --tk-border:#2e3036;
+    --tk-accent:#60a5fa;
+    --tk-ok:#4ade80;
+    --tk-warn:#fbbf24;
+    --tk-err:#f87171;
+    --tk-old:#52525b;
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  padding:16px;
+  font-family:var(--font-sans,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);
+  background:var(--background,var(--tk-bg));
+  color:var(--foreground,var(--tk-fg));
+  font-size:13.5px;
+  line-height:1.45;
+}
+.wrap{max-width:1040px;margin:0 auto}
+.meta{font-size:11.5px;color:var(--muted-foreground,var(--tk-muted-fg));margin:0 0 4px}
+h2{margin:0 0 14px;font-size:18px;font-weight:750}
+h3{margin:20px 0 10px;font-size:14.5px;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.card{
+  background:var(--card,var(--tk-card));
+  border:1px solid var(--border,var(--tk-border));
+  border-radius:var(--radius,var(--tk-radius));
+  padding:14px 16px;
+}
+.card .k{font-size:11.5px;color:var(--muted-foreground,var(--tk-muted-fg));margin-bottom:4px}
+.card .v{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;margin:2px 0 4px}
+.card .s{font-size:12px;color:var(--muted-foreground,var(--tk-muted-fg))}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.b-ok{background:rgba(22,163,74,.16);color:var(--tk-ok)}
+.b-warn{background:rgba(245,158,11,.16);color:var(--tk-warn)}
+.b-err{background:rgba(220,38,38,.16);color:var(--tk-err)}
+.b-info{background:rgba(37,99,235,.16);color:var(--tk-accent)}
+.delta-good{color:var(--tk-ok);font-weight:700}
+.delta-bad{color:var(--tk-err);font-weight:700}
+.delta-neutral{color:var(--muted-foreground,var(--tk-muted-fg));font-weight:600}
+.bars-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.brow{display:grid;grid-template-columns:56px 1fr 84px;gap:8px;align-items:center;margin:7px 0;font-size:12px}
+.brow .lab{color:var(--muted-foreground,var(--tk-muted-fg))}
+.brow .val{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{height:12px;background:var(--muted,var(--tk-muted));border-radius:4px;overflow:hidden}
+.bar{height:100%;border-radius:4px;min-width:2px}
+.bar.old{background:var(--tk-old)}
+.bar.new{background:var(--tk-accent)}
+.tbl-wrap{border:1px solid var(--border,var(--tk-border));border-radius:var(--radius,var(--tk-radius));background:var(--card,var(--tk-card));overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:9px 12px;border-bottom:1px solid var(--border,var(--tk-border));text-align:right}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:none}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted-foreground,var(--tk-muted-fg));font-weight:650}
+.p2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.p2-list{margin:6px 0 0;padding-left:18px;font-size:12.5px}
+.p2-list li{margin:3px 0}
+.note{margin-top:14px;font-size:11.5px;color:var(--muted-foreground,var(--tk-muted-fg))}
+@media (max-width:720px){
+  body{padding:10px}
+  .cards,.bars-grid,.p2-grid{grid-template-columns:1fr}
+  .brow{grid-template-columns:48px 1fr 72px}
+  th,td{padding:7px 8px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="meta" id="meta"></p>
+  <h2 id="title"></h2>
+  <div class="cards" id="summary-cards"></div>
+  <div id="three-point-wrap" hidden><h3>Шкала в 3 точках</h3><div class="card" id="three-point"></div></div>
+  <h3>Шкала стартовых токенов по клиентам (Было → Стало)</h3>
+  <div class="bars-grid" id="client-bars"></div>
+  <h3>Сводная таблица</h3>
+  <div class="tbl-wrap"><table id="cmp-table"><thead><tr><th>Показатель</th><th>Было</th><th>Стало</th><th>Изменение</th></tr></thead><tbody></tbody></table></div>
+  <h3>Фаза 2: оптимизация и сохранность домена</h3>
+  <div class="p2-grid" id="phase2"></div>
+  <p class="note" id="note"></p>
+</div>
+<script id="audit-data" type="application/json">
+{
+  "title": "Аудит стартового контекста: Было → Стало",
+  "before_timestamp": "2026-01-15T10:00:00Z",
+  "after_timestamp": "2026-01-15T10:20:00Z",
+  "context_window": 200000,
+  "totals": {
+    "startup_tokens_before": 4200,
+    "startup_tokens_after": 1650,
+    "saved_tokens": 2550,
+    "saved_pct": 60.71
+  },
+  "tests": {"status": "passed", "passed": 12, "failed": 0, "summary": "12/12 тестов пройдено"},
+  "domain_status": {"status": "preserved", "badge": "Домен сохранён на 100%", "note": "Существующие рабочие процессы не повреждены и доступны по запросу."},
+  "clients": [
+    {"key": "claude", "label": "Claude", "before": 3100, "after": 1150, "saved": 1950, "saved_pct": 62.9, "auto_skills_before": 8, "auto_skills_after": 2},
+    {"key": "codex", "label": "Codex", "before": 600, "after": 280, "saved": 320, "saved_pct": 53.33, "auto_skills_before": 2, "auto_skills_after": 1},
+    {"key": "gemini", "label": "Gemini", "before": 500, "after": 220, "saved": 280, "saved_pct": 56.0, "auto_skills_before": 2, "auto_skills_after": 1}
+  ],
+  "metrics_table": [
+    {"metric": "Стартовые токены нового чата", "before": "4 200", "after": "1 650", "delta": "−2 550 (−60.7%)", "tone": "good"},
+    {"metric": "Правила (строки / токены)", "before": "180 / 2 100", "after": "48 / 620", "delta": "−132 / −1 480", "tone": "good"},
+    {"metric": "Авто-скиллы / ручные скиллы", "before": "8 / 0", "after": "2 / 6", "delta": "−6 авто / +6 ручных", "tone": "good"},
+    {"metric": "Активные хуки безопасности", "before": "0", "after": "3", "delta": "+3", "tone": "good"},
+    {"metric": "Общие агенты проверки", "before": "0", "after": "6", "delta": "+6", "tone": "good"},
+    {"metric": "MCP-серверы (кол-во / ≈ ток.)", "before": "1 / 350", "after": "1 / 350", "delta": "0", "tone": "neutral"}
+  ],
+  "phase2": {
+    "mode": "approved",
+    "kept": ["Профильные скрипты и доменные инструменты"],
+    "optimized": ["Тяжёлые доменные скиллы переведены на ручной запуск (disable-model-invocation: true)"],
+    "declined": []
+  }
+}
+</script>
+<script>
+(function(){
+  const D=JSON.parse(document.getElementById('audit-data').textContent);
+  const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const num=n=>{const v=Number(n);return Number.isFinite(v)?v:0;};
+  const pct=(base,s,p)=>num(base)?`${s}${Math.abs(num(p)).toFixed(1)}%`:'н/д';
+  const fmt=n=>num(n).toLocaleString('ru-RU');
+  document.title=D.title||'Аудит контекста: Было → Стало';
+  document.getElementById('title').textContent=D.title||'Аудит контекста: Было → Стало';
+  document.getElementById('meta').textContent=`До: ${D.before_timestamp||'—'} · После: ${D.after_timestamp||'—'} · Окно модели: ${fmt(D.context_window||200000)} ток.`;
+
+  const T=D.totals||{};
+  const saved=Number(T.saved_tokens||0);
+  const savedSign=saved>0?'−':(saved<0?'+':'');
+  const savedCls=saved>0?'delta-good':(saved<0?'delta-bad':'delta-neutral');
+  const tests=D.tests||{status:'skipped',passed:0,failed:0,summary:'Тесты не запускались'};
+  const tCls=tests.status==='passed'?'b-ok':(tests.status==='failed'?'b-err':'b-warn');
+  const dom=D.domain_status||{status:'preserved',badge:'Домен сохранён',note:''};
+  const dCls=dom.status==='preserved'?'b-ok':'b-info';
+
+  document.getElementById('summary-cards').innerHTML=[
+    `<div class="card"><div class="k">Стартовые токены (новый чат)</div><div class="v">${fmt(T.startup_tokens_before)} → ${fmt(T.startup_tokens_after)}</div><div class="s"><span class="${savedCls}">${savedSign}${fmt(Math.abs(saved))} ток. (${pct(T.startup_tokens_before,savedSign,T.saved_pct)})</span></div></div>`,
+    `<div class="card"><div class="k">Статус проверочных тестов</div><div class="v"><span class="badge ${tCls}">${esc(tests.summary||tests.status)}</span></div><div class="s">Пройдено: ${fmt(tests.passed)} · Ошибок: ${fmt(tests.failed)}</div></div>`,
+    `<div class="card"><div class="k">Существующие доменные настройки</div><div class="v"><span class="badge ${dCls}">${esc(dom.badge)}</span></div><div class="s">${esc(dom.note)}</div></div>`
+  ].join('');
+
+  const TP=D.three_point;
+  if(TP&&typeof TP==='object'){
+    const pts=[['До пакета',num(TP.baseline),'old'],['После этапа 1',num(TP.phase1),'old'],['После этапа 2',num(TP.phase2),'new']];
+    const mx=Math.max(1,...pts.map(p=>p[1]));
+    const sg=v=>v>0?'+':(v<0?'−':'');
+    const kc=num(TP.kit_cost), ke=num(TP.phase2_effect);
+    const cc=v=>v<0?'delta-good':(v>0?'delta-bad':'delta-neutral');
+    document.getElementById('three-point').innerHTML=pts.map(p=>{
+      const w=Math.max(1,Math.min(100,Math.round(p[1]/mx*100)));
+      return `<div class="brow" style="grid-template-columns:110px 1fr 84px"><span class="lab">${esc(p[0])}</span><div class="track"><div class="bar ${p[2]}" style="width:${w}%"></div></div><span class="val">${fmt(p[1])}</span></div>`;
+    }).join('')+
+      `<div class="s">Цена пакета: <span class="${cc(kc)}">${sg(kc)}${fmt(Math.abs(kc))} ток. (${pct(TP.baseline,sg(kc),TP.kit_cost_pct)})</span></div>`+
+      `<div class="s">Эффект этапа 2: <span class="${cc(ke)}">${sg(ke)}${fmt(Math.abs(ke))} ток. (${pct(TP.phase1,sg(ke),TP.phase2_effect_pct)})</span></div>`;
+    document.getElementById('three-point-wrap').hidden=false;
+  }
+
+  const clients=D.clients||[];
+  const maxVal=Math.max(1,...clients.map(c=>Math.max(num(c.before),num(c.after))));
+  document.getElementById('client-bars').innerHTML=clients.length?clients.map(c=>{
+    const wb=Math.max(1,Math.min(100,Math.round(num(c.before)/maxVal*100)));
+    const wa=Math.max(1,Math.min(100,Math.round(num(c.after)/maxVal*100)));
+    const sv=num(c.saved);
+    const sSign=sv>0?'−':(sv<0?'+':'');
+    const sCls=sv>0?'delta-good':(sv<0?'delta-bad':'delta-neutral');
+    return `<div class="card"><div class="k"><b>${esc(c.label)}</b> · авто-скиллов: ${fmt(num(c.auto_skills_before))} → ${fmt(num(c.auto_skills_after))}</div>`+
+      `<div class="brow"><span class="lab">Было</span><div class="track"><div class="bar old" style="width:${wb}%"></div></div><span class="val">${fmt(c.before)}</span></div>`+
+      `<div class="brow"><span class="lab">Стало</span><div class="track"><div class="bar new" style="width:${wa}%"></div></div><span class="val">${fmt(c.after)}</span></div>`+
+      `<div class="s"><span class="${sCls}">${sSign}${fmt(Math.abs(sv))} ток. (${pct(c.before,sSign,c.saved_pct)})</span></div></div>`;
+  }).join(''):'<div class="card"><div class="s">Клиенты не обнаружены.</div></div>';
+
+  const tbody=document.querySelector('#cmp-table tbody');
+  tbody.innerHTML=(D.metrics_table||[]).map(r=>{
+    const cls=r.tone==='good'?'delta-good':(r.tone==='bad'?'delta-bad':'delta-neutral');
+    return `<tr><td>${esc(r.metric)}</td><td>${esc(r.before)}</td><td>${esc(r.after)}</td><td class="${cls}">${esc(r.delta)}</td></tr>`;
+  }).join('');
+
+  const p2=D.phase2||{};
+  const renderList=arr=>(arr&&arr.length)?'<ul class="p2-list">'+arr.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<div class="s">Нет пунктов</div>';
+  document.getElementById('phase2').innerHTML=[
+    `<div class="card"><div class="k"><span class="badge b-ok">Оставлено без изменений</span></div>${renderList(p2.kept)}</div>`,
+    `<div class="card"><div class="k"><span class="badge b-info">Оптимизировано</span></div>${renderList(p2.optimized)}</div>`,
+    `<div class="card"><div class="k"><span class="badge b-warn">Отклонено пользователем</span></div>${renderList(p2.declined)}</div>`
+  ].join('');
+
+  document.getElementById('note').textContent='Оценка токенов: кириллица ÷ 2.2, латиница и прочие символы ÷ 4.0. Секреты и значения переменных окружения не читаются и не сохраняются.';
+})();
+</script>
+</body>
+</html>

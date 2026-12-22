@@ -1,0 +1,22 @@
+name: Отзыв
+description: Что стало лучше, что мешает
+title: "Отзыв: "
+labels: ["отзыв"]
+body:
+  - type: markdown
+    attributes:
+      value: "Напишите своему ИИ `/exporttest`, выберите «быстрый отзыв» и вставьте сюда текст файла. ❗ Без паролей, ключей и личных данных: их увидят все, у кого есть доступ к складу."
+  - type: textarea
+    id: file
+    attributes:
+      label: Текст файла отзыва
+      description: Из папки ai-rules/feedback. Нет файла — напишите своими словами.
+    validations:
+      required: true
+  - type: checkboxes
+    id: read
+    attributes:
+      label: Перед отправкой
+      options:
+        - label: Я прочитал текст, личных данных в нём нет
+          required: true
