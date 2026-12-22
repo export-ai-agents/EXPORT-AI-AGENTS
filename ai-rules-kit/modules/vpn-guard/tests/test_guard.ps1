@@ -267,6 +267,7 @@ Check 'папку не администратора модуль не берёт
 Check 'строка запуска: кавычки, ключи, без кавычек' ((Get-GuardCommandPath '"%ProgramFiles%\A b\x.exe" --single -- "%1"') -eq "$env:ProgramFiles\A b\x.exe" -and (Get-GuardCommandPath '%ProgramFiles%\A b\y.exe') -eq "$env:ProgramFiles\A b\y.exe" -and -not (Get-GuardCommandPath 'нет'))
 $short = "$((New-Object -ComObject Scripting.FileSystemObject).GetFile($app2).ShortPath)"  # на диске без коротких имён совпадает с полным
 Check 'короткое имя папки раскрывается в полное' ((Get-GuardCommandPath "`"$short`" -- %1") -eq $app2)
+Check 'короткое имя раскрывается и в пути со звёздочкой' ((Get-GuardLongPath "$(Split-Path -Parent $short)\app-*\x.exe") -eq "$work\app-*\x.exe")
 Check 'счётчик Windows читается' ((ConvertFrom-Rot13 'Puebzr') -eq 'Chrome')
 Write-Output "PASS $($script:pass), FAIL $($script:fail)"
 exit [int]($script:fail -gt 0)

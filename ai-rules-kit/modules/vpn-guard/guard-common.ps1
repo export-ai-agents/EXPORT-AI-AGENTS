@@ -135,7 +135,12 @@ function Get-GuardFirewallProblem {
 # Короткое имя папки (PROGRA~1) раскрываем: брандмауэр и список открытых программ знают только полное.
 function Get-GuardLongPath([string]$Path) {
     $full = [Environment]::ExpandEnvironmentVariables($Path)
-    if ($full -match '~\d') { try { $full = [IO.Path]::GetFullPath($full) } catch {} }
+    if ($full -match '~\d') {
+        # «*» .NET в пути не принимает: раскрываем целые папки до неё.
+        $star = $full.IndexOf('*')
+        $cut = if ($star -lt 0) { $full.Length } else { $full.LastIndexOf('\', $star) }
+        try { $full = [IO.Path]::GetFullPath($full.Substring(0, $cut)) + $full.Substring($cut) } catch {}
+    }
     return $full
 }
 function Get-GuardCommandPath([string]$Command) {

@@ -11,12 +11,12 @@
     "project files",
     "local settings"
   ],
-  "exported_at": "2026-12-22T11:29:52+03:00",
+  "exported_at": "2026-12-22T11:43:16+03:00",
   "files": [
     {
       "bytes": 14548,
       "path": "CHAT_QUESTIONS.md",
-      "sha256": "33a4629eb2408d1d370d773aed3529471add9737c533374eed551f0e5e85337b"
+      "sha256": "562c42581f199386c5e4ce4d3ff89adab4edd2d95435e872ca59b8c6a7ce46d8"
     },
     {
       "bytes": 11825,
@@ -241,12 +241,12 @@
     {
       "bytes": 6,
       "path": "modules/vpn-guard/VERSION",
-      "sha256": "77123b8e4bdbd54505bf6e8021527ac60281602a06fe307564532c4dba39dbca"
+      "sha256": "5dae0c0a5ed3cdaa78704e25bb38d72c31018311e933283d06ed4f93360bfc6c"
     },
     {
-      "bytes": 43155,
+      "bytes": 43447,
       "path": "modules/vpn-guard/guard-common.ps1",
-      "sha256": "74d5dbf8d480daa37b794a888e5fc3075c2a9f8501abcfa602c7ee4175c38e6d"
+      "sha256": "57a4db6298e3275cab4b532accbb0bd4b68df8618126025573a1c4f72886b598"
     },
     {
       "bytes": 10999,
@@ -259,9 +259,9 @@
       "sha256": "f8e4429b88af3e51681be2cc6821132b2b44b8498a43a9af0b37419302964cbb"
     },
     {
-      "bytes": 29476,
+      "bytes": 29663,
       "path": "modules/vpn-guard/tests/test_guard.ps1",
-      "sha256": "27d1b787bfe4bc3c6197274da565c420e2b0a60000b82c3a9979399127efd502"
+      "sha256": "0552d86d29364ef9169e4e0f0501eee9b0a1349903a02ff2e6e3a4f47d020fdd"
     },
     {
       "bytes": 7295,
@@ -424,9 +424,9 @@
       "sha256": "e02e586ee3f35c8e63dd5c6779290d2a6eab2762348fd90f42f518eede5e7ccd"
     },
     {
-      "bytes": 112040,
+      "bytes": 112426,
       "path": "tools/install_kit.py",
-      "sha256": "50fcb43a8dacf67ff775cb0b1c4b39bc0f8fddca7800d75a0dd5c7903d65eb97"
+      "sha256": "a7cc71b67679f4edd104ab0cb1b7ab7225a40b78df97782605e21b9be9a1b407"
     },
     {
       "bytes": 4209,
@@ -454,9 +454,9 @@
       "sha256": "f07621c73422b397e3ddc659da9b7e9a9abb4d4e647935c2398f2b257cefd20f"
     },
     {
-      "bytes": 24183,
+      "bytes": 24726,
       "path": "tools/update_kit.py",
-      "sha256": "0be11a6177400f56f7b658f06e2524d318206187a40756e454c5b30320709b40"
+      "sha256": "b73799310f4ebca4e075652a1705ed65e0c5968f3b378f68bdb74248fc6129a5"
     },
     {
       "bytes": 27604,
@@ -481,7 +481,7 @@
     {
       "bytes": 364912,
       "path": "НАЧНИ С МЕНЯ.html",
-      "sha256": "adc3fe0f5006b5f023f6012109891086fcf9b405387cebb445f74296782d03e2"
+      "sha256": "6e9c99f8c11c7f503253cdf6e7ca5ab3c274a7f0c417e7f619e3676430b18096"
     }
   ],
   "kit_name": "ai-rules-kit",
@@ -494,6 +494,6 @@
     "{{WORKSPACE_ROOT}}"
   ],
   "schema_version": "1.0",
-  "title": "VT 1.0.0.0",
-  "version": "1.0.0.0"
+  "title": "VT 1.0.0.1",
+  "version": "1.0.0.1"
 }

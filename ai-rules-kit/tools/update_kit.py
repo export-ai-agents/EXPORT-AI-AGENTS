@@ -266,11 +266,15 @@ class Updater:
             try:
                 done = self.run_installer(kit, *step)
             except subprocess.TimeoutExpired:
+                if step[0] == "--check":
+                    raise UpdateError(f"Версия {title} поставлена, но проверка не закончилась. Вернуть прежнюю: --undo --consent") from None
                 back = step[0] != "--apply" or self.cancel_unfinished()
                 raise UpdateError(f"Установка {title} длилась слишком долго и прервана. " + (f"Осталась {self.title}" if back else "❗ Часть файлов могла измениться. Запустите --undo --consent")) from None
             if done.returncode:
                 said = (done.stdout + done.stderr).strip()[-1500:]
                 print(said)
+                if step[0] == "--apply" and not self.cancel_unfinished():
+                    raise UpdateError("❗ Установка прервана, и вернуть прежние файлы сразу не вышло: какой-то файл занят. Закройте программы ИИ и запустите --undo --consent")
                 if "Конфликт с локальным файлом" in said:
                     raise UpdateError(f"Осталась {self.title}: вы меняли файл набора, он назван выше. Переименуйте его, повторите обновление и перенесите свои правки в файл правил своей программы, вне блока AI-RULES-KIT")
                 raise UpdateError(f"Версия {title} не поставлена. " + ("Файлы набора проверьте: --undo --consent вернёт прежнюю" if step[0] == "--check" else f"Осталась {self.title}"))
@@ -306,7 +310,7 @@ class Updater:
         # backup-phase2-* — копии второй фазы, у них свой порядок.
         folders = sorted((self.folder.parent / "ai-rules-backups").glob("backup-[0-9]*"), key=lambda p: p.stat().st_mtime)
         last = folders[-1] if folders else None
-        if last and (last / "rollback.json").is_file() and not (last / "completed").exists() and not (last / "restored").exists() and not any(last.glob("reverted-*")):
+        if last and (last / "rollback.json").is_file() and not (last / "completed").exists() and not (last / "restored").exists():
             return last
         return None
 

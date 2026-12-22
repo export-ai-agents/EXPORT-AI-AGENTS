@@ -1498,7 +1498,7 @@ class UpdateJournal:
             if current == row.get("before"):
                 continue
             if current is None or current != row.get("after") or "before" not in row:
-                kept = self.keep_own_changes(i, row, path) if current is not None and row.get("before") is not None else None
+                kept = self.keep_own_changes(i, row, path) if current is not None and "before" in row else None
                 if kept is None:
                     raise ValueError(f"Файл изменился после установки. Откат остановлен: {path}")
                 if kept != path.read_bytes():
@@ -1527,12 +1527,19 @@ class UpdateJournal:
 
     def keep_own_changes(self, index, row, path):
         """The person went on working after the update. Their text stays, only the kit's own part goes back. None — not clear how."""
+        now = path.read_bytes()
+        report = "/ai-rules/audit/" in path.as_posix()  # measurements: the second phase rewrites them, a person does not
+        if row["before"] is None:
+            return now if report else None
         saved = _ensure_safe_path(self.folder / f"original-{index}", root=self.folder).read_bytes()
         if _sha256_bytes(saved) != row["before"]:
             raise ValueError("Повреждена резервная копия")
-        now = path.read_bytes()
+        if report:
+            return saved
         if any(path.as_posix().endswith("/ai-rules/" + rel) for rel in (*USER_EDITABLE_FILES, TABLE_THEME_REL)):
             return now
+        if "/ai-rules/" in path.as_posix():
+            return None  # a kit file: its text may mention the markers, but it is not a rules file of a program
         try:
             if path == self.profile_path:
                 old, new = json.loads(saved.decode("utf-8-sig")), json.loads(now.decode("utf-8-sig"))
