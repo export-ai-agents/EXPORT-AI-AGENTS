@@ -145,8 +145,16 @@ def load_pipeline_data(input_path: Optional[Path], tickets_dir: Optional[Path] =
     return data
 
 
-def render_pipeline_html(data: Dict[str, Any]) -> str:
+def render_pipeline_html(data: Dict[str, Any], short: bool = False) -> str:
     tpl = (find_visuals_dir() / "pipeline-template.html").read_text(encoding="utf-8-sig")
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))  # под python -I папка скрипта не в пути
+        import table_theme  # вид, который выбрал человек (table_theme.json)
+        tpl = tpl.replace("</style>", table_theme.current_css("full") + "</style>", 1)
+    except ImportError:  # программу скопировали отдельно — обычный вид
+        pass
+    if short:
+        tpl = tpl.replace("<body>", '<body class="short">', 1)
     return inject_json_into_template(tpl, "pipeline-data", data)
 
 

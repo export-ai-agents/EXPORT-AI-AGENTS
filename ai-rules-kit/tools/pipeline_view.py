@@ -1,4 +1,4 @@
-"""Ход работы (pipeline): одна строка, таблица или схема. Показывает, что было и что стало.
+"""Ход работы (pipeline): одна строка, таблица, схема или подробный вид. Показывает, что было и что стало.
 
 Данные — простые строки, по одной на шаг. Знак в начале — состояние:
   + готово   > сейчас   - потом   ? ждёт человека   ! мешает проблема
@@ -17,6 +17,8 @@
   python -I pipeline_view.py --view table -     markdown-таблица, видна в любом чате
   python -I pipeline_view.py --view board -     схема: HTML для чата Orca или браузера (--open)
   python -I pipeline_view.py --view board --tickets-dir issues   шаги из файлов задач
+  python -I pipeline_view.py --view full --tickets-dir issues    подробно: ещё важность, круги, план времени, что изменилось
+  python -I pipeline_view.py --view short --tickets-dir issues   короче: главы, кто делает и проверяет, статус, время
 
 Цвет и шрифт схемы — table_theme.py --for pipeline.
 """
@@ -98,6 +100,16 @@ def from_tickets(folder, title=""):
             state = "you"
         steps.append({"id": ticket["id"], "name": ticket["n"], "who": (ticket["ex"] + ["", ""])[1], "state": state, "was": ""})
     return checked({"title": title or "Ход работы", "steps": steps})
+
+
+def to_full(data):
+    """Подробный вид из простых строк: одна глава. Чего нет в строках, то показано прочерком."""
+    codes = {"done": "done", "now": "work", "later": "new", "you": "wait", "stuck": "wait"}
+    def row(s):
+        out = {"id": s["id"], "n": s["name"], "d": "Проблема" if s["state"] == "stuck" else "", "ty": "HITL" if s["state"] == "you" else "AFK",
+               "ex": [s["who"], "", ""] if s["who"] else [], "rv": [], "s": codes[s["state"]]}
+        return {**out, "ch": {"s": codes[before(s)]}} if before(s) != s["state"] else out
+    return {"title": data["title"], "user_name": "вы", "chapters": [{"l": "1", "n": data["title"], "t": [row(s) for s in data["steps"]]}]}
 
 
 def checked(data):
@@ -185,7 +197,7 @@ def main(argv=None):
     ap.add_argument("source", nargs="?", help="файл со строками или «-» (данные из команды)")
     ap.add_argument("--tickets-dir", metavar="ПАПКА", help="взять шаги из файлов задач *.md")
     ap.add_argument("--title", default="", help="название работы")
-    ap.add_argument("--view", choices=("line", "table", "board"), default="table")
+    ap.add_argument("--view", choices=("line", "table", "short", "board", "full"), default="table")
     ap.add_argument("--open", action="store_true", help="открыть схему в браузере")
     args = ap.parse_args(argv)
     if bool(args.source) == bool(args.tickets_dir):
@@ -201,8 +213,14 @@ def main(argv=None):
             data["title"] = args.title or data["title"]
     except (OSError, ValueError) as e:
         raise SystemExit(f"Ошибка: {e}")
-    if args.view == "board":
-        if not wide_table.publish(render(data), data["title"], args.open, prefix="pipeline"):
+    if args.view in ("short", "board", "full"):
+        if args.view != "board":
+            import render_visual
+            full = render_visual.load_pipeline_data(None, Path(args.tickets_dir), data["title"]) if args.tickets_dir else to_full(data)
+            page = render_visual.render_pipeline_html(full, short=args.view == "short")
+        else:
+            page = render(data)
+        if not wide_table.publish(page, data["title"], args.open, prefix="pipeline"):
             print("----- ТЕКСТ ДЛЯ ОТВЕТА -----")
             print(to_table(data))
     else:

@@ -94,8 +94,9 @@ def main(kit_zip, card_path):
 
     (base / "wide.md").write_text("| Графа | 1. А | 2. Б |\n|---|---|---|\n| Суть | один | два |\n", encoding="utf-8")
     (base / "cards.json").write_text(json.dumps({"title": "Т", "cards": [{"name": "А", "before": 2, "after": 1}]}, ensure_ascii=False), encoding="utf-8")
+    (base / "report.json").write_text(json.dumps({"title": "Т", "sections": [{"heading": "Р", "items": [{"name": "А", "before": 2, "after": 1}]}]}, ensure_ascii=False), encoding="utf-8")
     (base / "steps.md").write_text("# Дело\n+ Шаг | ИИ\n- Второй | вы\n", encoding="utf-8")
-    said = [run(tools / name, *args) for name, *args in (("table_theme.py", "--set", "accent=green"), ("wide_table.py", base / "wide.md"), ("compare_dashboard.py", base / "cards.json"),
+    said = [run(tools / name, *args) for name, *args in (("table_theme.py", "--set", "accent=green"), ("wide_table.py", base / "wide.md"), ("compare_dashboard.py", base / "cards.json"), ("compare_report.py", base / "report.json"),
                                                          ("pipeline_view.py", base / "steps.md", "--view", "board"), ("context_audit.py", "snapshot", "--label", "after", "--out", base / "snap.json"))]
     check("программы таблиц и замера работают", not any(code for code, _ in said), "\n".join(text for code, text in said if code))
 

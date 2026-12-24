@@ -65,6 +65,7 @@ summary::-webkit-details-marker{display:none}
 .cnt{font-size:11px;color:var(--muted-foreground,var(--tk-muted-fg));white-space:nowrap;font-variant-numeric:tabular-nums}
 .head,.row{display:grid;grid-template-columns:40px minmax(160px,1.6fr) minmax(130px,1fr) minmax(130px,1fr) 96px 34px 60px 98px 44px;gap:0 12px;padding:12px 14px;border-top:1px solid var(--border,var(--tk-border));align-items:start;position:relative}
 .head{font-size:10px;text-transform:uppercase;letter-spacing:.03em;color:var(--muted-foreground,var(--tk-muted-fg));font-weight:600;padding-top:7px;padding-bottom:7px}
+.head>*{white-space:nowrap;overflow-wrap:normal}
 .row.done{opacity:.6}
 .row.chg::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--tk-accent)}
 .id{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-weight:800}
@@ -116,6 +117,12 @@ body.nochg .was,body.nochg .row.chg::before{display:none}
 .leg div{line-height:1.55}
 @media (min-width:721px){
   .row .info .stw{order:1}.row .pr{order:2}.row .info .rd{order:3}.row .info .tm{order:4}.row .info .dep{order:5}
+}
+/* Короткий вид: главы, кто делает и проверяет, статус, время. */
+body.short .ty,body.short .chk,body.short .pr,body.short .rd,body.short .git,body.short .bars,body.short .warn,body.short .ind,body.short .tm small,body.short .log,body.short .tog,body.short .leg{display:none}
+@media (min-width:721px){
+  body.short .head,body.short .row{grid-template-columns:40px minmax(160px,1.7fr) minmax(110px,.8fr) minmax(110px,.8fr) 96px 72px 44px}
+  body.short .head span:nth-child(6),body.short .head span:nth-child(7){display:none}
 }
 @media (max-width:720px){
   body{padding:10px}
@@ -201,7 +208,7 @@ body.nochg .was,body.nochg .row.chg::before{display:none}
     if(!x||!x.length)return `<span class="lbl">${esc(lbl)}</span>—`;
     const [c,m,e,f]=x;
     const dotColor=has(CO,c)?CO[c]:CO.Other;
-    let s=`<span class="lbl">${esc(lbl)}</span><span class="dot" style="background:${dotColor}"></span><span class="c">${esc(c)}</span> ${esc(m)}${bars(e)}${f==='limit'?' <span class="warn">⚠ лимит</span>':''}${f==='ind'?' <span class="ind">независимый</span>':''}`;
+    let s=`<span class="lbl">${esc(lbl)}</span><span class="dot" style="background:${dotColor}"></span><span class="c">${esc(c)}</span> ${esc(m)}${EF[e]?bars(e):''}${f==='limit'?' <span class="warn">⚠ лимит</span>':''}${f==='ind'?' <span class="ind">независимый</span>':''}`;
     if(old&&!same(old,x)){
       let txt;
       if(old[0]===c&&old[1]===m){

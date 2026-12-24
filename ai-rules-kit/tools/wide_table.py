@@ -1,4 +1,4 @@
-"""Широкая таблица «вариант Б» -> HTML для чата Orca. Общая для всех ИИ (Claude, Codex, Gemini).
+"""«Таблица-сравнение» -> HTML для чата Orca. Общая для всех ИИ (Claude, Codex, Gemini).
 
 Вид — сравнение, как в магазине: пункты стоят рядом по горизонтали (каждый — свой столбец),
 графы (Суть, Решение, Оценка ИИ, Почему, …) — строками сверху вниз, подписи — в серой колонке слева.
@@ -220,7 +220,7 @@ def render(data):
         ans = f'<div class="ans"><span class="ai">ИИ</span>{a}</div>'
     foot = data.get("foot") or ""
     if not foot:
-        parts = ["Оценка ИИ — 1–5 зелёных полосок"] if has_score else []
+        parts = ["Оценка ИИ — от 1 до 5"] if has_score else []
         if "bars" in kinds:
             parts.append("чёрные полоски — 1–5")
         if "dots" in kinds:

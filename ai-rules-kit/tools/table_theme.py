@@ -1,12 +1,12 @@
-"""Вид таблиц, карточек «было → стало» и схемы pipeline: цвет, шрифт, жирность, размер, плотность.
+"""Вид таблиц-сравнений, дашбордов и схемы пайплайна: цвет, шрифт, жирность, размер, плотность.
 
-Настройка лежит рядом в table_theme.json. Её читают wide_table.py, compare_dashboard.py и pipeline_view.py.
+Настройка лежит рядом в table_theme.json. Её читают wide_table.py, compare_dashboard.py, compare_report.py и pipeline_view.py.
 Нет файла — у программ прежний вид. Незнакомые значения не принимаются.
 Настройки верхнего уровня общие. Раздел wide, compare или pipeline меняет вид только своей программы.
 
   python -I table_theme.py                               показать вид и все варианты
   python -I table_theme.py --set accent=green font=serif изменить только указанное, сразу у всех
-  python -I table_theme.py --for compare --set accent=pink   только карточки «было → стало»
+  python -I table_theme.py --for compare --set accent=pink   только дашборды
   python -I table_theme.py --set accent=#4f46e5 font=inter   свой цвет и встроенный шрифт
 """
 import argparse
@@ -51,25 +51,40 @@ VARS = {
                    "--tt-now-d": NOW.get(k, NOW_DEFAULT)[1]} for k, (light, dark) in ACCENTS.items()},
     "font": {k: {"--tt-font": v} for k, v in FONTS.items()},
     "weight": {k: {"--tt-w": str(a), "--tt-wh": str(b)} for k, (a, b) in WEIGHTS.items()},
-    "size": {k: {"--tt-size": f"{v}px"} for k, v in SIZES.items()},
+    "size": {k: {"--tt-size": f"{v}px", "--tt-zoom": f"{v / 14:.2f}"} for k, v in SIZES.items()},
     "density": {k: {"--tt-py": f"{y}px", "--tt-px": f"{x}px"} for k, (y, x) in DENSITY.items()},
+    # Только «таблица-сравнение»: знак оценки, цвета «Было» и «Станет», левый верхний угол, вывод ИИ сверху.
+    "score": {k: {"--tt-iw": w, "--tt-ih": h, "--tt-ir": r, "--tt-ic": c, "--tt-ib": b} for k, (w, h, r, c, b) in {
+        "bars": ("4px", "10px", "1px", "none", "inline-flex"),
+        "stars": ("1.1em", "1.1em", "0", "polygon(50% 2%,62% 36%,98% 37%,70% 59%,80% 94%,50% 73%,20% 94%,30% 59%,2% 37%,38% 36%)", "inline-flex"),
+        "dots": ("9px", "9px", "50%", "none", "inline-flex"), "number": ("0", "0", "0", "none", "none")}.items()},
+    "pair": {k: {"--tt-was-l": a, "--tt-was-d": b, "--tt-good-l": c, "--tt-good-d": d} for k, (a, b, c, d) in {
+        "redgreen": ("#b3261e", "#ff8a8a", "#157a3a", "#4ade80"), "amberblue": ("#8a4b00", "#fbbf24", "#1f4fd8", "#7cb0ff"),
+        "accent": ("#5f5f5f", "#a3a3a3", "var(--tt-accent-l)", "var(--tt-accent-d)"), "plain": ("currentColor",) * 4}.items()},
+    "corner": {"empty": {"--tt-corner": "none"}, "word": {"--tt-corner": '"Критерий"'}, "arrows": {"--tt-corner": '"↓ критерий, вариант →"'}},
+    "hint": {"on": {"--tt-hint": "block"}, "off": {"--tt-hint": "none"}},
 }
-KINDS = {"wide": "варианты рядом", "compare": "было → стало", "pipeline": "схема pipeline"}
-DEFAULT = {"accent": "blue", "font": "sans", "weight": "normal", "size": "m", "density": "normal"}
+WIDE_ONLY = ("score", "pair", "corner", "hint")
+KINDS = {"wide": "таблица-сравнение", "compare": "дашборд и дашборд-сравнение", "pipeline": "схема пайплайна"}
+DEFAULT = {"accent": "blue", "font": "sans", "weight": "normal", "size": "m", "density": "normal",
+           "score": "bars", "pair": "redgreen", "corner": "empty", "hint": "on"}
 
-# Цвета «Было» и «Станет» остаются красным и зелёным: у них свой смысл, акцент его не меняет.
+# Цвета «Было» и «Станет» по умолчанию красный и зелёный. Метка решения всегда зелёная: у неё свой смысл.
 WIDE_CSS = """
-body{--tt-accent:var(--tt-accent-l);--tt-was:#b3261e;--tt-good:#157a3a;font-family:var(--tt-font);font-size:var(--tt-size);font-weight:var(--tt-w)}
-@supports (color:light-dark(red,red)){body{--tt-accent:light-dark(var(--tt-accent-l),var(--tt-accent-d));--tt-was:light-dark(#b3261e,#ff8a8a);--tt-good:light-dark(#157a3a,#4ade80)}}
+body{--tt-accent:var(--tt-accent-l);--tt-was:var(--tt-was-l);--tt-good:var(--tt-good-l);--tt-do:#157a3a;font-family:var(--tt-font);font-size:var(--tt-size);font-weight:var(--tt-w)}
+@supports (color:light-dark(red,red)){body{--tt-accent:light-dark(var(--tt-accent-l),var(--tt-accent-d));--tt-was:light-dark(var(--tt-was-l),var(--tt-was-d));--tt-good:light-dark(var(--tt-good-l),var(--tt-good-d));--tt-do:light-dark(#157a3a,#4ade80)}}
 table{font-size:1em}h3{font-size:1.2em;font-weight:var(--tt-wh)}
 th,td{padding:var(--tt-py) var(--tt-px)}
 .lab{font-size:.84em;font-weight:var(--tt-wh)}.n{font-size:1.06em;font-weight:var(--tt-wh)}
 .meta,.foot,.src,.mono,.pill{font-size:.88em}.now{font-weight:var(--tt-wh)}
-.was{color:var(--tt-was)}.now,.p-do{color:var(--tt-good)}.off{opacity:.8}.p-no{color:inherit}
+.was{color:var(--tt-was)}.now{color:var(--tt-good)}.p-do{color:var(--tt-do)}.off{opacity:.8}.p-no{color:inherit}
 thead th{border-bottom:2px solid var(--tt-accent)}thead .lab{border-bottom-color:var(--tt-accent)}
 .ans{border-left:4px solid var(--tt-accent)}.ans b,.id,.src{color:var(--tt-accent)}
 .ai{color:var(--tt-accent);border-color:var(--tt-accent)}
 .bars i.on,.bars.gr i.on{background:var(--tt-accent)}
+.bars.gr{display:var(--tt-ib)}.bars.gr i{width:var(--tt-iw);height:var(--tt-ih);border-radius:var(--tt-ir);clip-path:var(--tt-ic)}
+thead .lab{vertical-align:bottom}thead .lab::before{content:var(--tt-corner);text-transform:none;letter-spacing:0;font-weight:var(--tt-w);opacity:.75}
+.ans{display:var(--tt-hint)}
 """
 # Серый для «было» темнее и светлее акцента: полосы различаются и без цвета.
 COMPARE_CSS = """
@@ -83,10 +98,25 @@ COMPARE_CSS = """
 .cmp .card{padding:calc(var(--tt-py) + 8px) calc(var(--tt-px) + 4px)}
 .cmp th,.cmp td{padding:calc(var(--tt-py)*.8) 8px}
 """
+# Дашборд-сравнение: карточки с полосками и таблица. Красный и зелёный у разницы остаются: у них свой смысл.
+REPORT_CSS = """
+body{--new:var(--tt-accent-l);font-family:var(--tt-font);font-size:var(--tt-size);font-weight:var(--tt-w)}
+@media (prefers-color-scheme:dark){body{--new:var(--tt-accent-d)}}
+h2{font-size:1.3em;font-weight:var(--tt-wh)}h3{font-size:1.08em;font-weight:var(--tt-wh)}
+.grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,17.4em),1fr))}.k,.brow,.note,figure{font-size:.9em}.k b,.val,.good,.bad{font-weight:var(--tt-wh)}table{font-size:.96em}th{font-size:.86em}
+.card{padding:calc(var(--tt-py) + 6px) calc(var(--tt-px) + 4px)}.brow{grid-template-columns:minmax(3.3em,auto) 1fr minmax(4em,auto);margin:calc(var(--tt-py)*.8) 0}th,td{padding:var(--tt-py) var(--tt-px)}
+"""
 # Схема pipeline стоит на той же основе, что карточки. Здесь — только её собственные части.
 PIPELINE_CSS = COMPARE_CSS + """
 .pipe .step{padding:calc(var(--tt-py)*.9) 0}.pipe .step b{font-weight:var(--tt-wh)}
 .pipe .st,.pipe .who,.pipe .prev,.pipe .strip span{font-size:.88em}.pipe .st{font-weight:var(--tt-wh)}
+"""
+
+# Подробная таблица пайплайна. Размеры в её шаблоне заданы точно, поэтому «размер» меняет масштаб целиком.
+FULL_CSS = """
+body{--tk-accent:var(--tt-accent-l);font-family:var(--tt-font);font-weight:var(--tt-w);zoom:var(--tt-zoom)}
+@media (prefers-color-scheme:dark){body{--tk-accent:var(--tt-accent-d)}}
+.n,.bn,.bl,.id,h3{font-weight:var(--tt-wh)}.row{padding-block:var(--tt-py)}.prog b{background:var(--tk-accent)}
 """
 
 
@@ -115,9 +145,14 @@ def custom_accent(colour):
     return {"--tt-accent-l": shift(0, lambda x: x <= 0.13), "--tt-accent-d": shift(255, lambda x: x >= 0.31), "--tt-now-l": now[0], "--tt-now-d": now[1]}
 
 
-def _flat(look):
+def keys(kind):
+    """Настройки, которые есть у этой программы."""
+    return [k for k in VARS if kind == "wide" or k not in WIDE_ONLY]
+
+
+def _flat(look, kind="wide"):
     for key, value in look.items():
-        if key not in VARS:
+        if key not in keys(kind):
             raise ValueError(f"вид таблиц: нет настройки {str(key)[:40]!r}")
         own = key == "accent" and isinstance(value, str) and HEX.fullmatch(value)
         if not own and (not isinstance(value, str) or value not in VARS[key]):
@@ -135,14 +170,14 @@ def check(look):
             if not isinstance(look[kind], dict):
                 raise ValueError(f"вид таблиц: раздел {kind} должен быть набором настроек")
             if look[kind]:
-                own[kind] = dict(_flat(look[kind]))
+                own[kind] = dict(_flat(look[kind], kind))
     return {**DEFAULT, **_flat({k: v for k, v in look.items() if k not in KINDS}), **own}
 
 
 def for_kind(look, kind):
     """Вид одной программы: общие настройки и поверх них её собственные."""
     full = check(look)
-    return {**{k: full[k] for k in VARS}, **full.get(kind, {})}
+    return {**{k: full[k] for k in keys(kind)}, **full.get(kind, {})}
 
 
 def load(path=FILE):
@@ -177,8 +212,9 @@ def font_face(font):
 
 
 def css(kind, look):
-    """Добавка к CSS программы: kind — wide, compare или pipeline."""
-    selector, rules = {"wide": ("body", WIDE_CSS), "compare": (".cmp", COMPARE_CSS), "pipeline": (".cmp", PIPELINE_CSS)}[kind]
+    """Добавка к CSS программы: kind — wide, compare, report, pipeline или full. У report вид общий с compare, у full — с pipeline."""
+    selector, rules = {"wide": ("body", WIDE_CSS), "compare": (".cmp", COMPARE_CSS), "report": ("body", REPORT_CSS), "pipeline": (".cmp", PIPELINE_CSS), "full": ("body", FULL_CSS)}[kind]
+    kind = {"report": "compare", "full": "pipeline"}.get(kind, kind)
     return "\n" + font_face(for_kind(look, kind)["font"]) + "\n" + selector + "{" + ";".join(f"{k}:{v}" for k, v in variables(look, kind).items()) + "}" + rules
 
 

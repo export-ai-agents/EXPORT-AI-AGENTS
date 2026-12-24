@@ -66,6 +66,7 @@ WORKSPACE_INSTALL_ROOT_FILES = (
     "OPTIMIZE_EXISTING.md",
     "START_HERE.md",
     "CHAT_QUESTIONS.md",
+    "INSTALL_APP.md",
     "EXPORT_TEST.md",
 )
 # Optional Windows module, installed only when the person chose it (password_module: true).
@@ -291,9 +292,9 @@ def _context_errors(profile: Dict[str, Any]) -> List[str]:
     if profile.get("table_style", "") not in TABLE_STYLES:
         errors.append("Поле table_style: только пусто, markdown или wide")
     if profile.get("numbers_style", "") not in NUMBERS_STYLES:
-        errors.append("Поле numbers_style: только пусто, table или cards")
+        errors.append("Поле numbers_style: только пусто, table, cards или report")
     if profile.get("pipeline_style", "") not in PIPELINE_STYLES:
-        errors.append("Поле pipeline_style: только пусто, line, table или board")
+        errors.append("Поле pipeline_style: только пусто, line, table, short, board или full")
     try:
         table_theme.check(profile.get("table_look", {}))
     except ValueError as exc:
@@ -315,8 +316,8 @@ def _context_errors(profile: Dict[str, Any]) -> List[str]:
 
 UPDATES = ("no", "ask")
 TABLE_STYLES = ("", "markdown", "wide")
-NUMBERS_STYLES = ("", "table", "cards")
-PIPELINE_STYLES = ("", "line", "table", "board")
+NUMBERS_STYLES = ("", "table", "cards", "report")
+PIPELINE_STYLES = ("", "line", "table", "short", "board", "full")
 
 # answers.json comes from the start page through the chat, so it is untrusted: exact keys and values only.
 ANSWER_CHOICES = {
@@ -415,10 +416,12 @@ def _table_note(profile: Dict[str, Any], ai_rules_dir: Path) -> str:
     """Opt-in comparison tables. Only fixed lines; never user text."""
     lines = []
     if profile.get("table_style") == "wide":
-        lines.append("Таблицы-сравнения: пункты — столбцы, графы — строками.")
+        lines.append("Таблицы-сравнения: варианты — столбцы, признаки — строки.")
     if profile.get("numbers_style") == "cards":
-        lines.append("Изменения в цифрах: карточки «было → стало».")
-    pipeline = {"line": "одной строкой", "table": "таблицей «№, Шаг, Кто, Было, Стало»", "board": "схемой с полосами «было» и «стало»"}.get(profile.get("pipeline_style"))
+        lines.append("Изменения в цифрах: дашборд, карточки «было → стало».")
+    if profile.get("numbers_style") == "report":
+        lines.append("Изменения в цифрах: дашборд-сравнение, карточки «до → после» и таблица с разницей.")
+    pipeline = {"line": "одной строкой", "table": "таблицей «№, Шаг, Кто, Было, Стало»", "short": "короткой таблицей: главы, исполнитель, проверяющий, статус, время", "board": "схемой с полосами «было» и «стало»", "full": "подробной схемой: главы, исполнитель, проверяющий, время"}.get(profile.get("pipeline_style"))
     if pipeline:
         lines.append(f"Ход работы из нескольких шагов: {pipeline}.")
     if not lines:
@@ -647,7 +650,7 @@ def build_phase1_plan(kit_dir: Path, profile: Dict[str, Any], home: Path) -> Dic
                     raise ValueError(f"Rendered Python syntax check failed for {rel}: {exc}") from exc
             workspace_files[dest] = rendered
 
-    if profile.get("table_style") == "wide" or profile.get("numbers_style") == "cards" or profile.get("pipeline_style") == "board":
+    if profile.get("table_style") == "wide" or profile.get("numbers_style") in ("cards", "report") or profile.get("pipeline_style") in ("short", "board", "full"):
         dest = ai_rules_dir / TABLE_THEME_REL
         _ensure_safe_path(dest, root=ai_rules_dir, label="install:table_theme")
         workspace_files[dest] = table_theme.to_json(profile.get("table_look", {}))
@@ -2149,8 +2152,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--profession", help="Optional occupation for examples")
     ap.add_argument("--typical-tasks", help="Optional common tasks for examples")
     ap.add_argument("--table-style", choices=("markdown", "wide"), help="Optional comparison table view")
-    ap.add_argument("--numbers-style", choices=("table", "cards"), help="Optional before/after view")
-    ap.add_argument("--pipeline-style", choices=("line", "table", "board"), help="Optional view of a multi-step job")
+    ap.add_argument("--numbers-style", choices=("table", "cards", "report"), help="Optional before/after view")
+    ap.add_argument("--pipeline-style", choices=("line", "table", "short", "board", "full"), help="Optional view of a multi-step job")
     ap.add_argument("--answers", type=Path, help="answers.json from the start page or chat (only with --init-profile)")
     ap.add_argument("--password-module", type=_parse_bool, nargs="?", const=True, default=None,
                     help="Optional local password vault (Windows only)")
