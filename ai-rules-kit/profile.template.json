@@ -19,6 +19,7 @@
   "chrome_extension": "no",
   "orca_look": "basic",
   "updates": "no",
+  "git_points": "no",
   "communication_style": "aviation",
   "autonomy_mode": "balanced",
   "workspace_root": "{{WORKSPACE_ROOT}}",

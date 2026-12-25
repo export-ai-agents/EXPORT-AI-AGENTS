@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: Версия набора
-      description: Внизу первой страницы, например VT 1.0.0.0
+      description: Внизу первой страницы, например EAIA 1.0.1
     validations:
       required: true
   - type: dropdown

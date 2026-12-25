@@ -7,6 +7,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -103,17 +104,34 @@ def main(kit_zip, card_path):
     code, text = run(tools / "feedback.py", "--rating", 4, "--worse", f"Путь {work} и почта a.b" + chr(64) + "example.com")
     check("отзыв: показан, не записан, без путей и почты", code == 0 and not (ai / "feedback").exists() and str(base) not in text and "example.com" not in text and "Проба" not in text, text)
 
-    kind = card["title"].split()[0] == "VT"
-    parts = card["title"].lstrip("VT ").split(".")
-    newer = ("VT " if kind else "V") + ".".join([*parts[:-1], str(int(parts[-1]) + 1)])
+    draft = work / "черновик 1.txt"
+    draft.write_text("нужное", encoding="utf-8")
+    moved, _ = run(tools / "to_delete.py", draft, "--why", "проверка")
+    gone = not draft.exists()
+    returned, text = run(tools / "to_delete.py", "--back", draft.name)
+    check("ненужное переносится в папку «на удаление» и возвращается", (moved, gone, returned) == (0, True, 0) and draft.read_text(encoding="utf-8") == "нужное", text)
+    project = work / "проект"
+    project.mkdir()
+    (project / "a.txt").write_bytes(b"one\n")
+    steps = [run(tools / "git_point.py", "start", "--consent", "--repo", project), run(tools / "git_point.py", "save", "правкой", "--repo", project)]
+    (project / "a.txt").write_bytes(b"two\n")
+    steps.append(run(tools / "git_point.py", "back", *steps[1][1].split()[1:2], "--consent", "--repo", project))
+    check("точка возврата Git возвращает файл", not any(code for code, _ in steps) and (project / "a.txt").read_bytes() == b"one\n", "\n".join(text for _, text in steps))
+
+    # After V comes EAIA: the walk from the old numbers to the new ones is checked as well.
+    line, digits = re.fullmatch(r"(VT |V|EAIA )([\d.]+)", card["title"]).groups()
+    parts = digits.split(".")
+    newer = ("VT " if line == "VT " else "EAIA ") + ".".join([*parts[:-1], str(int(parts[-1]) + 1)])
     next_release(kit_zip, newer, base / "shelf" / newer.replace(" ", "").lower(), ["Пробное обновление"])
     update, shelf = load(tools / "update_kit.py"), Shelf(base / "shelf")
     update.open_source = lambda: shelf
-    check("новая версия найдена", update.main(["--check"], ai) == 10)
+    check("новая версия найдена", update.main(["--check", "--no-open"], ai) == 10)
+    pages = list((work / "ai-rules-updates").glob("*/update.html"))
+    check("страница изменений собрана", len(pages) == 1 and "Пробное обновление" in pages[0].read_text(encoding="utf-8"))
     exact = f'{newer}@{json.loads((next(shelf.folder.iterdir()) / "release.json").read_text(encoding="utf-8"))["sha256"][:16]}'
     check("без «да» ничего не ставится", update.main(["--install", exact], ai) == 2 and "Export-AI-Agents.zip" not in shelf.downloads)
     check("обновление по «да»", update.main(["--install", exact, "--consent"], ai) == 0 and json.loads((ai / "installed.json").read_text(encoding="utf-8"))["title"] == newer)
-    check("новее уже нет", update.main(["--check"], ai) == 0)
+    check("новее уже нет", update.main(["--check", "--no-open"], ai) == 0)
     check("возврат прежней версии", update.main(["--undo", "--consent"], ai) == 0 and json.loads((ai / "installed.json").read_text(encoding="utf-8"))["title"] == card["title"])
     code, text = run(tool, "--check", *flags)
     check("после возврата всё на месте", code == 0, text)

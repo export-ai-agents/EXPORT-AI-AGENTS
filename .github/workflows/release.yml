@@ -1,9 +1,9 @@
-# Every push is checked on three systems. A tag vt1.0.0.0 or v1.0.0 becomes a release only after all of them pass.
+# Every push is checked on three systems. A tag eaia1.0.1 (before it v1.0.0 and vt1.0.0.0) becomes a release only after all of them pass.
 name: Проверка и выпуск
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v*", "eaia*"]
 permissions:
   contents: read
 jobs:
@@ -39,7 +39,7 @@ jobs:
           python-version: "3.9"
       - run: python -I ci/check_kit.py dist/Export-AI-Agents.zip dist/release.json
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || startsWith(github.ref, 'refs/tags/eaia')
     needs: [check, oldest-python]
     runs-on: ubuntu-latest
     timeout-minutes: 10

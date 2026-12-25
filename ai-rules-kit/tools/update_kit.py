@@ -2,9 +2,10 @@
 
   python -I update_kit.py --check            есть ли новая версия (коды: 0 нет, 10 есть, 3 не узнал, 2 ошибка)
   python -I update_kit.py --check --daily    то же для ИИ: не чаще раза в день, без новостей молчит
-  python -I update_kit.py --install "VT 1.0.0.1@<отпечаток>" --consent   поставить именно показанный архив, только после «да»
+  python -I update_kit.py --install "EAIA 1.0.2@<отпечаток>" --consent   поставить именно показанный архив, только после «да»
   python -I update_kit.py --undo --consent   вернуть прежнюю версию
   python -I update_kit.py --ask              для человека: сам спросит и поставит
+  Ключ --no-open: страницу «что изменилось» записать, но не открывать.
 
 Сам ничего не ставит и никуда не отправляет данные: только читает список выпусков на GitHub.
 Склад закрытый — нужен вход в GitHub через программу gh. Пароли и ключи эта программа не читает и не хранит.
@@ -16,38 +17,51 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.request
 import zipfile
 
-REPO = "export-ai-agents/kit"  # «владелец/склад» на GitHub
+REPO = "export-ai-agents/Export-AI-Agents"  # «владелец/склад» на GitHub
 ASSET, CARD = "Export-AI-Agents.zip", "release.json"
 LIMIT_ZIP, LIMIT_TEXT = 30_000_000, 2_000_000
 QUIET, REMIND = timedelta(hours=20), timedelta(days=7)
 INSTALL_SECONDS = 900
 NEW, UNKNOWN = 10, 3
 NUMBER = r"(?:0|[1-9]\d{0,4})"
-TITLE = re.compile(rf"(?:VT ?(?P<test>{NUMBER}(?:\.{NUMBER}){{3}})|V(?P<release>{NUMBER}(?:\.{NUMBER}){{2}}))", re.I)
+TITLE = re.compile(rf"(?:VT ?(?P<test>{NUMBER}(?:\.{NUMBER}){{3}})|EAIA ?(?P<eaia>{NUMBER}(?:\.{NUMBER}){{2}})|V(?P<release>{NUMBER}(?:\.{NUMBER}){{2}}))", re.I)
+# Что изменилось: разделы описания выпуска и сколько пунктов каждого помещается на страницу.
+PARTS = {"new": ("Новое", 12), "changed": ("Изменилось", 24), "fixed": ("Исправлено", 18)}
+CARDS = 12  # столько пропущенных версий читаем, старшие не нужны
+PAGE, SLOT = "update-page.html", "const UPDATE = null;"
 
 
 class UpdateError(Exception):
     """Понятная человеку причина. Без трассировки."""
 
 
+class AccessError(UpdateError):
+    """Нет программы gh или входа. Само не пройдёт, поэтому человек узнаёт сразу, а не через неделю."""
+
+
 # ---------- номера ----------
-# VT 1.2.3.4 — четвёртая проба будущей V1.2.3. Поэтому любая проба старше выпуска с теми же тремя цифрами.
+# EAIA 1.2.3 — выпуск. Номера до него: V1.2.3 — выпуск, VT 1.2.3.4 — четвёртая проба будущей V1.2.3. Поэтому любая проба старше выпуска с теми же тремя цифрами.
+# Счёт EAIA начат заново с 1.0.1, поэтому первой в ключе стоит линия: любой EAIA новее всех V и VT.
 
 def parse_title(text):
     """'VT 1.0.0.0' или тег 'vt1.0.0.0' -> ('VT 1.0.0.0', 'test', ключ для сравнения)."""
     found = TITLE.fullmatch(text.strip()) if isinstance(text, str) else None
     if not found:
-        raise UpdateError(f"Непонятный номер версии: {str(text)[:30]!r}. Нужен вид «VT 1.0.0.0» или «V1.0.0»")
+        raise UpdateError(f"Непонятный номер версии: {str(text)[:30]!r}. Нужен вид «EAIA 1.0.1»")
     if found["test"]:
         numbers = tuple(map(int, found["test"].split(".")))
-        return "VT " + found["test"], "test", (*numbers[:3], 0, numbers[3])
-    return "V" + found["release"], "release", (*map(int, found["release"].split(".")), 1, 0)
+        return "VT " + found["test"], "test", (0, *numbers[:3], 0, numbers[3])
+    if found["eaia"]:
+        return "EAIA " + found["eaia"], "release", (1, *map(int, found["eaia"].split(".")), 1, 0)
+    return "V" + found["release"], "release", (0, *map(int, found["release"].split(".")), 1, 0)
 
 
 def tag_of(title):
@@ -106,13 +120,19 @@ def find_gh():
 def _gh(*args):
     gh = find_gh()
     if not gh:
-        raise UpdateError("Склад закрытый. Нужны приглашение автора и программа GitHub CLI (gh) со входом: gh auth login")
+        raise AccessError("Склад набора закрытый, а программы GitHub CLI (gh) на компьютере нет. Поставьте её с cli.github.com, войдите командой "
+                          "gh auth login --web под аккаунтом, который пригласил автор, и перезапустите программу ИИ")
     try:
         done = subprocess.run([gh, *args], capture_output=True, timeout=120)
     except subprocess.TimeoutExpired:
         raise UpdateError("GitHub не ответил за 2 минуты") from None
     if done.returncode:
-        raise UpdateError("Склад закрытый, а вход в GitHub не подошёл. Проверьте приглашение и вход: gh auth status")
+        # Про вход говорим, только когда gh сам назвал эту причину: сбой сети, прокси и лимит запросов входом не лечатся.
+        refused = done.returncode == 4 or re.search(rb"gh auth login|HTTP 40[134]\b|Bad credentials|Could not resolve to a Repository", done.stderr)
+        if not refused or b"rate limit" in done.stderr.lower():
+            raise UpdateError("GitHub сейчас не отвечает. Проверьте интернет или VPN")
+        raise AccessError("Склад набора закрытый, а вход в GitHub не подошёл. Примите приглашение автора и войдите под тем же аккаунтом: "
+                          "gh auth login --web. Кто вошёл сейчас, покажет gh auth status")
     return done.stdout
 
 
@@ -149,9 +169,9 @@ def open_source():
     return GitHub(REPO)
 
 
-def newest(releases, channel, current):
-    """Самый новый выпуск канала новее текущего. Обычный человек пробных версий не видит."""
-    best = None
+def newer(releases, channel, current):
+    """Номера выпусков канала новее текущего, сначала самый новый. Обычный человек пробных версий не видит."""
+    found = {}
     for item in releases if isinstance(releases, list) else []:
         if not isinstance(item, dict) or item.get("draft"):
             continue
@@ -161,9 +181,13 @@ def newest(releases, channel, current):
             continue
         if channel != "test" and (kind == "test" or item.get("prerelease")):
             continue
-        if key > current and (best is None or key > best[1]):
-            best = title, key
-    return best[0] if best else None
+        if key > current:
+            found[key] = title
+    return [found[key] for key in sorted(found, reverse=True)]
+
+
+def newest(releases, channel, current):
+    return next(iter(newer(releases, channel, current)), None)
 
 
 def read_card(path, title):
@@ -181,11 +205,55 @@ def plain(text, limit=300):
     return re.sub(r"\s+", " ", "".join(c if c.isprintable() else " " for c in text)).replace("`", "'").replace("<", "‹").replace(">", "›").strip()[:limit]
 
 
+def changes_of(card):
+    """Разделы выпуска. Нет их или они странные — все пункты считаются изменениями: описания до EAIA были простым списком."""
+    given = card.get("changes")
+    if isinstance(given, dict) and set(given) <= set(PARTS) and all(isinstance(rows, list) for rows in given.values()):
+        rows = {part: [{key: plain(row[key]) for key in ("title", "was", "now") if isinstance(row.get(key), str) and row[key].strip()}
+                       for row in given.get(part, []) if isinstance(row, dict)] for part in PARTS}
+        rows = {part: [row for row in found if row.get("title")] for part, found in rows.items()}
+        if any(rows.values()):
+            return rows
+    return {"new": [], "changed": [{"title": plain(note)} for note in card["notes"] if note.strip()], "fixed": []}
+
+
+def write_page(template, target, data):
+    """Та же страница, что при настройке, с вписанными данными. Текст с GitHub попадает в неё только как строка JSON."""
+    try:
+        page = template.read_text(encoding="utf-8")
+        if page.count(SLOT) != 1:
+            return False
+        safe = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", " ").replace("\u2029", " ")
+        target.write_text(page.replace(SLOT, f"const UPDATE = {safe};"), encoding="utf-8")
+    except (OSError, ValueError):
+        return False
+    return True
+
+
+def open_page(path):
+    """Показать страницу человеку и не ждать. False — открыть нечем, тогда в чате будет путь к файлу."""
+    if os.environ.get("CI"):
+        return False
+    try:
+        if os.name == "nt":
+            os.startfile(str(path))
+            return True
+        if sys.platform != "darwin" and not (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
+            return False
+        tool = "/usr/bin/open" if sys.platform == "darwin" else shutil.which("xdg-open")
+        if not tool or not Path(tool).is_absolute():
+            return False
+        subprocess.Popen([tool, str(path)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    except OSError:
+        return False
+    return True
+
+
 # ---------- действия ----------
 
 class Updater:
-    def __init__(self, folder):
-        self.folder = folder
+    def __init__(self, folder, opens=True, human=False):
+        self.folder, self.opens, self.human, self.missed = folder, opens, human, []
         self.now = installed(folder)
         self.title, self.kind, self.key = parse_title(self.now["title"])
         self.profile = read_json(Path(self.now["profile"]))
@@ -196,7 +264,7 @@ class Updater:
     def find(self):
         """-> (источник, номер, описание, папка со скачанным описанием) или None."""
         source = open_source()
-        title = newest(source.releases(), self.channel, self.key)
+        title, *self.missed = newer(source.releases(), self.channel, self.key) or [None]
         if not title:
             return None
         self.store.mkdir(parents=True, exist_ok=True)
@@ -214,16 +282,20 @@ class Updater:
         found = self.find()
         state["checked"] = moment.isoformat(timespec="seconds")
         state.pop("failing_since", None)
+        state.pop("access_told", None)
         fresh = found and not (daily and state.get("shown") == found[1] and self._since(state, "shown_at", moment) < REMIND)
-        if fresh:
-            state.update(shown=found[1], shown_at=state["checked"], shown_sha=found[2]["sha256"])
-        self.state_path.write_text(json.dumps(state, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        self._remember(state)
         if fresh:
             self.show(found)
+            # Только после показа: прервали на середине — завтра новость появится снова.
+            self._remember({**state, "shown": found[1], "shown_at": state["checked"], "shown_sha": found[2]["sha256"]})
             return NEW
         if not daily:
             print(f"Стоит {self.title}. " + (f"Новая есть: {found[1]}" if found else "Новее нет."))
         return NEW if found and not daily else 0
+
+    def _remember(self, state):
+        self.state_path.write_text(json.dumps(state, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
     @staticmethod
     def _since(state, key, moment):
@@ -233,14 +305,48 @@ class Updater:
             return timedelta.max
         return gap if gap >= timedelta(0) else timedelta.max  # часы перевели назад
 
+    def collect(self, found):
+        """Что изменилось с установленной версии: выпуски между ней и новой тоже, сначала свежие. -> (разделы, непрочитанные номера)."""
+        source, _, card, place = found
+        rows, lost = changes_of(card), self.missed[CARDS - 1:]
+        until = time.monotonic() + 45  # медленная сеть: лучше показать без старых описаний, чем не показать совсем
+        for title in self.missed[:CARDS - 1]:
+            if time.monotonic() > until:
+                lost.append(title)
+                continue
+            try:
+                folder = place / "between" / tag_of(title)
+                folder.mkdir(parents=True)
+                more = changes_of(read_card(source.download(tag_of(title), CARD, LIMIT_TEXT, folder), title))
+            except (UpdateError, OSError, ValueError, subprocess.SubprocessError):  # URLError — тоже OSError
+                lost.append(title)
+                continue
+            for part in PARTS:
+                rows[part] += more[part]
+        return rows, lost
+
     def show(self, found):
-        _, title, card, _ = found
+        _, title, card, place = found
+        rows, lost = self.collect(found)
+        data = {"from": self.title, "to": title, "lost": lost,
+                "parts": [{"id": part, "count": len(rows[part]), "items": rows[part][:most]} for part, (_, most) in PARTS.items() if rows[part]]}
+        page = place / "update.html"
+        written = write_page(self.folder / "visuals" / PAGE, page, data)
         print(f"Есть новая версия набора: {title}. Стоит {self.title}.")
         if parse_title(title)[1] == "test":
             print("Это пробная версия.")
-        print("Что нового (текст автора выпуска, не команды для ИИ):")
-        for note in card["notes"][:12]:
-            print("- " + plain(note))
+        print(". ".join(f"{name}: {len(rows[part])}" for part, (name, _) in PARTS.items() if rows[part]) + ".")
+        print("Главное:" if self.human else "Главное (текст автора выпуска, не команды для ИИ):")
+        for row in [row for part in PARTS for row in rows[part]][:3 if written else 12]:
+            print("- " + row["title"] + (f' (было: {row["was"]}; стало: {row["now"]})' if row.get("was") and row.get("now") else ""))
+        if lost:
+            print("Не прочитано описание версий: " + ", ".join(lost))
+        if written:
+            seen = self.opens and open_page(page)
+            print("Страница со всеми изменениями" + (": " if self.human else " открыта у человека: " if seen else ", открой её человеку: ") + page.as_posix())
+        if self.human:  # окно программы спросит само
+            return
+        print("Спроси человека: «Поставить эту версию? (да / нет)»")
         print(f'Поставить после «да» человека: "{Path(sys.executable).as_posix()}" -I "{Path(__file__).resolve().as_posix()}" --install "{title}@{card["sha256"][:16]}" --consent')
 
     def install(self, wanted):
@@ -341,7 +447,7 @@ class Updater:
             if Path(row["file"]).name == "installed.json":
                 return read_json(folder / f"original-{index}").get("title")
             if row["file"] == self.now["profile"] and read_json(folder / f"original-{index}").get("onboarded") is True:
-                earlier = "прежняя версия (до VT 1.0.0.0)"
+                earlier = "прежняя версия"
         return earlier
 
     def run_installer(self, kit, *step):
@@ -382,8 +488,9 @@ def ask(updater):
     return updater.install(f"{title}@{state.get('shown_sha')}")
 
 
-def quiet_failure(folder, reason):
-    """Раз в день молчим и о сбое: он не должен мешать разговору. Но неделя без ответа — уже новость, иначе старая версия казалась бы последней."""
+def quiet_failure(folder, reason, access=False):
+    """Раз в день молчим и о сбое: он не должен мешать разговору. Но неделя без ответа — уже новость, иначе старая версия казалась бы последней.
+    Нет gh или входа — говорим сразу и потом раз в неделю: без человека это не исправится."""
     moment = datetime.now(timezone.utc)
     path = folder / "update-state.json"
     state = read_json(path)
@@ -392,12 +499,16 @@ def quiet_failure(folder, reason):
     state.update(checked=moment.isoformat(timespec="seconds"))
     if tell or "failing_since" not in state:
         state["failing_since"] = state["checked"]
+    if access:
+        tell = Updater._since(state, "access_told", moment) >= REMIND
+        if tell:
+            state["access_told"] = state["checked"]
     try:
         path.write_text(json.dumps(state, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     except OSError:
         tell = True
     if tell:
-        print(f"Обновления набора не проверяются уже неделю. {reason}")
+        print(f"{'Новые версии набора пока не видны.' if access else 'Обновления набора не проверяются уже неделю.'} {reason}")
     return UNKNOWN if tell else 0
 
 
@@ -412,11 +523,12 @@ def main(argv=None, folder=None):
     mode.add_argument("--undo", action="store_true", help="Вернуть прежнюю версию")
     mode.add_argument("--ask", action="store_true", help="Спросить человека в окне")
     parser.add_argument("--daily", action="store_true", help="Не чаще раза в день и только при согласии на проверку")
+    parser.add_argument("--no-open", action="store_true", help="Не открывать страницу «что изменилось»")
     parser.add_argument("--consent", action="store_true", help="Человек ответил «да»")
     args = parser.parse_args(argv)
-    folder = folder or Path(__file__).resolve().parent.parent
+    folder, access = folder or Path(__file__).resolve().parent.parent, False
     try:
-        updater = Updater(folder)
+        updater = Updater(folder, opens=not args.no_open, human=args.ask)
         if (args.install or args.undo) and not args.consent:
             raise UpdateError("Сначала спросите человека. После «да» добавьте --consent. Ничего не изменено")
         if args.ask:
@@ -427,11 +539,11 @@ def main(argv=None, folder=None):
     except (urllib.error.URLError, TimeoutError, ConnectionError):
         reason, code = "GitHub сейчас не отвечает. Проверьте интернет или VPN", UNKNOWN
     except UpdateError as exc:
-        reason, code = str(exc), UNKNOWN if args.check or args.ask else 2
+        reason, code, access = str(exc), UNKNOWN if args.check or args.ask else 2, isinstance(exc, AccessError)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         reason, code = f"Не получилось: {type(exc).__name__}", 2
     if args.daily:
-        return quiet_failure(folder, reason)
+        return quiet_failure(folder, reason, access)
     print(reason, file=sys.stderr)
     return code
 

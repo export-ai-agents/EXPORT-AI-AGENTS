@@ -5,13 +5,16 @@ from pathlib import Path
 import re
 import sys
 
-MESSAGE = "Deletion blocked. Move items to {{QUARANTINE_DIR}} (AI_RULES_QUARANTINE_DIR) and log the move."
+MESSAGE = "Deletion blocked. Move items to {{QUARANTINE_DIR}} with ai-rules/tools/to_delete.py <path> --why <reason>. Only the person deletes, also in that folder."
 DELETE = re.compile(
     r"""(?:^|[\s;&|(\x60'"/\\])(?:remove-item|rm|ri|del|erase|rmdir|rd|unlink|shred)(?:\.exe)?(?=[\s'"]|$)""",
     re.I,
 )
 UNSAFE = re.compile(
-    r"\[(?:system\.)?io\.(?:file|directory)\]::delete|\.(?:remove|unlink|rmdir|rmtree|rmSync|unlinkSync)\s*\(", re.I
+    r"\[(?:system\.)?io\.(?:file|directory)\]::delete|\.(?:remove|unlink|rmdir|rmtree|rmSync|rmdirSync|unlinkSync)\s*\(|\bfs(?:/promises)?(?:['\"]\s*\))?(?:\.promises|Promises)?\.rm\s*\("
+    # Mirror copies and rimraf delete as well.
+    r"|\brobocopy(?:\.exe)?\b[^\n;|]*\s/(?:mir|purge)\b|\brsync\b[^\n;|]*\s--del(?:ete\S*)?(?=\s|$)"
+    r"|(?:^|[\n;|&(]|\b(?:npx|bunx|pnpx|yarn|exec|dlx)(?:[ \t]+-\S+)*)[ \t]*rimraf[ \t]+\S", re.I
 )
 NET_DELETE = re.compile(r"\.Delete\(\s*(?:\)|\$)")  # only this case: .delete() of other languages is not about files
 FIND = re.compile(r"\bfind\b", re.I)
@@ -69,10 +72,24 @@ def git_clean(command):
 
 
 # Forgetting a file in Git and showing help delete nothing. After "--" every word is a file name.
-WORD = r"""(?:"[^"`$\n]*"|'[^'\n]*'|[^\s;|&#()"'`$<>])+"""
+# A backslash before a space or a quote makes them part of the name: "a\\ --cached" is one file.
+WORD = r"""(?:"(?:[^"`$\n\\]|\\(?!["\n]))*"|'[^'\n]*'|[^\s;|&#()"'`$<>\\]|\\(?=[^\s"']))+"""
 HARMLESS = re.compile(
     rf"""\bgit(?:[ \t]+-C[ \t]+{WORD})?[ \t]+rm(?=(?:[ \t]+(?!["'-]+[ \t]){WORD}){{0,40}}?[ \t]+--cached(?:[\s;|&]|$))"""
     r"""|(?<![\w/\\.-])rm(?=[ \t]+--help[ \t]*(?:$|[\n;|&>]|\d>))""")
+# The rest of the same command. A variable or braces there may turn into --no-cached.
+REST = re.compile(r"""(?s)(?:[<>]&|&>|"(?:[^"\\]|\\.)*"|'[^']*'|\\.|[^;|&\n"'\\])*""")
+MAX_HARMLESS = 50
+
+
+def forgets(match):
+    if not match[0].startswith("git"):
+        return "harmless"
+    rest = REST.match(match.string, match.end())
+    unclosed = match.string[rest.end():rest.end() + 1] in ("'", '"')
+    return match[0] if unclosed or re.search(r"[${\x60]", rest[0]) else "harmless"
+
+
 QUIET = re.compile(r"(?i)(?<=\s)(?:[012*]?>>?[ \t]*(?:/dev/null|\$null|nul)|[12]>&[12])(?=[\s;&|]|$)")
 # The body of a Python file written with cat: "del x" is Python there, unless the line starts programs.
 PYTHON_FILE = re.compile(
@@ -111,7 +128,7 @@ MAX_PARTS = 200
 
 def powershell_only(tail):
     """Remove-Item that shows what it would do, or clears the memory of the session, not the disk."""
-    if re.search(r"""[{}`#"'<>]|(?:^|\s)--|,\s*$|,\s*-""", tail):
+    if re.search(r"""(?i)[{}`#"'<>]|(?:^|\s)--|,\s*$|,\s*-|-whatif\s*,""", tail):
         return False
     words = tail.replace(",", " ").split()
     if "-whatif" in (word.lower() for word in words):
@@ -136,7 +153,7 @@ def under_allowed_root(target):
     normalized = target.replace("\\", "/") if os.name == "nt" else target
     if ".." in normalized.split("/") or normalized.startswith("//"):
         return False
-    roots = [os.environ.get("AI_RULES_QUARANTINE_DIR", "QUARANTINE")]
+    roots = []  # the folder "to delete" is not an exception: only the person empties it
     # A checkout itself may live under the system temp directory.
     # Never implicitly exempt all relative paths in such a checkout.
     if Path(normalized).is_absolute():
@@ -173,13 +190,20 @@ def safe_targets(tail, windows_flags, absolute):
 
 
 def check_command(command):
-    command = re.sub(r"[\\\x60]\r?\n", "", command)
+    reason = check_view(re.sub(r"[\\\x60]\r?\n", "", command))
+    # For PowerShell a backslash at the end of a line is a path, and the next line is another command.
+    if not reason and re.search(r"\\\r?\n", command):
+        reason = check_view(re.sub(r"\x60\r?\n", "", command))
+    return reason
+
+
+def check_view(command):
     if (UNSAFE.search(command) or NET_DELETE.search(command) or find_delete(command)
             or attached_delete(command) or git_clean(command)):
         return MESSAGE
     command = without_python(command.replace("\r\n", "\n"))
-    if "no-c" not in command.lower():  # git rm --cached --no-cached deletes the file
-        command = HARMLESS.sub("harmless", command)
+    if "no-c" not in re.sub(r"""["'\\]""", "", command).lower() and len(HARMLESS.findall(command)) <= MAX_HARMLESS:  # git rm --cached --no-cached deletes the file
+        command = HARMLESS.sub(forgets, command)
     command = QUIET.sub(" ", command)
     if not DELETE.search(command):
         return None

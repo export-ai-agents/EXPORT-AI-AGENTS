@@ -4,19 +4,19 @@
     "lessons_bytes": 2582,
     "lessons_lines": 18
   },
-  "channel": "test",
+  "channel": "release",
   "excluded_private_sources": [
     "Lessons-архив.md",
     "credential stores",
     "project files",
     "local settings"
   ],
-  "exported_at": "2026-12-25T21:19:40+03:00",
+  "exported_at": "2026-12-26T00:53:26+03:00",
   "files": [
     {
-      "bytes": 18802,
+      "bytes": 19280,
       "path": "CHAT_QUESTIONS.md",
-      "sha256": "5483a251d6a5e6dbbfb7e6c5dad585abb7dd903a9c1fecd15dd886aedfa31c60"
+      "sha256": "bf0649f1ea2fcd925086a17f790bdf26be11a7146932e31f1ceb9bb87d65111c"
     },
     {
       "bytes": 11825,
@@ -29,14 +29,14 @@
       "sha256": "7d06fef140f7aa5964dc7fc4e109319c8110d23ac36cec822a80586a3a7820cb"
     },
     {
-      "bytes": 8815,
+      "bytes": 9146,
       "path": "ONBOARDING.md",
-      "sha256": "b1e5ffc670d9a15223df5d46c168474651cf3e81a90480bcda1e714332b53d88"
+      "sha256": "fa6c5291b9a847c6f7d03f2d05ed8d3e30f55661d0a0d821a815973e8977a70e"
     },
     {
-      "bytes": 6377,
+      "bytes": 6457,
       "path": "ONEFILE_PROMPT.md",
-      "sha256": "ba2606377ca61d715ec306dd027e26615dba3643d1d55d1191bd9742fb08828c"
+      "sha256": "84b07c275bc694835fb68d333d823a7c7bb398639756ebf06a7f3fdf18afbf4e"
     },
     {
       "bytes": 5300,
@@ -49,39 +49,39 @@
       "sha256": "3f3c3907c6b963fec75b06f100b4e06c7bd98c2f742a020fe9e0b075ab246512"
     },
     {
-      "bytes": 4510,
+      "bytes": 4661,
       "path": "README_RU.md",
-      "sha256": "ff4f4f201aecb7d973ea4727039d8eb7fcf57d83bb134f18d91ce0f7f7528852"
+      "sha256": "6ffd04c48060f9a04f5926f7ebb80715641e869c1f9f2c5b569c443bba130ea4"
     },
     {
-      "bytes": 24328,
+      "bytes": 26361,
       "path": "START_HERE.md",
-      "sha256": "4c7ca453e4ddde6a955bc36e2f90ef011f1e9a6a96d1606251204bcbfc2acabc"
+      "sha256": "d57d4e753c5897783f4aa1cf08b1455f598ccea51749e90f1e3c90da8c9dd9ca"
     },
     {
-      "bytes": 7004,
+      "bytes": 7277,
       "path": "adapters/claude/CLAUDE.snippet.md",
-      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
+      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
     },
     {
-      "bytes": 7004,
+      "bytes": 7277,
       "path": "adapters/codex/AGENTS.snippet.md",
-      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
+      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
     },
     {
-      "bytes": 7004,
+      "bytes": 7277,
       "path": "adapters/cursor/cursorrules.md",
-      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
+      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
     },
     {
-      "bytes": 7004,
+      "bytes": 7277,
       "path": "adapters/gemini/GEMINI.snippet.md",
-      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
+      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
     },
     {
-      "bytes": 7004,
+      "bytes": 7277,
       "path": "adapters/generic/SYSTEM_PROMPT.md",
-      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
+      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
     },
     {
       "bytes": 1291,
@@ -339,9 +339,9 @@
       "sha256": "f17d4a1bb9f9f0db12fa59aeda4b26030a994d18bd6a745e934f7e970c52b928"
     },
     {
-      "bytes": 794,
+      "bytes": 816,
       "path": "profile.template.json",
-      "sha256": "1c39274de9f1a2033cb40f10121e64f2cb12da07aad987b33b47fd1d6827aa7f"
+      "sha256": "50fb9257ac4ef24f3880aeb8cc9c19f0ec4f7dbe72f9ae4252e15a8668848bbe"
     },
     {
       "bytes": 2943,
@@ -349,14 +349,19 @@
       "sha256": "fd2f545a2e847d836108849b37aa45b0d301667740e740697fde154a0ab7a021"
     },
     {
-      "bytes": 4880,
+      "bytes": 5153,
       "path": "rules/core-rules.md",
-      "sha256": "1204999c1549854475a1ba11ce97ba72bff1d81b06f568a3fe92328e1ff67074"
+      "sha256": "1ea92839978abb6c26c1959152496733cdce8713ad04f92ebca7918c1cbb0716"
     },
     {
       "bytes": 3403,
       "path": "rules/delegation.md",
       "sha256": "816ceeb364f8ba86e4bf4bb132a7793843331e8d3edf7f7bd10b7d9109e83020"
+    },
+    {
+      "bytes": 2838,
+      "path": "rules/git.md",
+      "sha256": "2de6f1f6328a2b1787d98e4da4743040ef699cfbd6ed06aec75b0a4eae8806a7"
     },
     {
       "bytes": 3565,
@@ -454,14 +459,19 @@
       "sha256": "d5b28f406d8f055967a1e2128771311ad6bfbcd64b123cbbd724fcb9ee5e4d3d"
     },
     {
-      "bytes": 12090,
+      "bytes": 12100,
       "path": "tools/feedback.py",
-      "sha256": "d4df3b9964251d0616b056136ad5cd951548706d4f9248f73726e8323a73e143"
+      "sha256": "4e0fb67503b71daf74ad10d198a94dad78b29048a3611f2df874bc8fcf8c94c0"
     },
     {
-      "bytes": 11428,
+      "bytes": 20144,
+      "path": "tools/git_point.py",
+      "sha256": "5a96abd156ed113a90c155ecec5527f327a0edcdaa93089231e635932482af52"
+    },
+    {
+      "bytes": 12801,
       "path": "tools/hooks/block_delete.py",
-      "sha256": "ea613b30b18bd6628217761eb764fc9629921b7301ced8e763ab90a3c4e5d42f"
+      "sha256": "def98d4c243dafacf3d0213f5943b164c4657e58ddbb6b1bca892d235ff3a158"
     },
     {
       "bytes": 7919,
@@ -474,9 +484,9 @@
       "sha256": "e02e586ee3f35c8e63dd5c6779290d2a6eab2762348fd90f42f518eede5e7ccd"
     },
     {
-      "bytes": 115917,
+      "bytes": 118067,
       "path": "tools/install_kit.py",
-      "sha256": "4b7af20fe66c91d3125181578d016bd55a5cf3c5a1720963df13a232ef1c44a7"
+      "sha256": "2cd92fc1b173e521705bcf050f45d241f432f95c2d4e4cec8af56642b88ceec7"
     },
     {
       "bytes": 11019,
@@ -509,9 +519,14 @@
       "sha256": "dd73f628e6667fbe6b61fd4c845b87a79d3a50460eec33dc6708d5214fac38d4"
     },
     {
-      "bytes": 24832,
+      "bytes": 8391,
+      "path": "tools/to_delete.py",
+      "sha256": "b445ddfea4f5b622877a89d4b7ec74a504e66acbaed6feeef92c5bb9871bbd03"
+    },
+    {
+      "bytes": 32947,
       "path": "tools/update_kit.py",
-      "sha256": "9fb041fbca41d8292faf9e3794ddca69bbc777cbcf2da5a3c9132a7829b7bd55"
+      "sha256": "d17b8cc2806b53a4ccebe8675035d4e223e9fbedde29fc963719231348dab172"
     },
     {
       "bytes": 27568,
@@ -534,9 +549,9 @@
       "sha256": "1d523a00a6c620d7e55d046ecf682107cda35480b7b62e1d2d4a451fa3702d36"
     },
     {
-      "bytes": 983939,
+      "bytes": 1014518,
       "path": "НАЧНИ С МЕНЯ.html",
-      "sha256": "f73ad53a0d96c1923801f9f3e6cbcedf6b3022a3e8f245b8bbf0dd8f2c973dc3"
+      "sha256": "ce817bb1a3b7ceae71ff9982b9ae87906e429d2fbe736d1f500692f1afa5fa43"
     }
   ],
   "kit_name": "ai-rules-kit",
@@ -549,6 +564,6 @@
     "{{WORKSPACE_ROOT}}"
   ],
   "schema_version": "1.0",
-  "title": "VT 1.1.0.1",
-  "version": "1.1.0.1"
+  "title": "EAIA 1.0.1",
+  "version": "1.0.1"
 }

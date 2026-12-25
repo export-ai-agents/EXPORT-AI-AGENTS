@@ -120,7 +120,7 @@ def collect(folder, args):
         if kind.strip() not in KINDS or not text.strip():
             raise ValueError("Находка — «Вид: текст». Виды: " + ", ".join(KINDS))
         findings.append({"kind": kind.strip(), "text": clean(text, profile, home)})
-    return {"feedback": 1, "date": date.today().isoformat(), "kit": title if re.fullmatch(r"VT? ?[\d.]{5,30}", title) else "?",
+    return {"feedback": 1, "date": date.today().isoformat(), "kit": title if re.fullmatch(r"(?:VT? ?|EAIA )[\d.]{5,30}", title) else "?",
             "system": {"os": platform.system(), "release": platform.release(), "python": platform.python_version()},
             "choices": choices, "check": check, "tokens": tokens(folder / "audit"), "installs": installs(folder.parent),
             "person": {k: v for k, v in person.items() if v is not None}, "findings": findings}

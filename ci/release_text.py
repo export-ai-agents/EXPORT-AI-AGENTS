@@ -11,4 +11,6 @@ if card["title"].replace(" ", "").lower() != tag:
 if only_title:
     print(card["title"])
 else:
-    print("\n".join(["## Что нового", *("- " + n for n in card["notes"]), "", f"SHA-256 архива: `{card['sha256']}`"]))
+    parts = [(name, card.get("changes", {}).get(key)) for key, name in (("new", "Новое"), ("changed", "Изменилось"), ("fixed", "Исправлено"))]
+    lines = [line for name, rows in parts if rows for line in ("### " + name, *("- " + row["title"] + (f'. Было: {row["was"]}. Стало: {row["now"]}' if "was" in row else "") for row in rows))]
+    print("\n".join(["## Что нового", *(lines or ["- " + n for n in card["notes"]]), "", f"SHA-256 архива: `{card['sha256']}`"]))
