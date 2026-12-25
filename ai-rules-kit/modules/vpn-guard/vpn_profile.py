@@ -15,13 +15,21 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 SITES = {
     "claude": ("Claude", ["claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com"]),
-    "chatgpt": ("ChatGPT", ["chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com"]),
+    "chatgpt": ("ChatGPT", ["chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com", "chat.com", "sora.com"]),
     # Вход в Google идёт той же дорогой, что и Gemini: иначе Google видит один аккаунт из двух стран.
     "gemini": ("Gemini, NotebookLM, Antigravity и вход в Google", [
-        "gemini.google.com", "gemini.google", "aistudio.google.com", "generativelanguage.googleapis.com", "cloudcode-pa.googleapis.com",
+        "gemini.google.com", "gemini.google", "aistudio.google.com", "generativelanguage.googleapis.com", "cloudcode-pa.googleapis.com", "daily-cloudcode-pa.googleapis.com",
         "notebooklm.google.com", "notebooklm.google", "antigravity.google", "accounts.google.com", "oauth2.googleapis.com"]),
 }
+# Известные сайты «какой у меня адрес». Прямая дорога к ним выдала бы обычный адрес любой программе, поэтому они идут через VPN.
+# Полного списка таких сайтов нет: правило страны пускает напрямую любой другой сервер в стране человека.
+MY_IP = ["ipify.org", "checkip.amazonaws.com", "icanhazip.com", "ifconfig.me", "ifconfig.co", "ipinfo.io", "ident.me", "ip-api.com", "myip.com", "whatismyip.com", "2ip.ru", "2ip.io",
+         "ifconfig.io", "ipwho.is", "ipapi.co", "whoer.net", "ipleak.net", "browserleaks.com", "dnsleaktest.com", "cloudflare.com", "one.one.one.one"]
 ADS = "geosite:category-ads-all"
+# XHTTP: два соединения вместо десятков, каждое время от времени обновляется.
+FEW = {"maxConcurrency": 0, "maxConnections": 2, "cMaxReuseTimes": 0, "hMaxRequestTimes": "600-900", "hMaxReusableSecs": "1800-3000", "hKeepAlivePeriod": 0}
+# Что можно взять из поля extra: только числа, пределы вида «100-1000» и да/нет. Остальное (другой сервер, файлы, заголовки) не берём.
+EXTRA = {"xPaddingBytes", "noGRPCHeader", "noSSEHeader", "scMaxEachPostBytes", "scMinPostsIntervalMs", "scMaxBufferedPosts", "scStreamUpServerSecs"}
 NAME = "My VPN"
 LOCAL = ["10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7", "fe80::/10"]
 
@@ -46,6 +54,20 @@ def _host(value, what):
     raise ProfileError(f"{what}: адрес не похож на адрес сервера")
 
 
+def _extra(text):
+    plain = lambda v: isinstance(v, bool) or isinstance(v, int) and abs(v) < 10 ** 9 or isinstance(v, str) and re.fullmatch(r"[0-9]{1,9}(-[0-9]{1,9})?", v)
+    try:
+        data = json.loads(text) if len(text) <= 5000 else None
+    except (ValueError, RecursionError):
+        data = None
+    if not isinstance(data, dict):
+        raise ProfileError("VPN: в ссылке XHTTP повреждено поле extra")
+    xmux = data.get("xmux", {})
+    if not isinstance(xmux, dict) or not set(data) <= EXTRA | {"xmux"} or not set(xmux) <= set(FEW) or not all(map(plain, [*xmux.values(), *(v for k, v in data.items() if k != "xmux")])):
+        raise ProfileError("VPN: в поле extra есть настройки, которые этот модуль не переносит. Добавьте ссылку прямо в свою VPN-программу")
+    return data
+
+
 def _split(link, what):
     try:
         url = urlsplit(link.strip())
@@ -67,6 +89,7 @@ def parse_vpn(link):
         raise ProfileError("VPN: в ссылке XHTTP нет поля path")
     if kind == "xhttp" and q.get("mode", "auto") not in ("auto", "packet-up", "stream-up", "stream-one"):
         raise ProfileError("VPN: в ссылке XHTTP неизвестный mode")
+    extra = _extra(q["extra"]) if kind == "xhttp" and q.get("extra") else {}
     user = unquote(url.username or "")
     if not re.fullmatch(r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", user):
         raise ProfileError("VPN: в ссылке неверный идентификатор пользователя")
@@ -75,7 +98,7 @@ def parse_vpn(link):
             raise ProfileError(f"VPN: в ссылке нет поля {name}")
     return {"address": _host(url.hostname, "VPN"), "port": _port(port, "VPN"), "id": user, "sni": q["sni"], "pbk": q["pbk"],
             "sid": q.get("sid", ""), "flow": q.get("flow", "") if kind == "tcp" else "", "fp": q.get("fp") or "firefox",
-            "type": kind, "path": q.get("path", ""), "host": q.get("host", ""), "mode": q.get("mode", "auto")}
+            "type": kind, "path": q.get("path", ""), "host": q.get("host", ""), "mode": q.get("mode", "auto"), "extra": extra}
 
 
 def parse_proxy(text, number=1):
@@ -97,11 +120,12 @@ def parse_proxy(text, number=1):
 
 
 def _stream(vpn):
-    """Как соединяться с сервером: XHTTP собирает запросы в несколько соединений, tcp — обычный вход."""
+    """Как соединяться с сервером: XHTTP собирает запросы в два соединения, tcp — обычный вход. Поле extra из ссылки важнее наших чисел."""
     stream = {"network": vpn["type"], "security": "reality",
-              "realitySettings": {"serverName": vpn["sni"], "publicKey": vpn["pbk"], "shortId": vpn["sid"], "fingerprint": vpn["fp"]}}
+              "realitySettings": {"serverName": vpn["sni"], "publicKey": vpn["pbk"], "shortId": vpn["sid"], "fingerprint": vpn["fp"]},
+              "sockopt": {"tcpKeepAliveIdle": 30, "tcpKeepAliveInterval": 15}}
     if vpn["type"] == "xhttp":
-        stream["xhttpSettings"] = {"path": vpn["path"], "mode": vpn["mode"], **({"host": vpn["host"]} if vpn["host"] else {})}
+        stream["xhttpSettings"] = {"path": vpn["path"], "mode": vpn["mode"], **({"host": vpn["host"]} if vpn["host"] else {}), "extra": {"xmux": FEW, **vpn.get("extra", {})}}
     return stream
 
 
@@ -135,6 +159,7 @@ def build(vpn, proxies=(), assign=None, country="", ads=False):
     if country:
         # Сервисы ИИ без своего прокси — всегда через VPN, даже если их сервер стоит в стране человека.
         rules += [{"type": "field", "domain": [f"domain:{d}" for d in sites], "outboundTag": "vpn"} for key, (_, sites) in SITES.items() if key not in assign]
+        rules.append({"type": "field", "domain": [f"domain:{d}" for d in MY_IP], "outboundTag": "vpn"})
         # Правила «всё остальное» здесь нет: с ним ядро не узнаёт адрес сайта, и страна не срабатывает.
         # Остальное и так идёт в первый выход из списка — это VPN.
         rules.append({"type": "field", "ip": [f"geoip:{country.lower()}"], "outboundTag": "direct"})
@@ -148,6 +173,18 @@ def build(vpn, proxies=(), assign=None, country="", ads=False):
             "outbounds": outbounds, "routing": {"domainStrategy": "IPIfNonMatch", "rules": rules}}
 
 
+def flat(profile):
+    """Тот же профиль для новых программ. С Xray 26.12.22 прежний вид записи сервера удалён, а новый читают и ядра с 26.6.27."""
+    new = json.loads(json.dumps(profile))
+    for out in new["outbounds"]:
+        settings = out.get("settings", {})
+        for key in ("vnext", "servers"):
+            for server in settings.pop(key, []):  # всегда один сервер
+                users = server.pop("users", [])
+                settings.update(server, **(users[0] if users else {}))
+    return new
+
+
 def summary(proxies, assign, country, ads=False, spare=False):
     """Без адресов, логинов и ключей: этот текст можно показать помощнику."""
     lines = ["# Что куда идёт", ""]
@@ -155,7 +192,10 @@ def summary(proxies, assign, country, ads=False, spare=False):
         lines.append(f"- {title}: " + (f"прокси {assign[key]}, до него — через VPN" if key in assign else "через VPN"))
     lines += [f"- Серверы в стране {country.upper()}, даже у зарубежных сайтов: напрямую, видят ваш обычный адрес. Основные адреса Claude, ChatGPT и Gemini — нет" if country else "- Прямых сайтов нет", "- Домашняя сеть: напрямую",
               "- Реклама и счётчики: " + ("закрыты" if ads else "не закрыты"), "- Всё остальное: через VPN",
-              "- Запасной профиль: " + ("`profile-spare.json`, загрузите его, если основной не соединяется" if spare else "нет"), ""]
+              "- Известные сайты «какой у меня адрес»: через VPN" + (". Другой такой сайт с сервером в вашей стране увидит обычный адрес" if country else ""),
+              "- Программа пишет, что формат удалён (`removed`), или не запускает профиль после обновления: загрузите `profile-new.json`"
+              + (". В нём сайты вашей страны тоже идут через VPN: в новых программах нет списка стран" if country else ""),
+              "- Запасной профиль: " + ("`profile-spare.json`, загрузите его, если основной не соединяется. Для новых программ — `profile-spare-new.json`" if spare else "нет"), ""]
     return "\n".join(lines)
 
 
@@ -166,7 +206,8 @@ def output_dir():
     return Path(base) / "AiRulesKit" / "vpn-profile"
 
 
-FILES = ("profile.json", "profile-spare.json", "Что куда идёт.md")
+SPARE = ("profile-spare.json", "profile-spare-new.json")
+FILES = ("profile.json", "profile-new.json", *SPARE, "Что куда идёт.md")
 
 
 def _version_of(folder):
@@ -180,8 +221,8 @@ def _version_of(folder):
     return int(found.group(1)) if found else 1
 
 
-def save(profile, text, folder, spare=None):
-    """Номер версии стоит в имени профиля. Прежняя версия целиком остаётся в папке «Версии»: сломалось — есть что вернуть."""
+def save(profile, text, folder, spare=None, new=None, spare_new=None, place=""):
+    """place — страна VPN двумя буквами: программа берёт флаг из имени, а не из базы адресов, которая может ошибаться. new, spare_new — те же профили для новых программ. Номер версии стоит в имени профиля. Прежняя версия целиком остаётся в папке «Версии»: сломалось — есть что вернуть."""
     folder.mkdir(parents=True, exist_ok=True)
     kept, current = folder / "Версии", _version_of(folder)
     known = [int(p.name[1:]) for p in kept.glob("v*") if p.name[1:].isdigit()]
@@ -193,16 +234,19 @@ def save(profile, text, folder, spare=None):
         for name in FILES:
             if (folder / name).exists():
                 shutil.copy2(folder / name, old / name)
-    bodies = {"profile.json": {**profile, "remarks": f"{NAME} v{version}"},
-              "profile-spare.json": spare and {**spare, "remarks": f"{NAME} v{version} spare"}}
-    texts = {name: json.dumps(body, ensure_ascii=False, indent=2) + "\n" for name, body in bodies.items() if body}
+    named = lambda body, tail="": body and {**body, "remarks": f"{place.upper()} {NAME} v{version}{tail}".strip()}
+    bodies = {"profile.json": named(profile), "profile-new.json": named(new, " new"),
+              "profile-spare.json": named(spare, " spare"), "profile-spare-new.json": named(spare_new, " spare new")}
+    texts = {name: json.dumps(body, ensure_ascii=False, indent=2, allow_nan=False) + "\n" for name, body in bodies.items() if body}
     texts["Что куда идёт.md"] = text + f"\nВерсия профиля: v{version}\n"
-    for name, body in texts.items():
-        (folder / (name + ".new")).write_text(body, encoding="utf-8")
+    ready = {name: body.encode("utf-8") for name, body in texts.items()}  # всё готово до первой записи
+    for name, body in ready.items():
+        (folder / (name + ".new")).write_bytes(body)
     for name in texts:
         os.replace(folder / (name + ".new"), folder / name)
-    if not spare and (folder / "profile-spare.json").exists():
-        os.replace(folder / "profile-spare.json", folder / "profile-spare.json.bak")  # от прошлой версии, к новой не подходит
+    for name in FILES:
+        if name not in texts and (folder / name).exists():
+            os.replace(folder / name, folder / (name + ".bak"))  # от прошлой версии, к новой не подходит
     return folder / "profile.json"
 
 
@@ -235,6 +279,10 @@ def ask(secret=getpass.getpass, plain=input, say=print):
     say("Ссылка и прокси при вводе не видны. Вставка — правой кнопкой мыши, затем Enter.\n")
     vpn = again("Ссылка VPN (vless://…): ", parse_vpn, secret)
     spare = again("Запасная ссылка того же VPN, например обычный вход к XHTTP. Нет — Enter: ", lambda t: parse_vpn(t) if t.strip() else None, secret)
+    if spare and all(spare[key] == vpn[key] for key in ("address", "port", "sni")):
+        say("  У запасной ссылки тот же порт и то же имя маскировки. Если провайдер отсеет основной вход, замолчат оба.\n"
+            "  Профиль соберётся. Надёжнее попросить у владельца сервера запасную ссылку с другим портом или именем (sni).")
+    vpn_place = again("Страна VPN для имени профиля (две буквы, например AT). Не нужно — Enter: ", place, plain)
     count = again("Сколько у вас своих прокси? Нет — 0: ", number(0, 9), plain)
     proxies = [again(f"Прокси {n} (socks5://логин:пароль@адрес:порт): ", lambda t, n=n: parse_proxy(t, n), secret) for n in range(1, count + 1)]
     assign = {}
@@ -244,15 +292,20 @@ def ask(secret=getpass.getpass, plain=input, say=print):
             assign[key] = n
     say("\nСайты своей страны можно пускать напрямую. Они увидят ваш обычный адрес.")
     country = again("Код страны (две буквы, например DE). Не нужно — Enter: ", place, plain)
+    if country:
+        say("Это правило работает, если в VPN-программе есть полный список стран geoip.dat. Программа не принимает профиль — возьмите profile-new.json: в нём этого правила нет.")
     say("\nБлокировка рекламы работает, если в VPN-программе есть свежий файл geosite.dat. Без него профиль не запустится.")
     ads = again("Закрыть рекламу? да или нет, Enter — нет: ", yes, plain)
-    return {"vpn": vpn, "spare": spare, "proxies": proxies, "assign": assign, "country": country, "ads": ads}
+    return {"vpn": vpn, "spare": spare, "proxies": proxies, "assign": assign, "country": country, "ads": ads, "vpn_place": vpn_place}
 
 
 def make(answers, folder):
     a = answers
-    profiles = [build(link, a["proxies"], a["assign"], a["country"], a["ads"]) if link else None for link in (a["vpn"], a["spare"])]
-    return save(profiles[0], summary(a["proxies"], a["assign"], a["country"], a["ads"], bool(a["spare"])), folder, profiles[1])
+    one = lambda link, country: build(link, a["proxies"], a["assign"], country, a["ads"]) if link else None
+    main_, spare = one(a["vpn"], a["country"]), one(a["spare"], a["country"])
+    # В новых ядрах Xray нет полного списка стран: с правилом страны профиль не запустился бы.
+    new, spare_new = (flat(p) if p else None for p in (one(a["vpn"], ""), one(a["spare"], "")))
+    return save(main_, summary(a["proxies"], a["assign"], a["country"], a["ads"], bool(a["spare"])), folder, spare, new, spare_new, a.get("vpn_place", ""))
 
 
 def main():
@@ -273,7 +326,7 @@ def main():
         print(f"Ошибка: {type(exc).__name__}. Ничего не записано.")
         return 3
     print(f"\nГотово: {path}")
-    print("Загрузите этот файл в свою VPN-программу. В нём ваши ключи: не отправляйте его никому и не показывайте помощнику.")
+    print("Загрузите этот файл в свою VPN-программу. Не запускается или программа пишет removed — загрузите profile-new.json из той же папки. В них ваши ключи: не отправляйте его никому и не показывайте помощнику.")
     print("Потом запустите «Проверить VPN.cmd». Стало хуже — прежний профиль лежит в папке «Версии».")
     return 0
 

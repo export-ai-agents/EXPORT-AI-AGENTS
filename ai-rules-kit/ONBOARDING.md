@@ -42,6 +42,8 @@
 Выбор попадает в профиль: `table_style` (таблица-сравнение — `wide`), `numbers_style` (дашборд — `cards`, дашборд-сравнение — `report`), `pipeline_style` (ход работы: `line`, `table`, `short`, `board` или `full`), `table_look` (цвет, шрифт, жирность, размер, плотность — общие или отдельно для `wide`, `compare`, `pipeline`; знак оценки `score`, цвета `pair`, угол `corner` и вывод сверху `hint` — только `wide`).
 Модуль паролей — только Windows и только по выбору человека (`password_module`).
 Модуль VPN и Kill Switch — тоже (`vpn_module`: `no`, `guard` или `profile`).
+Браузер для Claude Code — `chrome_extension`: `no` или `ask`. Расширение ставит сам человек, правила — в `START_HERE.md`.
+Оформление Orca — `orca_look`: `basic` (Orca как есть) или `kit` (модуль `orca-look`).
 Сообщать о новых версиях — `updates`: `ask` или `no`. При `ask` ИИ раз в день узнаёт на GitHub номер последней версии. Без «да» ничего не ставится.
 
 ## Шаг 3. Фиксация состояния (один раз)

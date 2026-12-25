@@ -16,6 +16,8 @@
   "table_look": {},
   "password_module": false,
   "vpn_module": "no",
+  "chrome_extension": "no",
+  "orca_look": "basic",
   "updates": "no",
   "communication_style": "aviation",
   "autonomy_mode": "balanced",

@@ -72,7 +72,7 @@ def parse_ticket_markdown(path: Path) -> Dict[str, Any]:
     title_line = next((ln.lstrip("# ").strip() for ln in lines if ln.startswith("#")), path.stem)
     tid = path.stem.split("-", 1)[0]
     name = title_line
-    m = re.match(r"^([0-9]+[a-z]?)\s*[—–-]\s*(.+)$", title_line)
+    m = re.match(r"^([0-9]+(?:\.[0-9]+)?[a-z]?)\s*[—–-]\s*(.+)$", title_line)
     if m:
         tid, name = m.group(1).strip(), m.group(2).strip()
     meta: Dict[str, str] = {}
@@ -122,7 +122,8 @@ def load_pipeline_data(input_path: Optional[Path], tickets_dir: Optional[Path] =
             cid = str(ch.get("l", "1"))
             chapters_by_id[cid] = {**ch, "t": list(ch.get("t", []))}
         existing_ids = {t.get("id") for ch in chapters_by_id.values() for t in ch["t"]}
-        for md in sorted(tickets_dir.glob("*.md")):
+        # 101 до 101.1, 9a до 101: по числам, а не по буквам
+        for md in sorted(tickets_dir.glob("*.md"), key=lambda p: ([int(n) for n in re.findall(r"\d+", p.stem.split("-", 1)[0])], p.stem)):
             ticket = parse_ticket_markdown(md)
             if ticket["id"] in existing_ids:
                 continue

@@ -1,4 +1,4 @@
-"""PreToolUse — запрет встроенного кода Python и принудительного git push."""
+"""PreToolUse — запрет встроенного кода Python, принудительного git push и закрытия программ по имени."""
 import json
 import re
 import sys
@@ -6,6 +6,8 @@ import sys
 
 PYTHON_REASON = "Запуск Python через -c или - запрещён. Запиши код в файл .py и запусти этот файл."
 GIT_REASON = "Принудительный git push запрещён. Не переписывай историю без явного согласия пользователя."
+PROCESS_REASON = ("Закрывать программы по имени нельзя: закроются и чужие окна с тем же именем. "
+                  "Найди номер своего процесса и закрой его по номеру (-Id, /PID).")
 
 # Не разбиваем пути Windows по обратной косой черте и команды по знакам в кавычках.
 TOKEN = re.compile(r""""(?:\\.|\x60.|[^"\\\x60])*"|'[^']*'|[;&|()\n]|[^\s;&|()'"]+|['"]""")
@@ -63,7 +65,34 @@ def check_wrapper(shell, args, depth):
     return None
 
 
+WRAPPERS = {"sudo", "nohup", "command", "exec", "call", "time", "timeout", "env", "xargs", "if", "then", "do", "else"}
+
+
+def command_name(words):
+    """Имя программы в начале команды и её аргументы строчными буквами."""
+    words = [str(word).lower() for word in words]
+    while words and words[0] in WRAPPERS:
+        if words[:2] == ["command", "-v"]:  # command -v только ищет программу
+            return "", []
+        words = words[1:]
+        while words and re.fullmatch(r"-.*|\d+[smhd]?|\w+=.*", words[0]):  # ключи и время обёртки
+            words = words[1:]
+    return (words[0].replace("\\", "/").rsplit("/", 1)[-1].removesuffix(".exe"), words[1:]) if words else ("", [])
+
+
+def closes_by_name(words):
+    name, args = command_name(words)
+    if name in ("pkill", "killall"):
+        return True
+    if name == "taskkill":
+        return any(re.fullmatch(r"[/-]{1,2}im", arg) or arg.startswith("imagename") for arg in args)
+    return name in ("stop-process", "spps") and any(re.match(r"-n(?:a(?:me?)?)?(?::|$)", arg) for arg in args)
+
+
 def check_words(words, depth=0):
+    words = list(words)
+    if closes_by_name(words):
+        return PROCESS_REASON
     args = iter(words)
     for word in args:
         name = word.replace("\\", "/").rsplit("/", 1)[-1]
@@ -79,13 +108,22 @@ def check_words(words, depth=0):
 
 def check_command(command, depth=0):
     words = []
+    by_name = False  # слева в этом же конвейере — Get-Process без номера
     end = -1
-    for match in TOKEN.finditer(re.sub(r"[\\`]\r?\n", "", command)):
+    command = re.sub(r"[\\`]\r?\n", "", command)
+    for match in TOKEN.finditer(command):
         token = match.group()
         if token in (";", "&", "|", "(", ")", "\n"):
+            name, options = command_name(words)
+            if by_name and name in ("stop-process", "spps", "kill"):
+                return PROCESS_REASON
             reason = check_words(words, depth)
             if reason:
                 return reason
+            if name in ("get-process", "gps"):
+                by_name = not any(arg.startswith("-id") for arg in options)
+            if words and token != "|" or not words and token == "|" and command[match.start() - 1:match.start()] == "|":
+                by_name = False  # конвейер кончился: другой знак или «||»
             words = []
         else:
             part = token[1:-1] if token[0] in "'\"" else token
@@ -96,6 +134,8 @@ def check_command(command, depth=0):
             else:
                 words.append(part)
             end = match.end()
+    if by_name and command_name(words)[0] in ("stop-process", "spps", "kill"):
+        return PROCESS_REASON
     return check_words(words, depth)
 
 

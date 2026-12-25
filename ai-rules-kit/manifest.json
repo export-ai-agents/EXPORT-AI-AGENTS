@@ -11,12 +11,12 @@
     "project files",
     "local settings"
   ],
-  "exported_at": "2026-12-24T13:09:40+03:00",
+  "exported_at": "2026-12-25T21:19:40+03:00",
   "files": [
     {
-      "bytes": 17107,
+      "bytes": 18802,
       "path": "CHAT_QUESTIONS.md",
-      "sha256": "0015c0077d5a78db2cd3eac9ce7a666a117432cf6c3618412afdb207a7838ec1"
+      "sha256": "5483a251d6a5e6dbbfb7e6c5dad585abb7dd903a9c1fecd15dd886aedfa31c60"
     },
     {
       "bytes": 11825,
@@ -29,14 +29,14 @@
       "sha256": "7d06fef140f7aa5964dc7fc4e109319c8110d23ac36cec822a80586a3a7820cb"
     },
     {
-      "bytes": 8527,
+      "bytes": 8815,
       "path": "ONBOARDING.md",
-      "sha256": "9b679efc85253c1b1c7256530effcd5a52f1d95fa76746b18ff63bfc0a37a16b"
+      "sha256": "b1e5ffc670d9a15223df5d46c168474651cf3e81a90480bcda1e714332b53d88"
     },
     {
-      "bytes": 6326,
+      "bytes": 6377,
       "path": "ONEFILE_PROMPT.md",
-      "sha256": "6c4559d0becc810c282f7369f8baaee589b0cf45fcc006c21a57e7bb9222b1f8"
+      "sha256": "ba2606377ca61d715ec306dd027e26615dba3643d1d55d1191bd9742fb08828c"
     },
     {
       "bytes": 5300,
@@ -44,44 +44,44 @@
       "sha256": "0562662c675a41a7fff24a6ace20c6dfcd624944df241152d339eb3b5e3b3d11"
     },
     {
-      "bytes": 6382,
+      "bytes": 7711,
       "path": "README.md",
-      "sha256": "311268b186fda0ce049ffa2959691fa6cc44dc33713261f91c2851eb015d8bed"
+      "sha256": "3f3c3907c6b963fec75b06f100b4e06c7bd98c2f742a020fe9e0b075ab246512"
     },
     {
-      "bytes": 4174,
+      "bytes": 4510,
       "path": "README_RU.md",
-      "sha256": "6ec1943912221d497fa1f682cacb23fe259b74bad2f3e686aedf5ffb4fe99d5f"
+      "sha256": "ff4f4f201aecb7d973ea4727039d8eb7fcf57d83bb134f18d91ce0f7f7528852"
     },
     {
-      "bytes": 19615,
+      "bytes": 24328,
       "path": "START_HERE.md",
-      "sha256": "f9f80ab902de5f34e7714a462bda6b8f31f34e647d49d8b7a2af4536aac37a60"
+      "sha256": "4c7ca453e4ddde6a955bc36e2f90ef011f1e9a6a96d1606251204bcbfc2acabc"
     },
     {
-      "bytes": 6254,
+      "bytes": 7004,
       "path": "adapters/claude/CLAUDE.snippet.md",
-      "sha256": "37d5b0517d91abbe2d6181d4fecc3b1c5c372b1c72dd29aeef959969cd2ef864"
+      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
     },
     {
-      "bytes": 6254,
+      "bytes": 7004,
       "path": "adapters/codex/AGENTS.snippet.md",
-      "sha256": "37d5b0517d91abbe2d6181d4fecc3b1c5c372b1c72dd29aeef959969cd2ef864"
+      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
     },
     {
-      "bytes": 6254,
+      "bytes": 7004,
       "path": "adapters/cursor/cursorrules.md",
-      "sha256": "37d5b0517d91abbe2d6181d4fecc3b1c5c372b1c72dd29aeef959969cd2ef864"
+      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
     },
     {
-      "bytes": 6254,
+      "bytes": 7004,
       "path": "adapters/gemini/GEMINI.snippet.md",
-      "sha256": "37d5b0517d91abbe2d6181d4fecc3b1c5c372b1c72dd29aeef959969cd2ef864"
+      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
     },
     {
-      "bytes": 6254,
+      "bytes": 7004,
       "path": "adapters/generic/SYSTEM_PROMPT.md",
-      "sha256": "37d5b0517d91abbe2d6181d4fecc3b1c5c372b1c72dd29aeef959969cd2ef864"
+      "sha256": "4357459802272155d6dd734f3b57fc211a70fa15d249ffb5dbad54f92f9f3710"
     },
     {
       "bytes": 1291,
@@ -127,6 +127,21 @@
       "bytes": 947,
       "path": "lessons/lessons-format.md",
       "sha256": "25dc3560d2db6ad93298877c1d56dcb777d354d4d71ba1bbe6850d88a89dfccc"
+    },
+    {
+      "bytes": 9590,
+      "path": "modules/orca-look/README.md",
+      "sha256": "4e982046a090a31c144580a1324d6de4cdcbf48d6ccb17c3c8308c83ae0cf288"
+    },
+    {
+      "bytes": 8442,
+      "path": "modules/orca-look/archive_guard.py",
+      "sha256": "7c8f3a6f5a0f25d07dfb7c47dfefbceadcc276d3f99a89e390c35d130cacb655"
+    },
+    {
+      "bytes": 41389,
+      "path": "modules/orca-look/orca_look.py",
+      "sha256": "23f343d5a3a070234f6597aa0a864d324e9cd3df4c9f74fc80dcf8ee57026a24"
     },
     {
       "bytes": 6708,
@@ -239,14 +254,24 @@
       "sha256": "ad5ed927e6634b625ac5c394f04794b2adca71f276802250be3dbebcfb22b5c7"
     },
     {
-      "bytes": 11093,
+      "bytes": 19270,
       "path": "modules/vpn-guard/README.md",
-      "sha256": "b345c54d1e4ba37d842167f7661b168eacea80cca562d8a31aae0a6e0a516d64"
+      "sha256": "b38de1c90887c052e595da7e2e625ae0d2a5daddea6979ff7967811bf5b9917c"
     },
     {
       "bytes": 6,
       "path": "modules/vpn-guard/VERSION",
-      "sha256": "2bde3ae39f59ee21201f87089cf7d215cf58ea437711e3d8e3e65fbc3078c798"
+      "sha256": "7d072b48526b023950e4c48db01e8c273554a6401119f5691e7589ba9bc65d9d"
+    },
+    {
+      "bytes": 15671,
+      "path": "modules/vpn-guard/bypass-common.ps1",
+      "sha256": "ccfdac0f220b684c633fef5782ada75f336addaeb3de973cfd68c140a47eec52"
+    },
+    {
+      "bytes": 8494,
+      "path": "modules/vpn-guard/bypass.ps1",
+      "sha256": "30efc48eb738831390e7743c85b640baa6c39c230710449054583080ff865970"
     },
     {
       "bytes": 43494,
@@ -259,39 +284,49 @@
       "sha256": "45b57b3cd9df4d950d9b72ed7ffbe39ce8adf20fba2dff4cdd9fc8babae3c081"
     },
     {
-      "bytes": 2724,
+      "bytes": 3287,
       "path": "modules/vpn-guard/look.ps1",
-      "sha256": "f8e4429b88af3e51681be2cc6821132b2b44b8498a43a9af0b37419302964cbb"
+      "sha256": "7b06077ba213aec6ef5b29eb7f394f7efae320e1c4934044d6256e21ea71f123"
     },
     {
-      "bytes": 29663,
+      "bytes": 45261,
       "path": "modules/vpn-guard/tests/test_guard.ps1",
-      "sha256": "0552d86d29364ef9169e4e0f0501eee9b0a1349903a02ff2e6e3a4f47d020fdd"
+      "sha256": "75b2901242e7cede1aeb4c960e2afca3375b0ae5593f0730e949e9a3c3447072"
     },
     {
-      "bytes": 7295,
+      "bytes": 8843,
       "path": "modules/vpn-guard/vpn-check.ps1",
-      "sha256": "e0f36282b5e98b577b84aac0e4e72cf2090565c0745f86c3ee77baa66c68cc7e"
+      "sha256": "333cebb233efcc57d53425786a889288b28d852479cfe3434803602af30a4d67"
     },
     {
-      "bytes": 17282,
+      "bytes": 23476,
       "path": "modules/vpn-guard/vpn_profile.py",
-      "sha256": "7d669740f978a2d9328ee8a8bd053dc9837895b0698dc9612ad1b4c0f246d8f3"
+      "sha256": "b2364f6bff3cf6247a4ef060d27779d296a71aa720b3c771cb6ac5796e2b7793"
     },
     {
-      "bytes": 124,
+      "bytes": 206,
       "path": "modules/vpn-guard/Ввести данные VPN.cmd",
-      "sha256": "23a01102af479400c60aa7741aed64472566b8496d7be2cf0838973837c7323d"
+      "sha256": "27fa4eab0c38eff693194c72073b415c530d284b0cc8c0a00cfdf770a15f8080"
     },
     {
-      "bytes": 98,
+      "bytes": 99,
+      "path": "modules/vpn-guard/Вернуть обход блокировок.cmd",
+      "sha256": "5014f51ecf26edabc848f0cba7d99386bc3f8d5e1b7cfca9ca6205b8c8412a17"
+    },
+    {
+      "bytes": 180,
       "path": "modules/vpn-guard/Включить защиту.cmd",
-      "sha256": "e28a4179f80079505483ab2b33b3b32784ee7b709d040c213cf03efd4d9a7d81"
+      "sha256": "b8ca68c7ee36d0576ee3e9f9752590944f035a219a26f5d73835f0adfae26836"
     },
     {
       "bytes": 99,
       "path": "modules/vpn-guard/Выключить защиту.cmd",
       "sha256": "98e00379fa11125bda7c2e922f805563dd9ba046f25cca6755aedd29f5797818"
+    },
+    {
+      "bytes": 100,
+      "path": "modules/vpn-guard/Отключить обход блокировок.cmd",
+      "sha256": "c08ccfd432901ca50e353154171403405bae464db2e5332c7a769a9e42a1b3d6"
     },
     {
       "bytes": 89,
@@ -304,9 +339,9 @@
       "sha256": "f17d4a1bb9f9f0db12fa59aeda4b26030a994d18bd6a745e934f7e970c52b928"
     },
     {
-      "bytes": 742,
+      "bytes": 794,
       "path": "profile.template.json",
-      "sha256": "2fe3297d0c17a171d9c4f83b9dc2c527bbe06a8854abfcf55e64e5fbc7422266"
+      "sha256": "1c39274de9f1a2033cb40f10121e64f2cb12da07aad987b33b47fd1d6827aa7f"
     },
     {
       "bytes": 2943,
@@ -314,24 +349,24 @@
       "sha256": "fd2f545a2e847d836108849b37aa45b0d301667740e740697fde154a0ab7a021"
     },
     {
-      "bytes": 4130,
+      "bytes": 4880,
       "path": "rules/core-rules.md",
-      "sha256": "288330d1864d9df67a829bd2f99006b5c04e7ffdae8c6956a87539b6e7c5223a"
+      "sha256": "1204999c1549854475a1ba11ce97ba72bff1d81b06f568a3fe92328e1ff67074"
     },
     {
-      "bytes": 2696,
+      "bytes": 3403,
       "path": "rules/delegation.md",
-      "sha256": "47b946041a7feda28128a8c8f842f31fa6c448e2dac3ba63690bf8643b811482"
+      "sha256": "816ceeb364f8ba86e4bf4bb132a7793843331e8d3edf7f7bd10b7d9109e83020"
     },
     {
-      "bytes": 1596,
+      "bytes": 3565,
       "path": "rules/handoff-protocol.md",
-      "sha256": "7b5c3df5b8299e62ea9bd500bc5176f5fb77a52ad4f3b1cfbf4da19a67b4adc2"
+      "sha256": "8287c7ba00d1aefab44f923dc6d1379ee9bf2509febf4664c3378647c02a0569"
     },
     {
-      "bytes": 4070,
+      "bytes": 4455,
       "path": "rules/models.md",
-      "sha256": "f4a76392368f2f96c72209d56ced5fe80c489f46ced2c97c9c9b636c72bb318f"
+      "sha256": "ab696e97480d21aede5d1abb434a5287d2106f41df0cfffb379beb487cd434ae"
     },
     {
       "bytes": 967,
@@ -344,9 +379,9 @@
       "sha256": "67ab0db4a1ebe16b446174356328ab74f0543a7754cda21705b0f1e7874623fe"
     },
     {
-      "bytes": 4155,
+      "bytes": 6136,
       "path": "rules/workflow-pipeline.md",
-      "sha256": "dd34e9a2ad077b7bbfde31894e73465ffa37bd9955447b252117056522ac5d9a"
+      "sha256": "6fe3890edfa81969bf0df8e03e47b4689a33e6c554572cc2660f37bfde62d30a"
     },
     {
       "bytes": 6352,
@@ -354,9 +389,9 @@
       "sha256": "58f52f39a1b1757a50784462b528ce5ca4602067a6ee06e10f82dfa4be2b25ff"
     },
     {
-      "bytes": 1384,
+      "bytes": 1622,
       "path": "skills/handoff/SKILL.md",
-      "sha256": "ec99feae40f2c53be057f9ff3f3323f5b384a1dacdcc78c106ce31ed952d0339"
+      "sha256": "de9a87dc59e645c0e599769a2022c720f00e19b46af6b1bd91f729432bce28dc"
     },
     {
       "bytes": 1614,
@@ -364,9 +399,9 @@
       "sha256": "b55e48dbc4e6cb17284111fd36ef71b359201b94e536190842f50bcbccdeab74"
     },
     {
-      "bytes": 2324,
+      "bytes": 2325,
       "path": "skills/pipeline-table/SKILL.md",
-      "sha256": "617f2da596bf15d49d0c3f4a235b0569fb28b1c8b084c76c2544fe1b78eea981"
+      "sha256": "8906346d3b85514cffac9374b6c1c1a2ec3e3bac7b1d9562da966d1764f5c9e1"
     },
     {
       "bytes": 1311,
@@ -389,9 +424,9 @@
       "sha256": "670aca2f4ec2971683b786eaf50485c2157e16196b030e77c4122b7d5f6073cd"
     },
     {
-      "bytes": 1669,
+      "bytes": 1943,
       "path": "skills/to-tickets/SKILL.md",
-      "sha256": "bc02bac6c991a86c67825b1d4698b3d9764f7a8d735586447c6479f0ac838881"
+      "sha256": "9b86d8070071b5048a8b092748724b829ef847b1a3976920f03f519d17d3727c"
     },
     {
       "bytes": 4811,
@@ -424,14 +459,14 @@
       "sha256": "d4df3b9964251d0616b056136ad5cd951548706d4f9248f73726e8323a73e143"
     },
     {
-      "bytes": 6065,
+      "bytes": 11428,
       "path": "tools/hooks/block_delete.py",
-      "sha256": "4bd2ea61194975f369f5e20baa8bbe4dac59028e040ed6ae5f3ea7b293177ed7"
+      "sha256": "ea613b30b18bd6628217761eb764fc9629921b7301ced8e763ab90a3c4e5d42f"
     },
     {
-      "bytes": 5612,
+      "bytes": 7919,
       "path": "tools/hooks/command_guard.py",
-      "sha256": "5895b8ebd6bf4630c3ac1f6f6811912ee6014ac07bfa08325c34acb5e3f85e3d"
+      "sha256": "f98e2882bd1392195e4e2710fbcbc77411ebd2d2be354845ba71f4a7201eb55d"
     },
     {
       "bytes": 1838,
@@ -439,9 +474,14 @@
       "sha256": "e02e586ee3f35c8e63dd5c6779290d2a6eab2762348fd90f42f518eede5e7ccd"
     },
     {
-      "bytes": 113283,
+      "bytes": 115917,
       "path": "tools/install_kit.py",
-      "sha256": "7a38e16034b0c3262842d7569f88978f89c61f4cd26bebc4c6cf32acbdbd1c6a"
+      "sha256": "4b7af20fe66c91d3125181578d016bd55a5cf3c5a1720963df13a232ef1c44a7"
+    },
+    {
+      "bytes": 11019,
+      "path": "tools/lead.py",
+      "sha256": "d53d514db491710b3e4f0b652785c2f6d09e6d081b6c75456e09a6b485fd3fca"
     },
     {
       "bytes": 4209,
@@ -454,9 +494,9 @@
       "sha256": "64f3618a0dffc2391404c67c006835674994e8e01e3859b47f509a98f62ad232"
     },
     {
-      "bytes": 18351,
+      "bytes": 18535,
       "path": "tools/render_visual.py",
-      "sha256": "d7a763aae99b742cc16ad6b4eb52cbe2aa42c9ee1003e03f6ebb37b865d6fe09"
+      "sha256": "a026bea7d8679336dc86cffcbe17d6473cf55a9760c4577bfd6769a56b894a2d"
     },
     {
       "bytes": 232809,
@@ -489,14 +529,14 @@
       "sha256": "17bd685bc074973d08bf477af905ea71bc37a8b076f0f5fc2c6af4295133a93d"
     },
     {
-      "bytes": 17607,
+      "bytes": 18767,
       "path": "visuals/pipeline-template.html",
-      "sha256": "8d996394bf4a8076fba1c85b806207cf861ef07639605186dad42f73795f7bee"
+      "sha256": "1d523a00a6c620d7e55d046ecf682107cda35480b7b62e1d2d4a451fa3702d36"
     },
     {
-      "bytes": 904169,
+      "bytes": 983939,
       "path": "НАЧНИ С МЕНЯ.html",
-      "sha256": "98cfab7d36a769529fb8175693dbcb8515ac920a6b5cfcee0a2f87fda6fba1ee"
+      "sha256": "f73ad53a0d96c1923801f9f3e6cbcedf6b3022a3e8f245b8bbf0dd8f2c973dc3"
     }
   ],
   "kit_name": "ai-rules-kit",
@@ -509,6 +549,6 @@
     "{{WORKSPACE_ROOT}}"
   ],
   "schema_version": "1.0",
-  "title": "VT 1.1.0.0",
-  "version": "1.1.0.0"
+  "title": "VT 1.1.0.1",
+  "version": "1.1.0.1"
 }

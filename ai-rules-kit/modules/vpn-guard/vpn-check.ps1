@@ -1,6 +1,7 @@
-﻿# Проверка VPN делом: имена сайтов, сами сайты, страна выхода, программы мимо VPN. Ничего не меняет.
+﻿# Проверка VPN делом: имена сайтов, сами сайты, страна выхода, дорога для голоса, программы мимо VPN. Ничего не меняет.
 # Без включённого VPN никуда не обращается: сайты увидели бы обычный адрес человека.
 . (Join-Path $PSScriptRoot 'guard-common.ps1')
+. (Join-Path $PSScriptRoot 'bypass-common.ps1')
 Start-GuardOutput
 $script:CheckSites = @('https://www.wikipedia.org/', 'https://github.com/', 'https://www.cloudflare.com/cdn-cgi/trace')
 
@@ -51,7 +52,7 @@ function Test-GuardIPv6Past([object]$Net) {
 }
 
 if ($MyInvocation.InvocationName -eq '.') { return }
-$bad = @()
+$bad = @(); $voice = ''
 try {
     Assert-GuardPlatform
     $net = Get-GuardNetwork
@@ -79,6 +80,17 @@ try {
         if ($page -match '(?m)^loc=([A-Z]{2})\s*$') { Write-Host "Сайты видят страну: $($Matches[1])" }
     }
     Write-Host "Сайты: открылось $open из $($script:CheckSites.Count)"
+    if (-not $open) { $bad += 'VPN включён, но ни один сайт не открылся. Подождите 5 минут и проверьте ещё раз. Повторяется — загрузите запасной профиль: вход к серверу могут временами отсеивать' }
+    if ($open -and $net.Mode -eq 'tunnel') {
+        $voice = Test-GuardVoice $net
+        $bypass = Get-GuardBypass
+        $who = if ($bypass.State -eq 'running') { "Работает $(Get-BypassNames $bypass), он может мешать: «Отключить обход блокировок.cmd»" } elseif ($bypass.State -eq 'unknown') { Get-BypassText $bypass } else { 'Работающих zapret и GoodbyeDPI нет, причина в другом: VPN-программа, сервер или провайдер' }
+        switch ($voice) {
+            'fine' { Write-Host 'Голос в Discord: дорога для него открыта' }
+            'broken' { Write-Host "Голос в Discord: дорога для него закрыта. $who." }
+            default { Write-Host "Голос в Discord: проверить не удалось, ответа нет ни на одном порту.$(if ($bypass.State -eq 'running') { " $who." })" }
+        }
+    }
     $state = Get-GuardState
     $past = @(Get-GuardPastVpn $net | ForEach-Object { Split-Path -Leaf $_ } | Select-Object -Unique)
     if ($state.Rules) {
@@ -94,5 +106,6 @@ if ($bad) {
     Write-Host 'Началось после загрузки нового профиля? Верните прежний: папка %LOCALAPPDATA%\AiRulesKit\vpn-profile\Версии.'
     Exit-Guard 4
 }
+if ($voice -eq 'broken') { Write-Host 'Итог: VPN работает, но голос в Discord может не идти.'; Exit-Guard 5 }
 Write-Host 'Итог: VPN работает.'
 Exit-Guard 0

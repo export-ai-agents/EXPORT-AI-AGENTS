@@ -113,13 +113,15 @@ body.nochg .was,body.nochg .row.chg::before{display:none}
 .log .tid{font-family:var(--font-mono,ui-monospace,Consolas,monospace);font-weight:800}
 .log .why{color:var(--muted-foreground,var(--tk-muted-fg))}
 .leg{margin-top:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:10px 18px;font-size:11px;color:var(--muted-foreground,var(--tk-muted-fg))}
+.legt{margin-top:16px;padding-top:12px;border-top:1px solid var(--border,var(--tk-border));font-size:12.5px;font-weight:700}
+.leg .st{margin:2px 4px 2px 0}
 .leg b{color:var(--foreground,var(--tk-fg))}
 .leg div{line-height:1.55}
 @media (min-width:721px){
   .row .info .stw{order:1}.row .pr{order:2}.row .info .rd{order:3}.row .info .tm{order:4}.row .info .dep{order:5}
 }
 /* Короткий вид: главы, кто делает и проверяет, статус, время. */
-body.short .ty,body.short .chk,body.short .pr,body.short .rd,body.short .git,body.short .bars,body.short .warn,body.short .ind,body.short .tm small,body.short .log,body.short .tog,body.short .leg{display:none}
+body.short .ty,body.short .chk,body.short .pr,body.short .rd,body.short .git,body.short .bars,body.short .warn,body.short .ind,body.short .tm small,body.short .log,body.short .tog,body.short .leg>div:not(.any){display:none}
 @media (min-width:721px){
   body.short .head,body.short .row{grid-template-columns:40px minmax(160px,1.7fr) minmax(110px,.8fr) minmax(110px,.8fr) 96px 72px 44px}
   body.short .head span:nth-child(6),body.short .head span:nth-child(7){display:none}
@@ -144,9 +146,12 @@ body.short .ty,body.short .chk,body.short .pr,body.short .rd,body.short .git,bod
   <label class="tog"><input type="checkbox" id="tg" checked> показывать изменения с прошлой версии</label>
   <details class="log" id="logbox" open><summary id="logt"></summary><ul id="logl"></ul></details>
   <div id="w"></div>
+  <div class="legt">Обозначения</div>
   <div class="leg">
+    <div class="any"><b>Статусы</b><br><span class="st s-new">Новый</span> ещё не начат<br><span class="st s-work">В работе</span> делают сейчас<br><span class="st s-rev">Проверка</span> смотрит другой ИИ<br><span class="st s-wait">Ждёт</span> нужен ответ или другой шаг<br><span class="st s-done">Закрыт</span> готово и проверено</div>
+    <div class="any"><b>Кто делает и проверяет</b><br><span class="dot" style="background:#d97757"></span>Claude · <span class="dot" style="background:#10a37f"></span>Codex, ChatGPT · <span class="dot" style="background:#4285f4"></span>Gemini<br>Последний столбец — какой шаг должен закончиться раньше.</div>
     <div><b>Важность</b><br><span class="pr p1">P1</span> делать сейчас — без него стоит работа<br><span class="pr p2">P2</span> следующим, после P1<br><span class="pr p3">P3</span> когда будет время</div>
-    <div><b>Интеллект (effort)</b><br><span id="efleg"></span></div>
+    <div><b>Полоски у модели (effort)</b><br>Сколько она думает: больше полосок — глубже и дороже.<br><span id="efleg"></span></div>
     <div><b>Тип</b><br><span class="ty afk" style="margin-left:0">AFK</span> исполнитель делает сам<br><span class="ty hitl" style="margin-left:0">HITL</span> нужен <span id="user_leg">{{USER_NAME}}</span>: <span class="chk" style="margin-left:0">☐ ждёт</span> <span class="chk ok">☑ проверено</span></div>
     <div><b>Проверяющий</b><br>Модель другой компании. <span class="warn">⚠ лимит</span> — у других исчерпан лимит, проверяет та же компания.</div>
     <div><b>Круг правок</b><br>1–2 — норма. <span class="rd hot">3+ ⚑</span> — стоп, <span class="ind">независимый проверяющий</span> вне контекста.</div>

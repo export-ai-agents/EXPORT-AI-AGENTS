@@ -269,5 +269,132 @@ $short = "$((New-Object -ComObject Scripting.FileSystemObject).GetFile($app2).Sh
 Check 'короткое имя папки раскрывается в полное' ((Get-GuardCommandPath "`"$short`" -- %1") -eq $app2)
 Check 'короткое имя раскрывается и в пути со звёздочкой' ((Get-GuardLongPath "$(Split-Path -Parent $short)\app-*\x.exe") -eq "$work\app-*\x.exe")
 Check 'счётчик Windows читается' ((ConvertFrom-Rot13 'Puebzr') -eq 'Chrome')
+# ---------- zapret и похожие программы ----------
+. (Join-Path $root 'bypass-common.ps1')
+# Проверка VPN выше подключила настоящие функции заново: возвращаем выдуманную папку.
+function Get-GuardDataDir { $work }
+function Initialize-GuardDataDir { $work }
+if (-not (Get-BypassFile).StartsWith($work)) { Write-Output 'FAIL  папка настоящая, тест остановлен'; exit 1 }
+$fakeRule = '--filter-udp 19294-19344,50000-50100 --filter-l7 discord,stun --dpi-desync fake --dpi-desync-repeats 6'
+$winws = '"%ProgramFiles%\Tools\zapret\bin\winws.exe" --wf-udp 443,19294-19344 --filter-udp=443 --dpi-desync=fake --new ' + $fakeRule + ' --new --filter-udp 1024-65535 --dpi-desync fake --dpi-desync-any-protocol 1'
+function Svc($name, $path, $state = 'Running', $start = 'Auto', $id = 700) { [pscustomobject]@{ Name = $name; PathName = $path; State = $state; StartMode = $start; DelayedAutoStart = $false; ProcessId = $(if ($state -eq 'Running') { $id } else { 0 }) } }
+function Proc($name, $id, $parent = 4) { [pscustomobject]@{ Name = $name; ProcessId = $id; ParentProcessId = $parent } }
+function Reset-Bypass($services, $procs) {
+    $script:svc = @((Svc 'Spooler' '%SystemRoot%\System32\spoolsv.exe' 'Running' 'Auto' 50), (Svc 'WinDivert' '\??\%ProgramFiles%\Tools\zapret\bin\WinDivert64.sys' 'Running' 'Manual' 0)) + @($services | Where-Object { $_ })
+    $script:procs = @(Proc 'explorer.exe' 10) + @($procs | Where-Object { $_ })
+    $script:cimFails = $false; $script:stopFails = $false; $script:startFails = $false; $script:did = New-Object Collections.ArrayList
+    [IO.File]::WriteAllText((Get-BypassFile), '[]')
+}
+function Get-CimInstance { param($ClassName, $ErrorAction) if ($script:cimFails) { throw 'нет доступа' }; if ($ClassName -ne 'Win32_Service') { return $script:procs }
+    # Как настоящая Windows: у длинной строки запуска путь пустой, вид запуска неизвестен.
+    $script:svc | ForEach-Object { $long = $_.PathName.Length -gt 200; [pscustomobject]@{ Name = $_.Name; State = $_.State; ProcessId = $_.ProcessId; PathName = $(if ($long) { '' } else { $_.PathName }); StartMode = $(if ($long) { 'Unknown' } else { $_.StartMode }) } } }
+function One($name) { $script:svc | Where-Object { $_.Name -eq $name } }
+function Set-Service { param($Name, $StartupType, $ErrorAction) [void]$script:did.Add("start=$StartupType $Name"); (One $Name).StartMode = "$StartupType" -replace 'Automatic', 'Auto' }
+function Set-BypassDelayed($Name) { [void]$script:did.Add("delayed $Name"); (One $Name).DelayedAutoStart = $true }
+function Stop-Service { param($Name, $ErrorAction) if ($script:stopFails) { throw 'не останавливается' }; [void]$script:did.Add("stop $Name"); (One $Name).State = 'Stopped' }
+function Start-Service { param($Name, $ErrorAction) if ($script:startFails -or (One $Name).StartMode -eq 'Disabled') { throw 'не запускается' }; [void]$script:did.Add("run $Name"); (One $Name).State = 'Running' }
+$realPath = ${function:Get-BypassPath}
+function Get-BypassPath($Name) { $s = One $Name; [pscustomobject]@{ Path = $s.PathName; Kind = 'ExpandString'; Start = $s.StartMode; Delayed = $s.DelayedAutoStart } }
+function Set-BypassPath($Name, $Path, $Kind) { [void]$script:did.Add("path $Name"); (One $Name).PathName = $Path }
+function Start-Sleep { param($Milliseconds, $Seconds) }
+
+$own = & $realPath 'Schedule'
+Check 'настройки службы читаются из реестра без прав администратора' ($own.Path -match 'svchost' -and $own.Start -eq 'Auto' -and $own.Kind -eq 'ExpandString')
+Check 'выдуманная строка zapret длинная, как настоящая' ($winws.Length -gt 200)
+Reset-Bypass
+$b = Get-GuardBypass
+Check 'zapret: нет его — «none», спрашивать не о чем; драйвер WinDivert сам по себе не помеха' ($b.State -eq 'none' -and -not $b.Ask)
+Reset-Bypass (Svc 'zapret' $winws) (Proc 'winws.exe' 700)
+$b = Get-GuardBypass
+Check 'zapret: служба найдена один раз, правило голоса видно' ($b.State -eq 'running' -and $b.Ask -and $b.Items.Count -eq 1 -and $b.Items[0].Title -eq 'zapret' -and $b.Items[0].Voice)
+Reset-Bypass (Svc 'my-helper' '"%ProgramFiles%\X\goodbyedpi.exe" -9') $null
+Check 'GoodbyeDPI под чужим именем службы найден; о его правиле голоса не говорим' ((Get-GuardBypass).Items[0].Title -eq 'GoodbyeDPI' -and -not (Get-GuardBypass).Items[0].Voice)
+Reset-Bypass (Svc 'zapret' '%ProgramFiles%\X\nssm.exe') @((Proc 'nssm.exe' 700), (Proc 'cmd.exe' 701 700), (Proc 'winws.exe' 702 701))
+Check 'zapret: программа, которую запустила служба, — не «запущена вручную»' ((Get-GuardBypass).Items.Count -eq 1)
+Reset-Bypass $null (Proc 'winws.exe' 900 10)
+$b = Get-GuardBypass
+Check 'zapret: запущен из окна, а не службой' ($b.State -eq 'running' -and $b.Items[0].Kind -eq 'window')
+Reset-Bypass (Svc 'zapret' $winws 'Stopped' 'Manual')
+$b = Get-GuardBypass
+Check 'zapret: стоит, но выключен — не спрашиваем' ($b.State -eq 'stopped' -and -not $b.Ask)
+Reset-Bypass (Svc 'zapret' $winws 'Stopped' 'Auto')
+Check 'zapret: выключен, но вернётся с Windows — спрашиваем' ((Get-GuardBypass).Ask)
+$script:cimFails = $true
+$b = Get-GuardBypass
+Check 'zapret: нет доступа — «unknown», а не «не нашёл»' ($b.State -eq 'unknown' -and -not $b.Ask -and (Get-BypassText $b) -match 'Не смог')
+$script:cimFails = $false; $script:procs = @()
+Check 'zapret: пустой список программ — тоже «unknown»' ((Get-GuardBypass).State -eq 'unknown')
+
+$cut = Remove-BypassVoiceRule $winws
+Check 'правило голоса: убран только fake из него, остальное слово в слово' ($cut -ceq $winws.Replace(' --filter-l7 discord,stun --dpi-desync fake', ' --filter-l7 discord,stun') -and -not (Test-BypassVoiceRule $cut))
+Check 'правило голоса: запись через «=»' ((Remove-BypassVoiceRule 'winws.exe --filter-udp=50000-50100 --filter-l7=stun --dpi-desync=fake --new --filter-tcp=443 --dpi-desync=fake') -ceq 'winws.exe --filter-udp=50000-50100 --filter-l7=stun --new --filter-tcp=443 --dpi-desync=fake')
+Check 'правило голоса: чужие порты и общее правило игр не трогаем' (-not (Test-BypassVoiceRule 'winws.exe --filter-udp 443 --filter-l7 stun --dpi-desync fake --new --filter-udp 1024-65535 --dpi-desync fake'))
+
+Reset-Bypass (Svc 'zapret' $winws) (Proc 'winws.exe' 700)
+[void](Disable-GuardBypass @())
+Check 'zapret: согласия на службу нет — ничего не изменено, копии нет' ($script:did.Count -eq 0 -and @(Get-BypassSaved).Count -eq 0)
+$r = Disable-GuardBypass @('zapret', 'Spooler')
+$s = One 'zapret'
+Check 'отключение: запуск вручную, остановлен; чужая служба цела' ($r -eq 1 -and $s.StartMode -eq 'Manual' -and $s.State -eq 'Stopped' -and ($script:did -join '|') -eq 'start=Manual zapret|stop zapret' -and (One 'Spooler').State -eq 'Running')
+$script:did.Clear(); [void](Disable-GuardBypass @('zapret'))
+Check 'отключение второй раз ничего не делает и не портит копию' ($script:did.Count -eq 0 -and @(Get-BypassSaved)[0].Start -eq 'Auto')
+$r = Restore-GuardBypass
+Check 'возврат: прежний запуск и снова работает' ($r -eq 1 -and $s.StartMode -eq 'Auto' -and $s.State -eq 'Running' -and $s.PathName -ceq $winws -and $script:did -notcontains 'path zapret')
+$script:did.Clear()
+Check 'возврат второй раз: возвращать нечего' ((Restore-GuardBypass) -eq 0 -and $script:did.Count -eq 0)
+$s.StartMode = 'Manual'; [void](Disable-GuardBypass @('zapret')); [void](Restore-GuardBypass)
+Check 'запуск был вручную — после возврата тоже вручную' ($s.StartMode -eq 'Manual' -and $s.State -eq 'Running')
+Reset-Bypass (Svc 'zapret' $winws); (One 'zapret').DelayedAutoStart = $true; [void](Disable-GuardBypass @('zapret')); [void](Restore-GuardBypass)
+Check 'отложенный запуск возвращается отложенным' ($script:did -contains 'delayed zapret')
+Reset-Bypass (Svc 'zapret' $winws 'Running' 'Disabled'); [void](Disable-GuardBypass @('zapret'))
+Check 'запрещённый запуск не ослаблен до ручного' ((One 'zapret').StartMode -eq 'Disabled' -and (One 'zapret').State -eq 'Stopped')
+[void](Restore-GuardBypass)
+Check 'служба с запретом запуска возвращается работающей и снова с запретом' ((One 'zapret').StartMode -eq 'Disabled' -and (One 'zapret').State -eq 'Running')
+Reset-Bypass (Svc 'zapret' $winws); [void](Disable-GuardBypass @('zapret')); (One 'zapret').State = 'Running'; [void](Disable-GuardBypass @('zapret')); [void](Restore-GuardBypass)
+Check 'отключили, запустили руками, отключили снова: прежний запуск не потерян' ((One 'zapret').StartMode -eq 'Auto' -and (One 'zapret').State -eq 'Running')
+Reset-Bypass (Svc 'zapret' $winws); [void](Disable-GuardBypass @('zapret')); $init = ${function:Initialize-GuardDataDir}; function Initialize-GuardDataDir { throw 'создал не администратор' }; $script:did.Clear()
+Check 'копию из чужой папки не берём: служба не тронута' ((Fails { Restore-GuardBypass } 'не администратор') -and (Fails { Disable-GuardBypass @('zapret') } 'не администратор') -and $script:did.Count -eq 0)
+${function:Initialize-GuardDataDir} = $init
+# Разговор в окне: те же функции из bypass.ps1, ответы и коды проверки выдуманы.
+$tree = [Management.Automation.Language.Parser]::ParseFile((Join-Path $root 'bypass.ps1'), [ref]$null, [ref]$null)
+foreach ($f in $tree.FindAll({ param($a) $a -is [Management.Automation.Language.FunctionDefinitionAst] }, $false)) { if ($f.Name -eq 'Confirm-BypassVpn') { . ([scriptblock]::Create($f.Extent.Text.Replace("& (Join-Path `$PSHOME 'powershell.exe') -NoProfile", 'FakeCheck -NoProfile').Replace('$PSScriptRoot', '$root'))) } }
+function FakeCheck { $script:checks++; $global:LASTEXITCODE = $script:checkCode }
+function Read-Host { param($Prompt) if ($Prompt -like 'Номер*') { $script:menu++; '2' } else { '' } }
+function Invoke-BypassBack($What) { $script:back = $What }
+function Talk($code, $before) { $script:checks = 0; $script:menu = 0; $script:back = ''; $script:checkCode = $code; Confirm-BypassVpn $before 6>$null; "$($script:checks) $($script:menu) $($script:back)".Trim() }
+Check 'окно: VPN был выключен — не проверяем и вернуть не предлагаем' ((Talk 3 'none') -eq '0 0')
+Check 'окно: VPN в порядке или сбой самой проверки — вернуть не предлагаем' ((Talk 0 'tunnel') -eq '1 0' -and (Talk 5 'tunnel') -eq '1 0' -and (Talk 1 'tunnel') -eq '1 0')
+Check 'окно: VPN не включился или со сбоем — предлагаем вернуть' ((Talk 3 'tunnel') -eq '1 1 novoice' -and (Talk 4 'proxy') -eq '1 1 novoice')
+Reset-Bypass (Svc 'zapret' $winws); $script:stopFails = $true
+Check 'не остановился: ошибка и прежний запуск на месте' ((Fails { Disable-GuardBypass @('zapret') } 'не останавливается') -and (One 'zapret').StartMode -eq 'Auto')
+Reset-Bypass (Svc 'zapret' $winws); $keep = ${function:Save-BypassSaved}; function Save-BypassSaved { throw 'копия не записалась' }
+Check 'нет копии — ничего не изменено' ((Fails { Disable-GuardBypass @('zapret') } 'копия') -and $script:did.Count -eq 0)
+${function:Save-BypassSaved} = $keep
+
+Reset-Bypass (Svc 'zapret' $winws); [void](Disable-GuardBypass @('zapret'))
+[void](Restore-GuardBypass -NoVoice); $s = One 'zapret'
+Check 'без правила голоса: работает, правила голоса нет, запуск прежний' ($s.State -eq 'Running' -and $s.StartMode -eq 'Auto' -and $s.PathName -ceq $cut)
+[void](Disable-GuardBypass @('zapret')); [void](Restore-GuardBypass)
+Check 'после этого «вернуть» даёт самую первую настройку' ($s.PathName -ceq $winws -and $s.State -eq 'Running')
+Reset-Bypass (Svc 'zapret' $winws); [void](Disable-GuardBypass @('zapret')); [void](Restore-GuardBypass -NoVoice); [void](Restore-GuardBypass)
+Check 'вернуть можно и прямо из вида «без правила голоса»: служба перезапущена с прежней строкой' ((One 'zapret').PathName -ceq $winws -and (One 'zapret').State -eq 'Running' -and $script:did[-1] -eq 'run zapret' -and @($script:did -eq 'stop zapret').Count -eq 2)
+Reset-Bypass (Svc 'zapret' $winws); [void](Disable-GuardBypass @('zapret')); $script:startFails = $true
+Check 'без правила не запустился: строка запуска прежняя, служба выключена' ((Fails { Restore-GuardBypass -NoVoice } 'не запускается') -and (One 'zapret').PathName -ceq $winws -and (One 'zapret').StartMode -eq 'Manual')
+$script:startFails = $false
+Check 'после неудачи обычный возврат ещё доступен' ((Restore-GuardBypass) -eq 1 -and (One 'zapret').State -eq 'Running')
+Reset-Bypass (Svc 'zapret' $winws); [void](Disable-GuardBypass @('zapret')); (One 'zapret').PathName = '"%ProgramFiles%\new\winws.exe" --filter-tcp=80'; [void](Restore-GuardBypass)
+Check 'zapret переустановили: новую строку запуска не затираем' ((One 'zapret').PathName -match 'new\\winws')
+Reset-Bypass (Svc 'zapret' $winws); [void](Disable-GuardBypass @('zapret')); $script:svc = @($script:svc | Where-Object { $_.Name -ne 'zapret' })
+Check 'службы zapret уже нет: возврат говорит об этом, а не молчит' (Fails { Restore-GuardBypass } 'больше нет')
+
+# ---------- голос ----------
+function Get-GuardSiteWay($Name, $Net) { [pscustomobject]@{ Address = $script:voiceIp; Past = $script:voicePast } }
+function Invoke-GuardStun($Address, $Port) { [void]$script:did.Add("udp $Port"); $Port -in $script:open }
+function Voice($open, $past = $false, $ip = '203.0.113.9') { $script:did.Clear(); $script:open = $open; $script:voicePast = $past; $script:voiceIp = $ip; Test-GuardVoice ([pscustomobject]@{ Mode = 'tunnel' }) }
+Check 'голос: оба порта ответили — в порядке' ((Voice @(3478, 19302)) -eq 'fine')
+Check 'голос: молчит только порт голоса — помеха' ((Voice @(3478)) -eq 'broken')
+Check 'голос: молчат оба — неизвестно' ((Voice @()) -eq 'unknown')
+Check 'голос: дорога мимо VPN или нет адреса — ни одного запроса' ((Voice @(3478, 19302) $true) -eq 'unknown' -and $script:did.Count -eq 0 -and (Voice @(3478, 19302) $false '') -eq 'unknown' -and $script:did.Count -eq 0)
+
 Write-Output "PASS $($script:pass), FAIL $($script:fail)"
 exit [int]($script:fail -gt 0)
