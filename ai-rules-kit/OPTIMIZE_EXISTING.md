@@ -1,32 +1,32 @@
-# Аудит и оптимизация существующих функций (Фаза 2)
-Этот протокол запускается **ТОЛЬКО ПОСЛЕ** того, как завершена Фаза 1 и пройдены обязательные проверки (`python -I tools/install_kit.py --check --profile profile.json` и тесты хуков).
-Если Фаза 1 не проверена — остановись и сначала заверши Фазу 1.
-Повторы и противоречия человек уже разобрал до установки (`--compare`). Здесь не спрашивай о них снова.
+# Audit and optimisation of what is already there (Phase 2)
+This protocol starts **ONLY AFTER** Phase 1 is finished and the required checks have passed (`python -I tools/install_kit.py --check --profile profile.json` and the tests of the hooks).
+If Phase 1 is not checked, stop and finish Phase 1 first.
+The person already sorted out repeats and contradictions before the installation (`--compare`). Do not ask about them again here.
 
-## Шаг A. Сбор сведений без изменений
-Запусти `python -I tools/install_kit.py --analyze-existing --profile profile.json --json`. Сохрани `review_id` вместе со списком предложений. Осмотри только выбранные профили.
-На этом шаге **ничего не изменяй и не перемещай**.
+## Step A. Collecting facts without changes
+Run `python -I tools/install_kit.py --analyze-existing --profile profile.json --json`. Keep the `review_id` together with the list of suggestions. Look only at the chosen profiles.
+In this step **change and move nothing**.
 
-## Шаг B. Классификация по 4 категориям (без правок)
-Раздели найденные элементы на 4 понятные группы:
+## Step B. Sorting into 4 categories (without edits)
+Split what was found into 4 clear groups:
 
-- 🟢 **Доменные и эффективные** (например, скиллы и скрипты для видеомонтажа) → **ОСТАВИТЬ нетронутыми**.
-- 🟡 **Эффективные доменные, но тяжёлые на старте** (например, правила >60 строк в `CLAUDE.md` или всегда активные доменные скиллы, тратящие токены в несвязанных чатах) → предложить **прогрессивное раскрытие** (вынести детали в справочный файл / задать `disable-model-invocation: true`, чтобы они загружались по запросу; 100% функциональности сохраняется).
-- 🟠 **Конфликтуют с правилами базового пакета** → показать оба варианта (оставить прежнее правило или принять правило пакета).
-- 🔴 **Неиспользуемые / дубликаты / устаревшие** → предложить перенос в карантин или замену. **Запрет**: никогда не скачивай и не устанавливай внешние программы или скиллы автоматически без явного согласия пользователя.
+- 🟢 **Domain and effective** (for example, skills and scripts for video editing) → **LEAVE untouched**.
+- 🟡 **Effective domain ones, but heavy at the start** (for example, rules of >60 lines in `CLAUDE.md` or domain skills that are always active and spend tokens in unrelated chats) → offer **progressive disclosure** (move the details to a reference file / set `disable-model-invocation: true` so that they load on request; 100% of the function is kept).
+- 🟠 **In conflict with the rules of the base kit** → show both options (keep the earlier rule or take the rule of the kit).
+- 🔴 **Unused / duplicates / outdated** → offer moving to quarantine or a replacement. **Ban**: never download or install outside programs or skills automatically without clear consent of the person.
 
-## Шаг C. Ворота согласия №2 (Consent Gate #2)
-Покажи пользователю пронумерованный список предложений и три варианта выбора:
-- `A` — одобрить все предложенные пункты.
-- `B` — одобрить только указанные номера (например, `1, 3`).
-- `C` — **отказаться** (если пользователь отказался: все существующие доменные настройки остаются на 100% нетронутыми, а базовый пакет Фазы 1 остаётся установленным и активным).
+## Step C. Consent Gate #2
+Show the person a numbered list of suggestions and three options:
+- `A` — approve all suggested items.
+- `B` — approve only the named numbers (for example, `1, 3`).
+- `C` — **refuse** (if the person refused: all existing domain settings stay 100% untouched and the base kit of Phase 1 stays installed and active).
 
-## Шаг D. Безопасное применение и замер «До / После»
-При ответе C зафиксируй отказ командой `python -I tools/install_kit.py --optimize-existing --profile profile.json --decline-optimize`. Проверь сохранность исходных настроек и закончи.
-Выполняй только при ответе `A` или `B`:
-1. Создай **вторую резервную копию** всех затрагиваемых файлов.
-2. Примени **только** одобренные пункты командой `python -I tools/install_kit.py --optimize-existing --profile profile.json --consent-optimize --review-id <review_id> --items 1,3`. Подставь идентификатор проверки и выбранные номера. Только для варианта A замени `--items 1,3` на `--all`. Если файлы или порядок изменились, повтори анализ и согласование.
-3. Запусти проверочные тесты и убедись, что доменные функции по-прежнему работают.
-4. Установщик сохраняет три замера в `ai-rules/audit`. Для повторного сравнения выполни `python -I tools/context_audit.py compare --before before.json --middle after-phase1.json --after after-phase2.json`, подставив полные пути к замерам. При ручной диагностике команда `python -I tools/context_audit.py snapshot --label after` показывает общую оценку компьютера. Не подменяй ею замер выбранных клиентов.
-5. Покажи оценку токенов до установки, после базового пакета и после оптимизации. Отдельно укажи результаты тестов.
-6. Проверь в `profile.json` поле `"phase2_completed": true`. При ошибке не меняй его вручную.
+## Step D. Applying safely and measuring "Before / After"
+On the answer C record the refusal with `python -I tools/install_kit.py --optimize-existing --profile profile.json --decline-optimize`. Check that the original settings are intact and finish.
+Do this only on the answer `A` or `B`:
+1. Make a **second backup** of all files concerned.
+2. Apply **only** the approved items with `python -I tools/install_kit.py --optimize-existing --profile profile.json --consent-optimize --review-id <review_id> --items 1,3`. Put in the identifier of the review and the chosen numbers. Only for the option A replace `--items 1,3` with `--all`. If the files or the order changed, repeat the analysis and the agreement.
+3. Run the tests and make sure that the domain functions still work.
+4. The installer keeps three measurements in `ai-rules/audit`. To compare again run `python -I tools/context_audit.py compare --before before.json --middle after-phase1.json --after after-phase2.json` with the full paths to the measurements. For a diagnosis by hand `python -I tools/context_audit.py snapshot --label after` shows a general estimate of the computer. Do not use it instead of the measurement of the chosen clients.
+5. Show the estimate of tokens before the installation, after the base kit and after the optimisation. Give the results of the tests separately.
+6. Check the field `"phase2_completed": true` in `profile.json`. On an error do not change it by hand.

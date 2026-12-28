@@ -1,11 +1,11 @@
 ---
 name: research
-description: По запросу проверить утверждение по материалам и указать источники.
+description: On request check a statement against materials and name the sources.
 ---
 
-# Проверка утверждения
+# Checking a statement
 
-1. Сформулируй проверяемый вопрос, дату и область применимости. Зафиксируй, какой результат опровергнет исходное предположение.
-2. Сначала изучи предоставленные документы. При доступном и разрешённом поиске предпочитай первичные источники. Не отправляй частные сведения в запросах.
-3. Для каждого ключевого утверждения укажи документ, дату и раздел. Различай цитируемый факт, собственный вывод и неизвестное. При противоречии проверь версии, даты и условия измерения.
-4. Дай короткий ответ с основаниями и ограничениями. При работе без сети не называй сведения актуальными на сегодня без подтверждения.
+1. State the question to be checked, the date and where it applies. Write down which result would disprove the first assumption.
+2. First study the documents that were given. If a search is available and allowed, prefer primary sources. Do not send private facts in requests.
+3. For every key statement give the document, the date and the section. Tell apart a quoted fact, your own conclusion and the unknown. On a contradiction check the versions, the dates and the conditions of the measurement.
+4. Give a short answer with grounds and limits. When you work without a network, do not call facts current as of today without a confirmation.

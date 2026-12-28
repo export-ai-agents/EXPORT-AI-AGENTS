@@ -9,7 +9,8 @@ RULES = Path(__file__).resolve().parents[1] / "lessons"
 STALE = ("claude-mem", "work_state_write", r"\bherdr\b", "`!!`")
 MARKER = re.compile(r"\[x(\d+)\]", re.I)
 TOPIC = re.compile(r"^\s*(?:[-*]\s*)?(?:\[\d{4}-\d{2}-\d{2}\]\s*)?\[(?!x\d+\]|\d{4}-\d{2}-\d{2}\])([^\]]+)\]")
-SKIP = set("перед после через только нужно нельзя этого чтобы если когда файл файлы файла папку папке всегда сначала потом проверять проверить запуск запускать работы брать сразу правки целиком файлов команды время правила вместо другие своих можно делать каждый".split())
+SKIP = set("перед после через только нужно нельзя этого чтобы если когда файл файлы файла папку папке всегда сначала потом проверять проверить запуск запускать работы брать сразу правки целиком файлов команды время правила вместо другие своих можно делать каждый "
+           "about after again always before check command commands could every files first folder never other project rules should start their there these thing under using where which while without write".split())
 
 
 def archive_summary(path):
@@ -20,7 +21,7 @@ def archive_summary(path):
         for line in stream:
             line = line.casefold()
             markers.update(int(n) for n in MARKER.findall(line))
-            communication += "[общение]" in line
+            communication += "[communication]" in line or "[общение]" in line  # the second is the topic of the kits up to 1.1.0
             recent.append(line)
 
     topics = Counter()

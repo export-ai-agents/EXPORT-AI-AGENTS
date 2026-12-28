@@ -8,7 +8,7 @@ A kit of rules and settings for your AI assistant: Codex, Claude, Antigravity or
 You answer questions on a page, and the AI adjusts to you: how it talks, when it asks for permission, how it shows tables and progress.
 Nothing changes without your "yes".
 
-**Current version: EAIA 1.1.0** · [Download](../../releases/latest) · [What is new](../../releases) · [Leave feedback](../../issues/new/choose)
+**Current version: EAIA 1.2.0** · [Download](../../releases/latest) · [What is new](../../releases) · [Leave feedback](../../issues/new/choose)
 
 ## How it works
 ![Answer the questions, copy the message, paste it into your AI chat, say yes](images/steps.png)

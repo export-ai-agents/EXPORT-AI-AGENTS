@@ -1,12 +1,12 @@
 ---
 name: lplan
-description: Согласовать решения по плану до начала работ по прямому запросу.
+description: Agree on the decisions of a plan before the work starts, on a direct request.
 ---
 
-# План решений
+# Plan of decisions
 
-1. Сформулируй ожидаемый результат и способ его проверки. Отдельно выпиши уже согласованные ограничения. Не возвращай их на голосование.
-2. Пронумеруй только развилки, влияющие на результат, стоимость, доступ или восстановление. Для каждой перечисли варианты по одним критериям, объясни рекомендацию и последствия отказа.
-3. Сначала уточни решение, от которого зависят остальные. Если его можно получить из доступных материалов, проверь их самостоятельно.
-4. Перед показом проверь план. Рискованный шаг (база, работающая служба, автозапуск) сначала идёт на копии и ждёт согласия. У каждого шага есть проверка: команда или файл. Тесты стоят раньше кода. Ничего не удаляется.
-5. Зафиксируй выбор, нерешённые вопросы и первый обратимый шаг. При запросе только плана остановись до реализации.
+1. State the expected result and the way to check it. Write down separately the limits already agreed on. Do not put them to the vote again.
+2. Number only the forks that affect the result, the cost, the access or the recovery. For each list the options by the same criteria, explain the recommendation and what follows from refusing.
+3. First clarify the decision the others depend on. If it can be found in the available materials, check them yourself.
+4. Check the plan before showing it. A risky step (a database, a running service, autostart) first goes on a copy and waits for consent. Every step has a check: a command or a file. Tests stand before the code. Nothing is deleted.
+5. Record the choice, the open questions and the first reversible step. If only a plan was asked for, stop before carrying it out.

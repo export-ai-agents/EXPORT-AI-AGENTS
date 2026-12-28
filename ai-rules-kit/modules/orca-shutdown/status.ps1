@@ -23,7 +23,9 @@ if ($wd.Count) {
 $log = Join-Path $dir 'watchdog.log'
 if (Test-Path -LiteralPath $log) {
     $tail = Get-Content -LiteralPath $log -Encoding UTF8 -Tail 400
-    $start = $tail | Where-Object { $_ -match 'Сторож запущен' } | Select-Object -Last 1
+    # Сторож пишет эту строку один раз, при запуске: она может стоять далеко вверху или уже в прошлом файле.
+    $start = "$(@("$log.1", $log) | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-Content -LiteralPath $_ -Encoding UTF8 } |
+        Where-Object { $_ -match 'Сторож запущен' } | Select-Object -Last 1)"
     Check 'журнал: сторож следит за Orca и 3 приложениями' ($start -match 'Claude \(приложение\), ChatGPT и Codex \(приложение\), Antigravity') ($start -replace '^(\S+ \S+).*', '$1')
     $leak = @($tail | Where-Object { $_ -match 'МИМО VPN' })
     Check 'журнал: соединений мимо VPN нет' ($leak.Count -eq 0) $(if ($leak.Count) { $leak[-1] })

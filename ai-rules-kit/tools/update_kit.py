@@ -4,8 +4,10 @@
   python -I update_kit.py --check --daily    то же для ИИ: не чаще раза в день, без новостей молчит
   python -I update_kit.py --install "EAIA 1.0.2@<отпечаток>" --consent   поставить именно показанный архив, только после «да»
   python -I update_kit.py --undo --consent   вернуть прежнюю версию
+  python -I update_kit.py --settings         «мои настройки»: что выбрано, что изменено руками, о чём ещё не спрашивали
   python -I update_kit.py --ask              для человека: сам спросит и поставит
-  Ключ --no-open: страницу «что изменилось» записать, но не открывать.
+  python -I update_kit.py --settings --question addressing   открыть страницу на этой настройке
+  Ключ --no-open: страницу «что изменилось» записать, но не открывать. С --settings страницы не будет, только список.
 
 Сам ничего не ставит и никуда не отправляет данные: только читает список выпусков на GitHub.
 Склад закрытый — нужен вход в GitHub через программу gh. Пароли и ключи эта программа не читает и не хранит.
@@ -20,6 +22,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -37,6 +41,7 @@ TITLE = re.compile(rf"(?:VT ?(?P<test>{NUMBER}(?:\.{NUMBER}){{3}})|EAIA ?(?P<eai
 PARTS = {"new": ("Новое", 12), "changed": ("Изменилось", 24), "fixed": ("Исправлено", 18)}
 CARDS = 12  # столько пропущенных версий читаем, старшие не нужны
 PAGE, SLOT = "update-page.html", "const UPDATE = null;"
+NEW_QUESTIONS = "Новых вопросов настройки"  # эти слова печатает установщик
 
 
 class UpdateError(Exception):
@@ -209,7 +214,8 @@ def changes_of(card):
     """Разделы выпуска. Нет их или они странные — все пункты считаются изменениями: описания до EAIA были простым списком."""
     given = card.get("changes")
     if isinstance(given, dict) and set(given) <= set(PARTS) and all(isinstance(rows, list) for rows in given.values()):
-        rows = {part: [{key: plain(row[key]) for key in ("title", "was", "now") if isinstance(row.get(key), str) and row[key].strip()}
+        rows = {part: [{**{key: plain(row[key]) for key in ("title", "was", "now") if isinstance(row.get(key), str) and row[key].strip()},
+                        **({"setting": row["setting"]} if isinstance(row.get("setting"), str) and re.fullmatch(r"[a-z_]{1,40}", row["setting"]) else {})}
                        for row in given.get(part, []) if isinstance(row, dict)] for part in PARTS}
         rows = {part: [row for row in found if row.get("title")] for part, found in rows.items()}
         if any(rows.values()):
@@ -217,17 +223,25 @@ def changes_of(card):
     return {"new": [], "changed": [{"title": plain(note)} for note in card["notes"] if note.strip()], "fixed": []}
 
 
-def write_page(template, target, data):
-    """Та же страница, что при настройке, с вписанными данными. Текст с GitHub попадает в неё только как строка JSON."""
+def write_page(template, target, data, name="UPDATE"):
+    """Та же страница, что при настройке, с вписанными данными. Чужой текст попадает в неё только как строка JSON."""
+    slot = SLOT.replace("UPDATE", name)
     try:
         page = template.read_text(encoding="utf-8")
-        if page.count(SLOT) != 1:
+        if page.count(slot) != 1:
             return False
         safe = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c").replace("\u2028", " ").replace("\u2029", " ")
-        target.write_text(page.replace(SLOT, f"const UPDATE = {safe};"), encoding="utf-8")
+        target.write_text(page.replace(slot, f"const {name} = {safe};"), encoding="utf-8")
     except (OSError, ValueError):
         return False
     return True
+
+
+def add_newer(page, news):
+    """Номер новой версии — в уже заполненную страницу «Мои настройки»: сама она в интернет не выходит."""
+    text, slot = page.read_text(encoding="utf-8"), "const SETTINGS = {"
+    if text.count(slot) == 1:
+        page.write_text(text.replace(slot, f'{slot}"newer": {json.dumps(news)}, '), encoding="utf-8")
 
 
 def open_page(path):
@@ -389,8 +403,13 @@ class Updater:
                 if "Конфликт с локальным файлом" in said:
                     raise UpdateError(f"Осталась {self.title}: вы меняли файл набора, он назван выше. Переименуйте его, повторите обновление и перенесите свои правки в файл правил своей программы, вне блока AI-RULES-KIT")
                 raise UpdateError(f"Версия {title} не поставлена. " + ("Файлы набора проверьте: --undo --consent вернёт прежнюю" if step[0] == "--check" else f"Осталась {self.title}"))
+        page = self.settings_page(kit) if self.opens and f"❗ {NEW_QUESTIONS}" in changes else None
+        if page:
+            changes = "\n".join(line for line in changes.splitlines() if not line.startswith(f"❗ {NEW_QUESTIONS}"))
         print(changes)
         print(f"Готово: было {self.title}, стало {title}. Откройте новый чат, чтобы ИИ прочитал новые правила.")
+        if page:
+            print(f"Есть новые вопросы настройки. Страница с ними открыта у человека: {page.as_posix()}. Прежний выбор сохранён, отвечать необязательно.")
         print("Вернуть прежнюю: попросите ИИ или запустите эту программу с ключами --undo --consent")
         return 0
 
@@ -407,14 +426,16 @@ class Updater:
             raise UpdateError("Нет копии прежней версии")
         if not (folder / "completed").is_file():
             raise UpdateError("Последняя установка не закончилась, возвращать нечего")
-        previous = self.previous(folder)
+        settings = (folder / "settings").is_file()
+        previous = self.title if settings else self.previous(folder)
         if not previous:
             raise UpdateError("До этой установки набора не было. Обычный откат — в START_HERE.md, ключ --rollback")
         done = self.run_installer(Path(self.now["kit_dir"]), "--rollback", folder, "--consent")
         if done.returncode:
             print((done.stdout + done.stderr).strip()[-1500:])
             raise UpdateError("Вернуть не получилось, ничего не изменено. Причина выше")
-        print(f"Готово: было {self.title}, вернулась {previous}. Откройте новый чат.")
+        print("Готово: вернулись прежние настройки, версия та же. Нужна прежняя версия — запустите ещё раз. Откройте новый чат." if settings
+              else f"Готово: было {self.title}, вернулась {previous}. Откройте новый чат.")
         return 0
 
     def unfinished(self):
@@ -454,6 +475,52 @@ class Updater:
             if row["file"] == self.now["profile"] and read_json(folder / f"original-{index}").get("onboarded") is True:
                 earlier = "прежняя версия"
         return earlier
+
+    def look_for_newer(self):
+        """Человек сам открыл страницу — смотрим новую версию и при «Не проверять». Не дольше 10 секунд: страница важнее. -> функция с ответом."""
+        found, until = [], time.monotonic() + 10
+
+        def look():
+            try:
+                found.append((newer(open_source().releases(), self.channel, self.key) or [None])[0])
+            except Exception:  # нет сети, входа или ответа: страница так и скажет
+                pass
+        worker = threading.Thread(target=look, daemon=True)
+        worker.start()
+
+        def answer():
+            worker.join(max(0, until - time.monotonic()))
+            return {"to": found[0] if found else None, "checked": bool(found)}
+        return answer
+
+    def settings(self, *step, looks=True):
+        """Те же вопросы, что при установке, и то, что стоит на самом деле. С ответами — «было → стало», запись только с --consent.
+
+        looks: ответов ещё нет, человеку откроется заполненная страница. Она лежит во временной папке: в ней имя и задачи человека."""
+        page = Path(tempfile.mkdtemp(prefix="ai-rules-settings-")) / "my-settings.html" if looks and self.opens else None
+        news = self.look_for_newer() if page else None
+        done = self.run_installer(Path(self.now["kit_dir"]), "--settings", *step, *(("--page", page) if page else ()))
+        if done.returncode:
+            raise UpdateError((done.stderr or done.stdout).strip()[-600:] or "Настройки не прочитаны")
+        print(done.stdout.strip())
+        if page:
+            seen = news()
+            add_newer(page, seen)
+            if seen["to"]:
+                print(f"\nЕсть новая версия набора: {seen['to']}. Стоит {self.title}. Скажи человеку. Что изменилось и как поставить: update_kit.py --check")
+            print(f"\nСтраница с этими настройками {'открыта у человека' if open_page(page) else '— открой её человеку'}: {page.as_posix()}\nВ ней имя и задачи человека: никуда не отправляй. Человек пришлёт сообщение с изменениями.")
+        elif looks:
+            print("\nПоменять одну настройку: --set ключ=значение, ключ — в квадратных скобках. Значения покажет --no-open --question ключ. Сначала покажи «было → стало», после «да» добавь --consent.")
+        return 0
+
+    def settings_page(self, kit):
+        """После обновления: страница с новыми вопросами. Не вышло — не беда, команда названа в списке изменений."""
+        try:
+            page = Path(tempfile.mkdtemp(prefix="ai-rules-settings-")) / "my-settings.html"
+            done = self.run_installer(kit, "--settings", "--page", page)
+            return page if not done.returncode and page.is_file() and open_page(page) else None
+        except (UpdateError, OSError, subprocess.TimeoutExpired):
+            return None
 
     def run_installer(self, kit, *step):
         tool = kit / "tools" / "install_kit.py"
@@ -526,7 +593,11 @@ def main(argv=None, folder=None):
     mode.add_argument("--check", action="store_true", help="Есть ли новая версия")
     mode.add_argument("--install", metavar="ВЕРСИЯ", help="Поставить названную версию")
     mode.add_argument("--undo", action="store_true", help="Вернуть прежнюю версию")
+    mode.add_argument("--settings", action="store_true", help="Показать настройки человека, ничего не меняя")
     mode.add_argument("--ask", action="store_true", help="Спросить человека в окне")
+    parser.add_argument("--answers", type=Path, help="С --settings: файл новых ответов со страницы")
+    parser.add_argument("--set", action="append", metavar="КЛЮЧ=ЗНАЧЕНИЕ", help="С --settings: одна новая настройка, можно несколько раз")
+    parser.add_argument("--question", action="append", metavar="КЛЮЧ", help="С --settings: открыть страницу на этой настройке, можно несколько раз")
     parser.add_argument("--daily", action="store_true", help="Не чаще раза в день и только при согласии на проверку")
     parser.add_argument("--no-open", action="store_true", help="Не открывать страницу «что изменилось»")
     parser.add_argument("--consent", action="store_true", help="Человек ответил «да»")
@@ -538,6 +609,10 @@ def main(argv=None, folder=None):
             raise UpdateError("Сначала спросите человека. После «да» добавьте --consent. Ничего не изменено")
         if args.ask:
             return ask(updater)
+        if args.settings:
+            given = [*(["--answers", args.answers.resolve()] if args.answers else []), *(part for pair in args.set or [] for part in ("--set", pair))]
+            asked = [part for key in args.question or [] for part in ("--question", key)]
+            return updater.settings(*given, *asked, *(["--consent"] if args.consent else []), looks=not given)
         if args.install:
             return updater.install(args.install)
         return updater.undo() if args.undo else updater.check(args.daily)

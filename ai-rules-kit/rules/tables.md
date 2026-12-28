@@ -1,111 +1,112 @@
-# Таблицы и дашборды
-Таблица-сравнение подключается, только если человек выбрал её при настройке (`table_style: wide` в профиле).
-Раздел «Дашборд» действует при `numbers_style: cards`, «Дашборд-сравнение» — при `report`, «Ход работы» — при заданном `pipeline_style`.
+# Tables and dashboards
+The comparison table is connected only if the person chose it in the setup (`table_style: wide` in the profile).
+The section "Dashboard" applies with `numbers_style: cards`, "Comparison dashboard" with `report`, "Progress of work" when `pipeline_style` is set.
+The words of the tables below are samples: write headings and texts in the language of the person.
 
-## Как это называет человек
-| Говорит | Вид | Чем делать |
+## What the person calls it
+| They say | Look | Made with |
 |---|---|---|
-| «Обычная таблица» | markdown чата | ничем |
-| «Таблица-сравнение» | варианты столбцами, признаки строками | `wide_table.py` |
-| «Дашборд» | карточки «было → стало» с полосами | `compare_dashboard.py` |
-| «Дашборд-сравнение» | карточки «до → после», пары картинок, таблица с разницей | `compare_report.py` |
-| «Пайплайн» | ход работы: шаги и состояния | `pipeline_view.py` |
+| "Ordinary table" | markdown of the chat | nothing |
+| "Comparison table" | options in columns, features in rows | `wide_table.py` |
+| "Dashboard" | cards "before → after" with bars | `compare_dashboard.py` |
+| "Comparison dashboard" | cards "before → after", pairs of pictures, a table with the difference | `compare_report.py` |
+| "Pipeline" | progress of work: steps and states | `pipeline_view.py` |
 
-Человек попросил вид по имени — сделай его, даже если в профиле выбран другой. Профиль от этого не меняется.
+The person asked for a look by name — make it, even if the profile has another one. The profile does not change from this.
 
-## Вид
-- Как сравнение в магазине: **пункты стоят рядом по горизонтали** (каждый — свой столбец), **графы идут строками** сверху вниз.
-- Подписи граф — в колонке слева. У пункта нет графы — в клетке «—». Пустые графы не показывай.
-- Порядок граф: Суть → Решение → Оценка ИИ → Почему → свои графы → Заметка.
-- Оценку ИИ ставь только вместе с графой «Почему».
-- Решения: 🟢 Делать / Сделано, 🟡 Позже / Частично, ⚪ Не нужно, 🔵 свой текст.
-- «Было» и «Станет» — отдельными графами. Над таблицей — вывод одной строкой.
-- Исключение — план и ход работы: у них свой вид (раздел «Ход работы» и навык `pipeline-table`).
+## Look
+- Like a comparison in a shop: **the items stand side by side** (each has its own column), **the features go in rows** from top to bottom.
+- The names of the features are in the column on the left. An item has no such feature — "—" in the cell. Do not show empty features.
+- The order: What it is → Decision → AI score → Why → your own features → Note.
+- Give an AI score only together with "Why".
+- Decisions: 🟢 Do it / Done, 🟡 Later / Partly, ⚪ Not needed, 🔵 your own text.
+- "Before" and "After" are separate features. Above the table is the conclusion in one line.
+- The exception is a plan and the progress of work: they have a look of their own (the section "Progress of work" and the skill `pipeline-table`).
 
-## Пример (markdown — так же пиши в любом чате)
+## Example (markdown — write it like this in any chat)
 ```
-### Что выбрать для резервных копий
-**Вывод:** подходит облако с автокопией.
+### What to choose for backups
+**Conclusion:** the cloud with automatic copies fits.
 
-| Графа | 1. Облако | 2. Флешка |
+| Feature | 1. Cloud | 2. USB stick |
 |---|---|---|
-| Суть | копии сами уходят в облако | копируешь вручную |
-| Решение | 🟢 Делать | ⚪ Не нужно |
-| Оценка ИИ | ▮▮▮▮▯ 4/5 | ▮▮▯▯▯ 2/5 |
-| Почему | не нужно помнить о копиях | легко забыть и потерять |
-| Было | копий нет | копий нет |
-| Станет | копия каждый день | копия раз в месяц |
-| Сложность | ●○○ | ●●○ |
+| What it is | copies go to the cloud by themselves | you copy by hand |
+| Decision | 🟢 Do it | ⚪ Not needed |
+| AI score | ▮▮▮▮▯ 4/5 | ▮▮▯▯▯ 2/5 |
+| Why | no need to remember the backups | easy to forget and to lose |
+| Before | no backups | no backups |
+| After | a copy every day | a copy once a month |
+| Difficulty | ●○○ | ●●○ |
 ```
 
-## Красивый вид (программа)
-- Где показываются HTML-картинки (например, чат Orca), передай ту же таблицу программе одним вызовом:
-  `python -I <папка ai-rules>/tools/wide_table.py -` и таблицу через стандартный ввод (Bash: `<<'EOF'` … `EOF`).
-  Полный путь к папке `ai-rules` указан в строке про таблицы в твоих правилах.
-- Вне чата Orca программа сохраняет страницы в `tools/out`. Старые страницы переноси в карантин, не удаляй.
-- В PowerShell 5.1 сначала включи UTF-8: `$OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)`.
-- Программа сама раскрасит «Было» красным, «Станет» зелёным, полоски оценок и метки решений.
-- Строку `::orca-visual{...}` из вывода вставь в ответ без правок. Нет такой строки — вставь текст под чертой «ТЕКСТ ДЛЯ ОТВЕТА».
-- Полный вид в браузере — ключ `--open`. Пути в данных пиши через `/`.
-- Вне чата с картинками (терминал, мессенджер) программу не вызывай: пиши markdown-таблицу из примера. Больше 5 пунктов — каждый пункт отдельным блоком.
+## Nice look (a program)
+- Where HTML pictures are shown (for example, the Orca chat), pass the same table to the program in one call:
+  `python -I <ai-rules folder>/tools/wide_table.py -` and the table through the standard input (Bash: `<<'EOF'` … `EOF`).
+  The full path to the `ai-rules` folder is in the line about tables in your rules.
+- Outside the Orca chat the program saves the pages to `tools/out`. Move old pages to quarantine, do not delete them.
+- In PowerShell 5.1 turn on UTF-8 first: `$OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)`.
+- The program itself colours "Before" red, "After" green, the bars of the scores and the marks of the decisions.
+- Put the line `::orca-visual{...}` from the output into the answer unchanged. There is no such line — put in the text under the line "ТЕКСТ ДЛЯ ОТВЕТА".
+- The full look in the browser — the key `--open`. Write paths in the data with `/`.
+- Outside a chat with pictures (terminal, messenger) do not call the program: write the markdown table from the example. More than 5 items — each item as a separate block.
 
-## Дашборд (было → стало в цифрах)
-Для изменений в числах: расход токенов, время, деньги, размер. Сравнение вариантов — таблицей выше.
-- Бери только измеренные числа. Нет замера — `null`, на карточке будет «—». Не выдумывай и не округляй молча.
-- Укажи, когда и чем измерено, в `subtitle` или `footnote`. `better`: `lower` — меньше лучше, `higher` — больше лучше.
-- Запуск одним вызовом, данные через стандартный ввод:
+## Dashboard (before → after in figures)
+For changes in numbers: use of tokens, time, money, size. A comparison of options goes into the table above.
+- Take only measured numbers. No measurement — `null`, the card will show "—". Do not make numbers up and do not round them silently.
+- Say when and with what it was measured in `subtitle` or `footnote`. `better`: `lower` — less is better, `higher` — more is better.
+- Start it in one call, the data goes through the standard input:
 ```
-python -I <папка ai-rules>/tools/compare_dashboard.py - <<'EOF'
-{"title": "Расход токенов", "subtitle": "Пример, числа выдуманы", "better": "lower",
- "cards": [{"name": "Старт чата", "unit": "ток.", "before": 8200, "after": 3100}]}
+python -I <ai-rules folder>/tools/compare_dashboard.py - <<'EOF'
+{"title": "Use of tokens", "subtitle": "An example, the numbers are made up", "better": "lower",
+ "cards": [{"name": "Start of a chat", "unit": "tok.", "before": 8200, "after": 3100}]}
 EOF
 ```
-- Из чего состоит число — раздел `stacks`, рост по шагам — `series`, разовые случаи — `oneoffs`. Формат — в начале файла программы.
-- Строку `::orca-visual{...}` вставь в ответ без правок. Нет её — вставь таблицу под чертой «ТЕКСТ ДЛЯ ОТВЕТА».
-- Без программы: таблица «Показатель | Было | Стало | Разница».
+- What a number consists of — the section `stacks`, growth by steps — `series`, single cases — `oneoffs`. The format is at the top of the program file.
+- Put the line `::orca-visual{...}` into the answer unchanged. If it is missing, put in the table under the line "ТЕКСТ ДЛЯ ОТВЕТА".
+- Without the program: the table "Measure | Before | After | Difference".
 
-## Дашборд-сравнение (до → после)
-Карточки с полосами и таблица «До / После / Разница» с теми же числами. Подходит и для картинок: было и стало, образец и результат.
+## Comparison dashboard (before → after)
+Cards with bars and a table "Before / After / Difference" with the same numbers. It also fits pictures: before and after, sample and result.
 ```
-python -I <папка ai-rules>/tools/compare_report.py - <<'EOF'
-{"title": "Расход токенов", "better": "lower", "note": "Пример, числа выдуманы",
- "sections": [{"unit": "ток.", "items": [{"name": "Старт чата", "before": 8200, "after": 3100}]}],
- "rows": [{"name": "Кэш", "before": "нет", "after": "есть", "delta": "включён", "tone": "good"}]}
+python -I <ai-rules folder>/tools/compare_report.py - <<'EOF'
+{"title": "Use of tokens", "better": "lower", "note": "An example, the numbers are made up",
+ "sections": [{"unit": "tok.", "items": [{"name": "Start of a chat", "before": 8200, "after": 3100}]}],
+ "rows": [{"name": "Cache", "before": "no", "after": "yes", "delta": "on", "tone": "good"}]}
 EOF
 ```
-- Разницу, проценты, «×2» и цвета программа считает сама. Нет замера — `null`. Числа не выдумывай.
-- Рост — это хорошо (продажи, оценка) — `"better": "higher"`; без оценки — `"none"`. Свои подписи — `"labels": ["Образец", "Результат"]`.
-- Картинки — раздел `images`: `{"items": [{"name": "Вид спереди", "before": "<путь>", "after": "<путь>"}]}`. Пути пиши через `/`. До 5 МБ каждая.
-- Списки «что убрано, что добавлено» — раздел `lists`. Весь формат — в начале файла программы.
-- Строку `::orca-visual{...}` вставь в ответ без правок. Нет её — вставь таблицу под чертой «ТЕКСТ ДЛЯ ОТВЕТА».
+- The program works out the difference, percents, "×2" and colours itself. No measurement — `null`. Do not make numbers up.
+- Growth is good (sales, a score) — `"better": "higher"`; without a judgement — `"none"`. Your own labels — `"labels": ["Sample", "Result"]`.
+- Pictures — the section `images`: `{"items": [{"name": "Front view", "before": "<path>", "after": "<path>"}]}`. Write paths with `/`. Up to 5 MB each.
+- Lists "what was removed, what was added" — the section `lists`. The whole format is at the top of the program file.
+- Put the line `::orca-visual{...}` into the answer unchanged. If it is missing, put in the table under the line "ТЕКСТ ДЛЯ ОТВЕТА".
 
-## Ход работы (пайплайн)
-Пайплайн — цепочка шагов одного дела. Показывай в начале, после закрытого шага и по просьбе. Вид — по `pipeline_style`:
-- `line` — одна строка: `**Перенос сайта:** готово 2 из 5 (было 1) · сейчас: перенести страницы · ждёт вас: выбрать домен · потом: проверить ссылки`. Пиши сам, программа не нужна.
-- `table` — таблица «№ | Шаг | Кто | Было | Стало», под ней «Дальше: …».
-- `board` — схема: полосы «было» и «стало» и список шагов. Строит программа:
+## Progress of work (pipeline)
+A pipeline is a chain of steps of one job. Show it at the start, after a closed step and on request. The look goes by `pipeline_style`:
+- `line` — one line: `**Moving the website:** 2 of 5 done (was 1) · now: move the pages · waiting for you: choose the domain · then: check the links`. Write it yourself, no program is needed.
+- `table` — the table "No. | Step | Who | Before | Now", under it "Next: …".
+- `board` — a scheme: the bars "before" and "now" and the list of steps. A program builds it:
 ```
-python -I <папка ai-rules>/tools/pipeline_view.py --view board - <<'EOF'
-# Перенос сайта
-+ Сделать копию | ИИ
->+ Поднять новый сервер | ИИ
--> Перенести страницы | ИИ
-? Выбрать домен | вы
-- Проверить ссылки | ИИ
+python -I <ai-rules folder>/tools/pipeline_view.py --view board - <<'EOF'
+# Moving the website
++ Make a copy | AI
+>+ Set up the new server | AI
+-> Move the pages | AI
+? Choose the domain | you
+- Check the links | AI
 EOF
 ```
-- `short` — короткая таблица: главы, исполнитель, проверяющий, статус, время. Та же программа, `--view short`.
-- `full` — подробная таблица: ещё важность, круги правок, план времени и что изменилось. Та же программа, `--view full`. Лучше с папкой задач: `--tickets-dir <папка>`. Из простых строк часть столбцов будет пустой.
-- Знаки: `+` готово, `>` сейчас, `-` потом, `?` ждёт человека, `!` проблема. Два знака подряд — было и стало.
-- `+` ставь только после проверки результата.
-- Строку `::orca-visual{...}` вставь в ответ без правок. Нет её — вставь таблицу под чертой «ТЕКСТ ДЛЯ ОТВЕТА». HTML вручную не пиши: это во много раз дороже.
-- Есть папка с файлами задач — вместо строк ключ `--tickets-dir <папка>`.
+- `short` — a short table: chapters, executor, reviewer, status, time. The same program, `--view short`.
+- `full` — a detailed table: also priority, rounds of fixes, planned time and what changed. The same program, `--view full`. Better with a folder of tasks: `--tickets-dir <folder>`. From simple lines a part of the columns will be empty.
+- Signs: `+` done, `>` now, `-` later, `?` waiting for the person, `!` problem. Two signs in a row — before and now.
+- Put `+` only after the result was checked.
+- Put the line `::orca-visual{...}` into the answer unchanged. If it is missing, put in the table under the line "ТЕКСТ ДЛЯ ОТВЕТА". Do not write HTML by hand: it costs many times more.
+- There is a folder with files of tasks — instead of lines the key `--tickets-dir <folder>`.
 
-## Цвет, шрифт и жирность
-Вид хранится в `tools/table_theme.json`, его читают все программы таблиц. Человек просит другой вид — меняй только названное:
-`python -I <папка ai-rules>/tools/table_theme.py --set accent=green weight=bold` — сразу у всех.
-Только у одной — ключ `--for`: `wide` (таблица-сравнение), `compare` (оба дашборда) или `pipeline` (схема, короткая и подробная таблицы).
-У таблицы-сравнения есть ещё: `score` (знак оценки), `pair` (цвета «Было» и «Станет»), `corner` (угол), `hint` (вывод сверху).
-Свой цвет — `accent=#4f46e5`: программа сама сделает его читаемым на светлом и тёмном фоне. Шрифты `inter`, `manrope`, `onest`, `literata`, `jetbrains` встроены в набор.
-Без `--set` команда покажет все варианты. Обновление пакета сохраняет изменённый вид.
-Обычную markdown-таблицу так не раскрасить: её вид задаёт сам чат. Скажи об этом, если человек ждёт цвет.
+## Colour, font and weight
+The look is kept in `tools/table_theme.json`, all table programs read it. The person asks for another look — change only what was named:
+`python -I <ai-rules folder>/tools/table_theme.py --set accent=green weight=bold` — for all at once.
+Only for one — the key `--for`: `wide` (comparison table), `compare` (both dashboards) or `pipeline` (the scheme, the short and the detailed table).
+The comparison table also has: `score` (the sign of the score), `pair` (the colours of "Before" and "After"), `corner` (the corner), `hint` (the conclusion above).
+Your own colour — `accent=#4f46e5`: the program makes it readable on a light and a dark background by itself. The fonts `inter`, `manrope`, `onest`, `literata`, `jetbrains` are built into the kit.
+Without `--set` the command shows all options. An update of the kit keeps the changed look.
+An ordinary markdown table cannot be coloured this way: its look is set by the chat itself. Say so if the person expects a colour.

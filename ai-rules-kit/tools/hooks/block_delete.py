@@ -13,6 +13,7 @@ DELETE = re.compile(
 UNSAFE = re.compile(
     r"\[(?:system\.)?io\.(?:file|directory)\]::delete|\.(?:remove|unlink|rmdir|rmtree|rmSync|rmdirSync|unlinkSync)\s*\(|\bfs(?:/promises)?(?:\\?['\"`]\s*\))?(?:\.promises|Promises)?\.rm\s*\("
     # Mirror copies and rimraf delete as well.
+    r"|(?:^|[\n;|&({]|\s-c(?:ommand)?\s+[\x22']?)\s*clear-recyclebin\b(?![^\n;|]*\s-whatif\b)"
     r"|\brobocopy(?:\.exe)?\b[^\n;|]*\s/(?:mir|purge)\b|\brsync\b[^\n;|]*\s--del(?:ete\S*)?(?=\s|$)"
     r"|(?:^|[\n;|&(]|\b(?:npx|bunx|pnpx|(?:npm|pnpm|yarn|bun)(?:[ \t]+(?:run|x|exec|dlx|workspace[ \t]+\S+))?|exec|dlx|sudo|xargs)(?:[ \t]+-\S+(?:[ \t]+(?!rimraf\b)[^\s-]\S*)?){0,40})[ \t]*rimraf(?:@\S+)?[ \t]+\S"
     r"|\b(?:npx|bunx|pnpx|yarn|exec|dlx)(?:[ \t]+-\S+){41}", re.I  # nobody writes so many flags: past the limit deny, do not let through

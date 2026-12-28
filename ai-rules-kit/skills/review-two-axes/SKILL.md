@@ -1,13 +1,13 @@
 ---
 name: review-two-axes
-description: По запросу независимо оценить качество изменения и выполнение требований.
+description: On request judge independently the quality of a change and whether the requirements are met.
 ---
 
-# Две проверки
+# Two checks
 
-1. Зафиксируй версию требований и точные границы изменений. Если отсутствует часть материалов, перечисли её и сузь вывод до доступной области.
-2. Качество. Проследи путь ввода до эффекта. Проверь ошибочные данные, отказ, повторный запуск, права и сохранность прежних настроек. Для каждой находки назови место, условие, последствие и способ воспроизведения.
-3. Соответствие. Сопоставь каждому требованию изменение и проверку. Отметь пропуски, лишние изменения и пункты без доказательств. Недостаток доказательств не означает установленный дефект.
-4. Для каждого изменённого имени, параметра и файла найди все места, где они используются, и назови пропущенные. Помечай находку «подтверждено» (видел строку) или «вероятно» (чего не смог проверить).
-5. Правку больше ≈200 строк смотри частями по ≈150–200 строк. Если тест появился вместе с кодом, найди доказательство, что до правки он падал.
-6. Начни отчёт с рисков по убыванию серьёзности. Дай отдельный вывод по каждой проверке. Если выполнял работу сам, обозначь самопроверку и не выдавай её за независимую.
+1. Fix the version of the requirements and the exact limits of the changes. If a part of the materials is missing, list it and narrow the conclusion to what is available.
+2. Quality. Follow the path from the input to the effect. Check wrong data, a failure, a second start, permissions and that earlier settings stay intact. For every finding name the place, the condition, the consequence and the way to reproduce it.
+3. Match. Set a change and a check against every requirement. Mark gaps, extra changes and items without proof. A lack of proof does not mean a proven defect.
+4. For every changed name, parameter and file find all places where they are used and name the ones that were missed. Mark a finding "confirmed" (you saw the line) or "likely" (what you could not check).
+5. Look at an edit of more than ≈200 lines in parts of ≈150–200 lines. If a test appeared together with the code, find the proof that it failed before the edit.
+6. Begin the report with the risks from the most serious down. Give a separate conclusion for each check. If you did the work yourself, call it a self-check and do not pass it off as an independent one.

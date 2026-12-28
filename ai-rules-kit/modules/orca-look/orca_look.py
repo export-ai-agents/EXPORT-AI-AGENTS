@@ -346,12 +346,12 @@ def name_new(state, session, claude_id, cwd):
 
 # ── Ждёт ли ответ слов человека ──────────────────────────────────────────
 
-ACT = r"(?:ответь|напиши|выбери|скажи|подтверди|нажми|закрой|открой|проверь|отправь)(?:те)?\b"
-NEED = re.compile(r"^[ \t>#*\d.\-]*нужно от (?:тебя|вас)\b[\s:*]*", re.I | re.M)
-NOTHING = re.compile(r"[\s*\-–—\d.]*(?:$|нет\b|[^.?!\n]*\bничего(?:\s+не\s+(?:нужно|надо|требуется))?(?:\s+(?:пока|сейчас))?\s*(?:[.,;:!(—–]|$))", re.I)
+ACT = r"(?:(?:ответь|напиши|выбери|скажи|подтверди|нажми|закрой|открой|проверь|отправь)(?:те)?\b|please\s+(?:answer|reply|write|choose|pick|tell|confirm|press|click|close|open|check|send)\b|(?:reply|choose|pick|confirm|tell me|let me know)\s+(?:an?|the|one|your|which|what|whether|if|when|where|how|with)\b|reply\s+(?:yes\b|no\b|\d|[«“\x22'])|let me know[.!]?\s*$)"
+NEED = re.compile(r"^[ \t>#*\d.\-]*(?:нужно от (?:тебя|вас)|needed from you)\b[\s:*]*", re.I | re.M)
+NOTHING = re.compile(r"[\s*\-–—\d.]*(?:$|нет\b|(?:[—–-]\s*)?[\"“]?(?:nothing|none)\b(?!\s+(?:but|except))|[^.?!\n]*\bничего(?:\s+не\s+(?:нужно|надо|требуется))?(?:\s+(?:пока|сейчас))?\s*(?:[.,;:!(—–]|$))", re.I)
 # После «ничего»: просьба новой фразой или через «но / только / кроме». «Если найдёшь, пришли» — не просьба.
-STILL = re.compile(rf"\?|^\W*(?:только|кроме)\b|(?:^|[.!:,;]\s+|\n[\s*\-\d.]*)(?:(?:но|только)\s+)+{ACT}|(?:^|[.!:]\s+|\n[\s*\-\d.]*){ACT}", re.I)
-WAITS = re.compile(rf"\bжду\s+(?:от тебя|от вас|вас\b|ваш|тво|«)|\bжду[.!]?$|(?:^|[.!?:]\s+|\n[\s*\-\d.]*){ACT}", re.I)
+STILL = re.compile(rf"\?|^\W*(?:только|кроме)\b|(?:^|[.!:,;]\s+|\n[\s*\-\d.]*)(?:(?:но|только|but|only|just)\s+)+{ACT}|(?:^|[.!:]\s+|\n[\s*\-\d.]*){ACT}", re.I)
+WAITS = re.compile(rf"\bжду\s+(?:от тебя|от вас|вас\b|ваш|тво|«)|\bжду[.!]?$|(?:\bI(?: am|['’]m| will|['’]ll)(?: (?:now|still))?\s+|(?:^|[.!?:]\s+|\n[\s*\-\d.]*))wait(?:ing)? for (?:you\b(?! to be)|your\s+(?:answer|reply|decision|choice|confirmation|approval|go-ahead|[«“\x22']?yes)\b)|(?:^|[.!?:]\s+|\n[\s*\-\d.]*){ACT}", re.I)
 
 
 def asks(text):

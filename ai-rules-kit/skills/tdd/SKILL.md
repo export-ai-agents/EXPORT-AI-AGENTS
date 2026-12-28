@@ -1,11 +1,11 @@
 ---
 name: tdd
-description: По просьбе вести разработку через предварительную проверку поведения.
+description: On request develop by checking the behaviour first.
 ---
 
-# Разработка через тест
+# Development through a test
 
-1. Выбери одно наблюдаемое поведение. Найди ближайший существующий тест и безопасный способ его запуска в изолированной рабочей копии.
-2. Добавь минимальный сценарий с явным ожидаемым результатом. Запусти его до исправления. Проверь конкретную причину сбоя. Отсутствующая зависимость не подтверждает дефект.
-3. Внеси минимальное исправление, повтори сценарий и связанные проверки. Убедись, что без исправления сценарий различал прежнее поведение.
-4. При необходимости упрости решение и повтори проверки. Сообщи исходную ошибку, итог и пределы проверки. Без среды запуска представь сценарий как непроверенный.
+1. Choose one behaviour that can be observed. Find the nearest existing test and a safe way to run it in an isolated working copy.
+2. Add the smallest scenario with a clear expected result. Run it before the fix. Check the exact reason of the failure. A missing dependency does not confirm a defect.
+3. Make the smallest fix, repeat the scenario and the related checks. Make sure that without the fix the scenario told the earlier behaviour apart.
+4. If needed, simplify the solution and repeat the checks. Report the original error, the result and the limits of the check. Without an environment to run in, present the scenario as unchecked.

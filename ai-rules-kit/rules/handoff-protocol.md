@@ -1,33 +1,33 @@
-# Передача работы
-В начале прочитай `work_state.md`. При нехватке лимита заранее сохрани состояние.
-Проверь разрешение на передачу и готовность следующего координатора.
-Передай только разрешённые пути и сведения. Попроси подтвердить текущий и следующий шаги.
-Зафиксируй подтверждение в журнале. Только один координатор выдаёт задания.
-Молчание само по себе не разрешает перехват.
-Исполнители ведут отчёты в своих файлах. Общий журнал меняет только координатор.
-Если замены нет, остановись у безопасной границы и сообщи, где продолжить.
-Чат стал длинным: ИИ отвечает медленнее, забывает начало или программа предупредила о заполнении. Закончи начатый шаг, запиши состояние и предложи продолжить в новом чате.
-Новому чату дай путь к записи. Он читает её первой и продолжает с указанного шага, а не с начала.
+# Handing over the work
+Read `work_state.md` first. When the limit runs low, save the state in good time.
+Check that handing over is allowed and that the next coordinator is ready.
+Pass on only allowed paths and facts. Ask for a confirmation of the current and the next step.
+Write the confirmation in the log. Only one coordinator hands out tasks.
+Silence alone does not allow taking over.
+Executors keep reports in their own files. Only the coordinator changes the shared log.
+If there is nobody to take over, stop at a safe point and say where to go on.
+The chat got long: the AI answers more slowly, forgets the beginning, or the program warned that it is filling up. Finish the step you started, write down the state and offer to go on in a new chat.
+Give the new chat the path to the record. It reads the record first and goes on from the named step, not from the beginning.
 
-## Кто ведёт проект
-У каждого проекта одна запись «кто ведёт». Команда — `python -I "{{WORKSPACE_ROOT}}/ai-rules/tools/lead.py"`, дальше:
-- `take "<папка проекта>" --next "<шаг>"` — в начале работы. В ответе виден шаг прошлого чата.
-- `update "<папка проекта>" --next "<шаг>"` — после каждого этапа. Код 1 — проект уже у другого чата: остановись.
-- `release "<папка проекта>"` — работа закончена или передаётся. Новый чат делает `take`.
-- `show` — кто что ведёт.
+## Who leads the project
+Every project has one record "who leads". The command is `python -I "{{WORKSPACE_ROOT}}/ai-rules/tools/lead.py"`, followed by:
+- `take "<project folder>" --next "<step>"` — at the start of the work. The answer shows the step of the previous chat.
+- `update "<project folder>" --next "<step>"` — after every stage. Code 1 — another chat has the project now: stop.
+- `release "<project folder>"` — the work is finished or handed over. The new chat does `take`.
+- `show` — who leads what.
 
-Проект ведёт другой чат — не веди его и спроси человека. `take --force` — только когда человек прямо попросил этот чат вести проект.
-Код 3 — программа не узнала чат: придумай ему новое короткое имя и добавляй ключ `--me <имя>` в каждую команду. Имя из старых записей не бери: это другой чат.
-Проект — папка Git целиком. В ней несколько проектов, и человек сказал, что этот отдельный, — один раз `take --separate`.
-Без Git указывай всегда одну и ту же главную папку проекта.
-Исполнитель отдельного задания запись не берёт. На сайте программы нет: владельца запиши в `work_state.md`.
+Another chat leads the project — do not lead it, ask the person. `take --force` — only when the person plainly asked this chat to lead the project.
+Code 3 — the program did not recognise the chat: make up a new short name for it and add `--me <name>` to every command. Do not take a name from old records: that is another chat.
+A project is the whole Git folder. It holds several projects and the person said that this one is separate — once `take --separate`.
+Without Git always give the same main project folder.
+The executor of a separate task does not take the record. On a website there is no program: write the owner in `work_state.md`.
 
-## Шаблон work_state.md
-Обновлено — дата, время, координатор
-Цель и ограничения — …
-Сделано — …
-Текущий шаг и файлы — …
-Проверки и доказательства — …
-Не доделано — …
-Жду от пользователя — …
-Предлагаю дальше — …
+## Template of work_state.md
+Updated — date, time, coordinator
+Goal and limits — …
+Done — …
+Current step and files — …
+Checks and proof — …
+Unfinished — …
+Waiting for the person — …
+I suggest next — …

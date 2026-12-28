@@ -167,6 +167,48 @@ def _extract_mcp_server_names(cfg: Optional[Dict[str, Any]]) -> List[str]:
     return []
 
 
+TOML_NAME = r'''("[^"\n]+"|'[^'\n]+'|[A-Za-z0-9_-]+)'''
+
+
+def _inline_names(text: str) -> List[str]:
+    """Names on the first level of a TOML table written in one line; `text` starts after its opening bracket."""
+    depth, fresh, names = 0, True, []
+    for part in re.findall(r'''"(?:\\.|[^"\\])*"|'[^']*'|[A-Za-z0-9_-]+|[{}\[\],#]''', text):
+        if part in "{[":
+            depth += 1
+        elif part in "}]":
+            depth -= 1
+            if depth < 0:
+                break
+        elif part == ",":
+            fresh = depth == 0
+        elif fresh and depth == 0:
+            names.append(part.strip("\"'"))
+            fresh = False
+    return names
+
+
+def _codex_mcp_names(path: Path) -> List[str]:
+    """Names of the MCP servers of Codex: headings [mcp_servers.x] of config.toml. Values are never read (Python 3.9 has no tomllib)."""
+    try:
+        lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+    except OSError:
+        return []
+    names, inside, top = set(), False, True
+    for line in lines:
+        if top and re.match(r"\s*mcp_servers\s*=\s*\{", line):
+            names.update(_inline_names(line.split("{", 1)[1]))
+            continue
+        if re.match(r"\s*\[", line):
+            found = re.match(r"\s*\[\s*mcp_servers\s*\.\s*" + TOML_NAME, line)
+            inside, top = bool(re.match(r"\s*\[\s*mcp_servers\s*\]", line)), False
+        else:
+            found = re.match(r"\s*" + TOML_NAME + r"\s*[.=]", line) if inside else re.match(r"\s*mcp_servers\s*\.\s*" + TOML_NAME, line) if top else None
+        if found:
+            names.add(found.group(1).strip("\"'"))
+    return sorted(names)
+
+
 def _count_glob_files(folder: Path, pattern: str) -> int:
     if not folder.is_dir():
         return 0
@@ -221,7 +263,9 @@ def scan_all(home: Optional[Path] = None, workspace: Optional[Path] = None, labe
     codex_hooks_count = _count_hooks_obj(codex_hooks_cfg.get("hooks", codex_hooks_cfg) if codex_hooks_cfg else None)
     codex_rules_lines = sum(r["lines"] for r in codex_rules)
     codex_rules_tokens = sum(r["tokens"] for r in codex_rules)
-    codex_startup = codex_rules_tokens + shared_skills["auto_fm_tokens"]
+    codex_mcp_names = _codex_mcp_names(codex_dir / "config.toml") if "codex" in enabled else []
+    codex_mcp_tokens = len(codex_mcp_names) * MCP_TOKENS_PER_SERVER
+    codex_startup = codex_rules_tokens + shared_skills["auto_fm_tokens"] + codex_mcp_tokens
     codex_detected = any(r["exists"] for r in codex_rules) or codex_agents_count > 0 or codex_hooks_cfg is not None or (codex_dir.is_dir() and "codex" in enabled)
 
     # --- Gemini / Antigravity ---
@@ -288,9 +332,9 @@ def scan_all(home: Optional[Path] = None, workspace: Optional[Path] = None, labe
             "agents_count": codex_agents_count,
             "hooks_count": codex_hooks_count,
             "plugins_count": 0,
-            "mcp_servers_count": 0,
-            "mcp_server_names": [],
-            "mcp_est_tokens": 0,
+            "mcp_servers_count": len(codex_mcp_names),
+            "mcp_server_names": codex_mcp_names,
+            "mcp_est_tokens": codex_mcp_tokens,
             "startup_tokens": codex_startup,
             "window_pct": round(codex_startup / CONTEXT_WINDOW * 100, 2),
         },

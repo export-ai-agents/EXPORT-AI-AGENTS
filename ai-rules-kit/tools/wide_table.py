@@ -7,6 +7,7 @@
 
 Данные: markdown-таблица (дешевле, ≈на 20% меньше токенов) или JSON (начинается с «{»).
   Markdown — графы строками, пункты столбцами: «| Графа | 1. А | 2. Б |», ниже «| Суть | … | … |» и т. д.
+  Английские графы и решения из rules/tables.md («What it is», «Decision», «Do it») узнаются так же, слова остаются как написаны.
   Перед таблицей можно «### Заголовок» и «**Вывод:** …», после — подпись. Подробно — rules/tables.md.
 Вне Orca (нет ORCA_CHAT_SCRATCH_DIR) печатает текст для ответа; --open — открыть в браузере,
 --text — ещё и текст в Orca, --blocks — текст блоками по пункту.
@@ -105,9 +106,15 @@ def is_empty(v):
 
 def level(v, top):
     try:
-        return max(0, min(top, int(round(float(v)))))
+        return max(0, min(top, int(float(v) + 0.5)))  # 2,5 → 3: round() округлил бы до чётного
     except (TypeError, ValueError, OverflowError):
         raise SystemExit(f"Ошибка: ждал число 0–{top}, получил {v!r}")
+
+
+def score_text(v, words=None):
+    """Оценка цифрами — как поставили: 4,5, а не округлённые 5. В английской таблице — 4.5."""
+    level(v, 5)
+    return f"{max(0.0, min(5.0, float(v))):.1f}".replace(".0", "").replace(".", "." if words else ",")
 
 
 def bars(v, green=False):
@@ -145,12 +152,23 @@ def verdict_style(verdict):
     return (str(verdict),) + ANY
 
 
+def words_of(data):
+    """Слова английской таблицы: {русское слово программы: слово на странице}. У русской таблицы пусто."""
+    words = data.get("words")
+    return words if isinstance(words, dict) else {}
+
+
 def title_of(data):
     t = data.get("title")
-    return "Таблица" if is_empty(t) else str(t)
+    return words_of(data).get("Таблица", "Таблица") if is_empty(t) else str(t)
 
 
-def collect(rows):
+def verdict_text(r):
+    """Решение словами: у английской таблицы — как написал человек."""
+    return str(r.get("said") or verdict_style(r["verdict"])[0])
+
+
+def collect(rows, words=None):
     """Проверяет пункты и раскладывает их графы: [(подпись, {№ пункта: html})], виды, есть ли оценка."""
     std = {k: {} for k in ("Суть", "Решение", "Оценка ИИ", "Почему")}
     extra, order, notes, kinds, strips = {}, [], {}, set(), []
@@ -162,10 +180,10 @@ def collect(rows):
         if not is_empty(r.get("desc")):
             std["Суть"][i] = esc(r["desc"])
         if not is_empty(r.get("verdict")):
-            text, cls, strip = verdict_style(r["verdict"])
-            std["Решение"][i] = f'<span class="pill {cls}">{esc(text)}</span>'
+            _, cls, strip = verdict_style(r["verdict"])
+            std["Решение"][i] = f'<span class="pill {cls}">{esc(verdict_text(r))}</span>'
         if not is_empty(r.get("score")):
-            std["Оценка ИИ"][i] = f'{bars(r["score"], green=True)}<span class="sc">{level(r["score"], 5)}/5</span>'
+            std["Оценка ИИ"][i] = f'{bars(r["score"], green=True)}<span class="sc">{score_text(r["score"], words)}/5</span>'
         if not is_empty(r.get("why")):
             std["Почему"][i] = esc(r["why"])
         strips.append(strip)
@@ -186,9 +204,10 @@ def collect(rows):
             extra[label][i] = cell(f[1], kind, off)
         if not is_empty(r.get("note")):
             notes[i] = f'<span class="mut">{esc(r["note"])}</span>'
-    lines = [(k, v) for k, v in std.items() if v] + [(k, extra[k]) for k in order]
+    said = (words or {}).get
+    lines = [(said(k, k), v) for k, v in std.items() if v] + [(k, extra[k]) for k in order]
     if notes:
-        lines.append(("Заметка", notes))
+        lines.append((said("Заметка", "Заметка"), notes))
     return lines, kinds, bool(std["Оценка ИИ"]), strips
 
 
@@ -198,7 +217,8 @@ def render(data):
     rows = data.get("rows") or []
     if not isinstance(rows, list) or not rows:
         raise SystemExit("Ошибка: в JSON нет списка rows")
-    lines, kinds, has_score, strips = collect(rows)
+    words = words_of(data)
+    lines, kinds, has_score, strips = collect(rows, words)
     offs = [isinstance(r, dict) and r.get("verdict") == "no" for r in rows]
 
     def td(i, inner):
@@ -217,7 +237,7 @@ def render(data):
     ans = ""
     if not is_empty(data.get("answer")):
         a = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(data["answer"]))
-        ans = f'<div class="ans"><span class="ai">ИИ</span>{a}</div>'
+        ans = f'<div class="ans"><span class="ai">{esc(words.get("ИИ", "ИИ"))}</span>{a}</div>'
     foot = data.get("foot") or ""
     if not foot:
         parts = ["Оценка ИИ — от 1 до 5"] if has_score else []
@@ -227,7 +247,7 @@ def render(data):
             parts.append("● мало · ●●● много")
         if any(isinstance(r, dict) and not is_empty(r.get("verdict")) for r in rows):
             parts.append("полоса над пунктом — решение")
-        foot = " · ".join(parts) + "." if parts else ""
+        foot = " · ".join(words.get(p, p) for p in parts) + "." if parts else ""
     meta = f'<div class="meta">{esc(data["meta"])}</div>' if not is_empty(data.get("meta")) else ""
     foot_html = f'<div class="foot">{esc(foot)}</div>' if foot else ""  # без вложенных f-строк: Python до 3.12
     return (f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -253,6 +273,13 @@ def path_broken(obj):
 # ---------- Ввод markdown: та же таблица, что ИИ написал бы в ответ (графы строками, пункты столбцами) ----------
 MD_VERDICTS = {"делать": "do", "позже": "later", "не нужно": "no", "не делать": "no", "сделано": "done",
                "готово": "done", "частично": "part"}
+# Английская таблица из rules/tables.md: слова узнаются, а на странице остаются такими, как их написали.
+EN_VERDICTS = {"do it": "do", "do": "do", "later": "later", "not needed": "no", "do not do": "no", "don't do": "no", "don't do it": "no",
+               "done": "done", "partly": "part", "partially": "part"}
+EN_LABELS = {"what it is": "Суть", "decision": "Решение", "status": "Решение", "ai score": "Оценка ИИ", "ai score (1–5)": "Оценка ИИ",
+             "ai score (1-5)": "Оценка ИИ", "score": "Оценка ИИ", "why": "Почему", "note": "Заметка", "before": "Было", "after": "Станет", "source": "Источник"}
+EN_WORDS = {"Таблица": "Table", "Вывод": "Conclusion", "Графа": "Feature", "ИИ": "AI", "Оценка ИИ — от 1 до 5": "AI score — from 1 to 5",
+            "чёрные полоски — 1–5": "black bars — 1–5", "● мало · ●●● много": "● little · ●●● a lot", "полоса над пунктом — решение": "the stripe above an item — the decision"}
 EMOJI = {"do": "🟢", "done": "🟢", "later": "🟡", "part": "🟡", "no": "⚪"}
 
 
@@ -268,31 +295,39 @@ def md_plain(v):
     return re.sub(r"\*\*(.+?)\*\*", r"\1", v).strip()
 
 
+def md_verdict_words(v):
+    return re.sub(r"^[^\wА-Яа-яЁё]+|[^\wА-Яа-яЁё]+$", "", md_plain(v)).strip()  # убрать 🟢, скобки, точку
+
+
+def en_verdict(v):
+    return EN_VERDICTS.get(md_verdict_words(v).lower().replace("’", "'"))
+
+
 def md_verdict(v):
-    t = re.sub(r"^[^\wА-Яа-яЁё]+|[^\wА-Яа-яЁё]+$", "", md_plain(v)).strip()  # убрать 🟢, скобки, точку
-    return MD_VERDICTS.get(t.lower(), t) if t else None
+    t = md_verdict_words(v)
+    return MD_VERDICTS.get(t.lower()) or t or None
 
 
-def md_score(v):
-    m = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:/|из)\s*5", v)
+def md_score(v, english=False):
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:/|из" + ("|(?:out )?of" if english else "") + r")\s*5", v)
     if m:
         return float(m.group(1).replace(",", "."))
-    if re.search(r"[▮■]", v):
-        return len(re.findall(r"[▮■]", v))
-    m = re.fullmatch(r"\s*(\d)\s*", v)
-    return int(m.group(1)) if m else None
+    if re.search(r"[▮■★⭐]", v):
+        return len(re.findall(r"[▮■★⭐]", v))
+    m = re.fullmatch(r"[0-5](?:[.,]\d+)?", md_plain(v))
+    return float(m.group().replace(",", ".")) if m else None
 
 
-def md_field(label, v):
+def md_field(label, v, low=None, english=False):
     """[подпись, значение, вид] по виду значения: ▮▮▯ — полоски, ●○ — точки, `x` — путь."""
-    low = label.lower()
+    low = low or label.lower()
     if is_empty(v):
         return [label, None, "was" if low == "было" else "now" if low == "станет" else ""]
     if low == "было":
         return [label, md_plain(v), "was"]
     if low == "станет":
         return [label, md_plain(v), "now"]
-    if re.fullmatch(r"[▮▯■□]+(\s*\d+(?:[.,]\d+)?\s*(/|из)\s*5)?", v):
+    if re.fullmatch(r"[▮▯■□]+(\s*\d+(?:[.,]\d+)?\s*(/|из" + ("|(out )?of" if english else "") + r")\s*5)?", v):
         return [label, len(re.findall(r"[▮■]", v)), "bars"]
     if re.fullmatch(r"[●○]+", v):
         return [label, v.count("●"), "dots"]
@@ -305,6 +340,7 @@ def md_field(label, v):
 
 def parse_markdown(text):
     title = answer = None
+    words = {}
     table, after = [], []
     for line in text.splitlines():
         s = line.strip()
@@ -314,20 +350,28 @@ def parse_markdown(text):
             after.append(s)
         elif not table and re.match(r"^#{1,6}\s+\S", s) and title is None:
             title = re.sub(r"^#{1,6}\s+", "", s)
-        elif not table and re.match(r"^\*\*Вывод:?\*\*:?", s) and answer is None:
-            answer = re.sub(r"^\*\*Вывод:?\*\*:?\s*", "", s)
+        elif not table and re.match(r"^\*\*(Вывод|Conclusion):?\*\*:?", s) and answer is None:
+            answer = re.sub(r"^\*\*(Вывод|Conclusion):?\*\*:?\s*", "", s)
             answer = answer[:1].upper() + answer[1:]
-    table = [r for r in table if not all(re.fullmatch(r":?-{2,}:?", c) for c in md_cells(r))]
+    # Вторая строка — разделитель и с одной чертой («|:-:|»); ниже одна черта в клетке значит «пусто».
+    table = [r for i, r in enumerate(table) if not all(re.fullmatch(r":?-+:?" if i == 1 else r":?-{2,}:?", c) for c in md_cells(r))]
     if len(table) < 2:
         raise SystemExit("Ошибка: нет таблицы — нужна строка «| Графа | 1. Пункт | … |» и строки граф ниже")
     names = [re.sub(r"^\d+[.)]\s*", "", md_plain(c)) for c in md_cells(table[0])[1:]]
     n = len(names)
     rows = [{"name": nm, "fields": []} for nm in names]
-    warn = []
+    warn, lost = [], []
+    heads = [md_plain(md_cells(line)[0]).rstrip(":").strip() for line in table]
+    # В таблице с русскими графами английские слова — обычный текст, вид прежний.
+    chosen = [c for h, line in zip(heads[1:], table[1:]) if EN_LABELS.get(h.lower()) == "Решение" for c in md_cells(line)]
+    english = not re.search("[А-Яа-яЁё]", "".join(heads + chosen))
+    known = {EN_LABELS[h.lower()]: h for h in heads[1:] if h.lower() in EN_LABELS} if english else {}
+    if known or not re.search("[А-Яа-яЁё]", text):  # свои графы без единой русской буквы — тоже не русская таблица
+        words = {**EN_WORDS, **known, "Графа": heads[0] or EN_WORDS["Графа"]}
     for line in table[1:]:
         cells = md_cells(line)
         label = md_plain(cells[0]).rstrip(":").strip()
-        low = label.lower()
+        low = (EN_LABELS.get(label.lower(), label) if english else label).lower()
         if len(cells) - 1 > n and any(c.strip() for c in cells[n + 1:]):
             warn.append(label)
         vals = (cells[1:] + [""] * n)[:n]
@@ -335,19 +379,25 @@ def parse_markdown(text):
             if low == "суть":
                 r["desc"] = None if is_empty(v) else md_plain(v)
             elif low in ("решение", "статус"):
-                r["verdict"] = None if is_empty(v) else md_verdict(v)
+                code = en_verdict(v) if english else None
+                r["verdict"] = None if is_empty(v) else code or md_verdict(v)
+                r["said"] = md_verdict_words(v) if code else None  # «Status» ниже «Decision» заменяет и слова
             elif low in ("оценка", "оценка ии", "оценка ии (1–5)", "оценка ии (1-5)"):
-                r["score"] = None if is_empty(v) else md_score(v)
+                r["score"] = None if is_empty(v) else md_score(v, english)
+                if r["score"] is None and not is_empty(v):
+                    lost.append(v)
             elif low == "почему":
                 r["why"] = None if is_empty(v) else md_plain(v)
             elif low == "заметка":
                 r["note"] = None if is_empty(v) else md_plain(v)
             else:
-                r["fields"].append(md_field(label, v))
+                r["fields"].append(md_field(label, v, low, english))
     if warn:
         print(f"ВНИМАНИЕ: в графах {', '.join(warn)} клеток больше, чем пунктов — лишнее отброшено. "
               "Черту «|» внутри клетки пиши как «\\|».")
-    return {"title": title, "answer": answer, "rows": rows, "foot": " ".join(after) or None}
+    if lost:
+        print(f"ВНИМАНИЕ: оценка не показана, нужно число от 0 до 5: {', '.join(lost)}.")
+    return {"title": title, "answer": answer, "rows": rows, "foot": " ".join(after) or None, "words": words}
 
 
 def parse_json(text, src):
@@ -383,16 +433,15 @@ def md_value(value, kind):
     return str(value)
 
 
-def text_lines(r):
+def text_lines(r, words=None):
     """Пары (графа, значение) пункта — в том же порядке, что и в картинке."""
     out = [("Суть", r.get("desc"))]
     v = r.get("verdict")
     if not is_empty(v):
-        text = VERDICTS.get(str(v), (str(v),))[0]
-        out.append(("Решение", f"{EMOJI.get(str(v), '🔵')} {text}"))
+        out.append(("Решение", f"{EMOJI.get(str(v), '🔵')} {verdict_text(r)}"))
     if not is_empty(r.get("score")):
         k = level(r["score"], 5)
-        out.append(("Оценка ИИ", f"{'▮' * k}{'▯' * (5 - k)} {k}/5"))
+        out.append(("Оценка ИИ", f"{'▮' * k}{'▯' * (5 - k)} {score_text(r['score'], words)}/5"))
     out.append(("Почему", r.get("why")))
     for f in r.get("fields") or []:
         out.append((str(f[0]), md_value(f[1], f[2] if len(f) > 2 else "")))
@@ -402,7 +451,11 @@ def text_lines(r):
 
 def to_text(data, blocks=False):
     rows = [r for r in data["rows"] if isinstance(r, dict)]
-    per = [dict(text_lines(r)) for r in rows]
+    words = words_of(data)
+
+    def say(k):
+        return words.get(k, k)
+    per = [dict(text_lines(r, words)) for r in rows]
     fixed_top, fixed_end = ["Суть", "Решение", "Оценка ИИ", "Почему"], ["Заметка"]
     labels = list(fixed_top)  # порядок как в картинке: основные графы, свои графы, «Заметка»
     for p in per:
@@ -411,19 +464,19 @@ def to_text(data, blocks=False):
     labels = [k for k in labels if any(p.get(k, "—") != "—" for p in per)]  # пустые графы не показываем
     head = [f"### {title_of(data)}"]
     if not is_empty(data.get("answer")):
-        head.append(f"**Вывод:** {data['answer']}")
+        head.append(f"**{say('Вывод')}:** {data['answer']}")
     cellx = lambda s: str(s).replace("|", "\\|").replace("\n", " ")
     if blocks or len(rows) > 5:  # больше 5 пунктов не влезают в ширину — каждый пункт блоком
         body = []
         for i, (r, p) in enumerate(zip(rows, per), 1):
-            top = " · ".join(x for x in (p.get("Решение", "—"), "ИИ " + p["Оценка ИИ"] if "Оценка ИИ" in p else "—") if x != "—")
+            top = " · ".join(x for x in (p.get("Решение", "—"), say("ИИ") + " " + p["Оценка ИИ"] if "Оценка ИИ" in p else "—") if x != "—")
             body.append(f"**{i}. {r.get('name', '—')}**" + (f" — {top}" if top else ""))
-            body += [f"- {k}: {p.get(k, '—')}" for k in labels if k not in ("Решение", "Оценка ИИ") and p.get(k, "—") != "—"]
+            body += [f"- {say(k)}: {p.get(k, '—')}" for k in labels if k not in ("Решение", "Оценка ИИ") and p.get(k, "—") != "—"]
             body.append("")
     else:
-        body = ["| Графа | " + " | ".join(f"{i}. {cellx(r.get('name', '—'))}" for i, r in enumerate(rows, 1)) + " |",
+        body = [f"| {say('Графа')} | " + " | ".join(f"{i}. {cellx(r.get('name', '—'))}" for i, r in enumerate(rows, 1)) + " |",
                 "|---" * (len(rows) + 1) + "|"]
-        body += [f"| {k} | " + " | ".join(cellx(p.get(k, "—")) for p in per) + " |" for k in labels]
+        body += [f"| {say(k)} | " + " | ".join(cellx(p.get(k, "—")) for p in per) + " |" for k in labels]
     foot = [str(data["foot"])] if not is_empty(data.get("foot")) else []
     return "\n".join(head + [""] + body + ([""] + foot if foot else [])).strip()
 

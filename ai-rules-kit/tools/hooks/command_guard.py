@@ -86,7 +86,9 @@ def closes_by_name(words):
         return True
     if name == "taskkill":
         return any(re.fullmatch(r"[/-]{1,2}im", arg) or arg.startswith("imagename") for arg in args)
-    return name in ("stop-process", "spps") and any(re.match(r"-n(?:a(?:me?)?)?(?::|$)", arg) for arg in args)
+    if name == "kill":  # in Bash «kill -n 9 123» names a signal, not a program
+        return any(re.match(r"-(?:name?|pr[a-z]*)(?::|$)", arg) for arg in args)
+    return name in ("stop-process", "spps") and any(re.match(r"-(?:n(?:a(?:me?)?)?|pr[a-z]*)(?::|$)", arg) for arg in args)
 
 
 def check_words(words, depth=0):

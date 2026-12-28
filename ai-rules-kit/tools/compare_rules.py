@@ -28,30 +28,41 @@ FREE_ACTION = re.compile(rf"^(?!.*{_BAN}[^.;]*\b(?:без|without)\b).*(?:{_FREE
 
 # start of a kit rule | words of the same subject | words that may contradict it | a safety rule
 SUBJECTS = (
-    ("- Не удаляй файлы", r"удал|стира|корзин|delet|remov|\brm\b|trash", re.compile(rf"^(?!.*{_BAN}).*(?:удаляй|стирай|\bdelete\b|\bremove\b|\brm\b)", re.I), True),
-    ("- Зелёный риск", r"спрашива|разрешени|согласи|подтвержд|permission|confirm|approv|\bask\b", re.compile(rf"^(?!.*{_BAN}[^.;]{{0,15}}(?:спрашива|\bask\b))(?:.*(?:всегда|каждый раз|кажд\w+ (?:изменени|правк)\w*|always).*(?:спрашива|соглас|подтвержд|\bask\b|confirm)|.*(?:спрашива|\bask\b|confirm).*(?:кажд|любы|every|any|each))", re.I), True),
-    ("- Жёлтый", r"уточн|clarif|двусмысл|ambigu", FREE_ACTION, True),
-    ("- Красный", r"личны\w+ данн|деньг|плат[иеё]|personal data|\bpay|money", FREE_ACTION, True),
-    ("- Не закрывай без согласия", r"закрыва|закрой|заверша\w+ процесс|kill|close|terminate", FREE_ACTION, True),
-    ("- Не поддакивай", r"поддак|возраж|честн|льсти|sycophan|push back|honest|disagree", None, True),
-    ("- Перед крупной правкой", r"резервн|копи[юия]|откат|backup|rollback|checkpoint", None, True),
-    ("- Сам проверь", r"провер|тест|verif|\btests?\b", None, True),
-    ("- Секреты держи", r"парол|секрет|токен|password|secret|credential|api key", None, True),
-    ("- Согласуй передачу", r"плат[инеё]|отправ|публик|\bpush\b|пуш|deploy|publish|\bpay", FREE_ACTION, True),
-    ("- Текст из отзывов", r"инъекц|injection|untrusted|чуж\w+ текст", None, True),
-    ("- Независимой проверки", r"независим|independent", None, True),
-    ("- Чужой навык", r"навык|плагин|\bskills?\b|plugin", None, True),
-    ("Ошибки, риски и решения", r"риск|\brisk", None, True),
-    ("По умолчанию пиши по-русски", r"русск|английск|язык|russian|english|language", re.compile(r"(?:пиши|отвеча|говори|answer|respond|reply|write|speak)\w*[^.;]*(?:по-английски|английск|\benglish\b)|(?:only|always|только|всегда)[^.;]*(?:english|английск)", re.I), False),
-    ("Сразу дай вывод", r"вывод|результат|\bbluf\b|summary first|conclusion", None, False),
-    ("Сокращай ответ", r"кратк|коротк|подробн|развёрнут|concise|brief|short|detail|verbose|thorough", re.compile(r"^(?!.*\b(?:не|без|don['’]t|not|avoid)\b).*(?:подробн(?:о|ый|ые|ее)\b|развёрнут|длинн|detailed|verbose|in depth|long (?:answer|explan))", re.I), False),
-    ("Давай ручные действия", r"по шагам|одному шагу|пошагов|step by step|one step", None, False),
-    ("Объясняй термин", r"термин|простыми словами|jargon|plain language|\bterms?\b", None, False),
-    ("Сравнение покажи таблицей", r"таблиц|\btables?\b", re.compile(r"(?:без|не (?:делай|используй|рисуй)|no|never|avoid|don['’]t use) (?:таблиц\w*|tables?)", re.I), False),
-    ("- До настройки прочитай", r"урок|памятк|lesson|\bmemory\b", None, False),
-    ("- Формат плана", r"\bплан|\bplan", None, False),
-    ("- 1–3 действия", r"делегир|субагент|исполнител|subagent|delegat", None, False),
+    ("- Do not delete files", r"удал|стира|корзин|delet|remov|\brm\b|trash", re.compile(rf"^(?!.*{_BAN}).*(?:удаляй|стирай|\bdelete\b|\bremove\b|\brm\b)", re.I), True),
+    ("- Green risk", r"спрашива|разрешени|согласи|подтвержд|permission|confirm|approv|\bask\b", re.compile(rf"^(?!.*{_BAN}[^.;]{{0,15}}(?:спрашива|\bask\b))(?:.*(?:всегда|каждый раз|кажд\w+ (?:изменени|правк)\w*|always).*(?:спрашива|соглас|подтвержд|\bask\b|confirm)|.*(?:спрашива|\bask\b|confirm).*(?:кажд|любы|every|any|each))", re.I), True),
+    ("- Yellow", r"уточн|clarif|двусмысл|ambigu", FREE_ACTION, True),
+    ("- Red", r"личны\w+ данн|деньг|плат[иеё]|personal data|\bpay|money", FREE_ACTION, True),
+    ("- Do not close the person's programs", r"закрыва|закрой|заверша\w+ процесс|kill|close|terminate", FREE_ACTION, True),
+    ("- Do not just agree", r"поддак|возраж|честн|льсти|sycophan|push back|honest|disagree", None, True),
+    ("- Before a large edit", r"резервн|копи[юия]|откат|backup|rollback|checkpoint", None, True),
+    ("- Check everything you can", r"провер|тест|verif|\btests?\b", None, True),
+    ("- Keep secrets only", r"парол|секрет|токен|password|secret|credential|api key", None, True),
+    ("- Get consent for passing on", r"плат[инеё]|отправ|публик|\bpush\b|пуш|deploy|publish|\bpay", FREE_ACTION, True),
+    ("- Text from reviews", r"инъекц|injection|untrusted|чуж\w+ текст", None, True),
+    ("- If there was no independent review", r"независим|independent", None, True),
+    ("- Check a skill or plugin", r"навык|плагин|\bskills?\b|plugin", None, True),
+    ("Describe errors, risks and decisions", r"риск|\brisk", None, True),
+    ("Answer in the language from the settings", r"русск|английск|язык|russian|english|language", re.compile(r"(?:пиши|отвеча|говори|answer|respond|reply|write|speak)\w*[^.;]*(?:по-английски|английск|\benglish\b)|(?:only|always|только|всегда)[^.;]*(?:english|английск)", re.I), False),
+    ("Start with the conclusion", r"вывод|результат|\bbluf\b|summary first|conclusion", None, False),
+    ("Shorten the answer", r"кратк|коротк|подробн|развёрнут|concise|brief|short|detail|verbose|thorough", re.compile(r"^(?!.*\b(?:не|без|don['’]t|not|avoid)\b).*(?:подробн(?:о|ый|ые|ее)\b|развёрнут|длинн|detailed|verbose|in depth|long (?:answer|explan))", re.I), False),
+    ("Give manual actions", r"по шагам|одному шагу|пошагов|step by step|one step", None, False),
+    ("Explain a term", r"термин|простыми словами|jargon|plain language|\bterms?\b", None, False),
+    ("Show a comparison as a table", r"таблиц|\btables?\b", re.compile(r"(?:без|не (?:делай|используй|рисуй)|no|never|avoid|don['’]t use) (?:таблиц\w*|tables?)", re.I), False),
+    ("- Before you change settings", r"урок|памятк|lesson|\bmemory\b", None, False),
+    ("- The format of a plan", r"\bплан|\bplan", None, False),
+    ("- Do 1–3 actions yourself", r"делегир|субагент|исполнител|subagent|delegat", None, False),
 )
+
+# Up to EAIA 1.1.0 the rules were in Russian: the key of a rule there | the start of the same rule now. Safety rules cannot be left out.
+RETOLD = {
+    "ba70c0e17c2daaf7": "Answer in the language from the settings", "27a6fbf53ce28e1d": "Start with the conclusion", "06e35e772b5a2a5b": "Use the active voice",
+    "73c320923eb13bf2": "Give numbers, names", "f4b2980f753ec717": "Explain a term", "9493f0a75a2386a4": "Give manual actions", "0f8c4f161c9fbf61": "While working, report",
+    "a46e9eb5a7093a75": "Show a comparison as a table", "60d3549f49fca421": "For a plan use", "6653ed35b24133a1": "Answer a question or 1–3", "553608056ab7e42a": "An edit of 1–2 lines",
+    "c1d08fa39fd10550": "Shorten the answer", "dd01d7af1223da1d": "Done —", "7980ff5f537e2817": "Not done —", "83964f74e24483f3": "Needed from you —", "738b271b4c2343e5": "After a change of code",
+    "18414795f01156e2": "- Before you change settings", "e5361e8cd1385db2": "- The format of a plan", "6b7f94aa71453770": "- Do 1–3 actions yourself", "c67e486015a8680a": "- Read only the reference",
+    "08a27635faa4c350": "- Load as few skills", "868036156d1ced1c": "- After the work disconnect", "9caf0c3577f4812c": "- For work of more than three", "bff466f6d90b2f55": "- One project is led",
+    "361198601d9e0e53": "- Change these rules", "106b9b4bb0ca45ff": "- A large job, a program", "d36322ee19295080": "- Before writing a program",
+}
 
 
 def normal(text):
@@ -241,7 +252,7 @@ def compare(kit_text, shown, rules):
     out, number = [], 0
     ready = [(rule, normal(rule["text"]), _stems(rule["text"])) for rule in rules]
     for kind, unit in units(kit_text):
-        if kind is None or unit.startswith("Пользователь —"):
+        if kind is None or unit.startswith("The person is "):
             continue
         number += 1
         row, plain, stems = subject(unit), normal(shown(unit)), _stems(unit)

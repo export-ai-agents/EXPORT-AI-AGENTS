@@ -5,7 +5,8 @@ import sys
 
 SECRET = re.compile(
     r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"
-    r"|(?:s[k]-(?:ant-|proj-)?|g[h]p_|github[_]pat_|ya29[.]|y0_|xo[x][a-z]-)[A-Za-z0-9_-]{10,}"
+    # A letter before "sk-" means a word (risk-, task-), but \\n, \\r and \\t in the JSON text are line breaks and tabs.
+    r"|(?:(?:(?<![A-Za-z])|(?<=\\[nrt]))s[k]-(?:ant-|proj-)?|g[h]p_|github[_]pat_|ya29[.]|y0_|xo[x][a-z]-)[A-Za-z0-9_-]{10,}"
     r"|A[K]IA[0-9A-Z]{16}|A[I]za[0-9A-Za-z_-]{35}"
     r"|\d{6,12}:[A-Za-z0-9_-]{30,}"
 )

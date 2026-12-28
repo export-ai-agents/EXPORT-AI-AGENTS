@@ -49,6 +49,7 @@
 import argparse
 import html
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -166,7 +167,9 @@ def fmt(v):
     if n is None:
         return str(v)
     if isinstance(n, float) and not n.is_integer():
-        s = f"{abs(n):,.2f}".rstrip("0").rstrip(".").replace(",", " ").replace(".", ",")
+        a = abs(n)  # мелкие числа — три значащие цифры, иначе 0,004 стало бы нулём
+        digits = 2 if a >= 0.1 else min(12, 2 - math.floor(math.log10(a)))
+        s = f"{a:,.{digits}f}".rstrip("0").rstrip(".").replace(",", " ").replace(".", ",")
     else:
         s = f"{abs(int(n)):,}".replace(",", " ")
     return (MINUS if n < 0 else "") + s
@@ -198,7 +201,17 @@ def labels_of(spec):
     given = spec.get("labels")
     if valid_labels(given):
         return given
-    return DEFAULT_LABELS[:3 if has_key(spec, "now") else 2]
+    return DEFAULT_LABELS[:3 if has_key(spec, "now") or has_three(spec) else 2]
+
+
+def has_three(obj):
+    """Есть ли "values" с тремя значениями у карточки без своих подписей."""
+    if isinstance(obj, dict):
+        vals = obj.get("values")
+        if isinstance(vals, list) and len(vals) > 2 and not valid_labels(obj.get("labels")):
+            return True
+        return any(has_three(v) for k, v in obj.items() if k != "table_extra")  # там значения по столбикам
+    return isinstance(obj, list) and any(has_three(v) for v in obj)
 
 
 def values_of(item, n):
@@ -206,6 +219,8 @@ def values_of(item, n):
     raw = item.get("values")
     if not isinstance(raw, list):
         raw = [item.get("before"), item.get("after"), item.get("now")]
+    elif len(raw) > n:
+        raise ValueError(f"у «{item.get('name', '')}» значений {len(raw)}, а подписей {n}: добавьте подписи в labels, больше трёх нельзя")
     raw = list(raw)[:n]
     return raw + [None] * (n - len(raw))
 
@@ -272,7 +287,7 @@ def card(item, labels, scale, better):
         labels = item["labels"]
     vals = values_of(item, len(labels))
     last = next((v for v in reversed(vals) if v is not None), None)
-    big = item["big"] if "big" in item else f"{fmt(last)}{(' ' + unit) if unit and num(last) is not None else ''}"
+    big = item["big"] if item.get("big") is not None else f"{fmt(last)}{(' ' + unit) if unit and num(last) is not None else ''}"
     delta = "" if item.get("delta") is False else (
         f'<div class="delta">{esc(item["delta"])}</div>' if isinstance(item.get("delta"), str)
         else delta_lines(labels, vals, unit, better))

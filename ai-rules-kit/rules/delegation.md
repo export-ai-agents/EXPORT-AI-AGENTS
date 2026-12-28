@@ -1,30 +1,30 @@
-# Передача задания
-S — 1–3 действия, выполни сам. M — до трёх файлов и примерно часа, создай одно задание.
-L — больше или пока неясно, раздели на M или выдели этапы с проверками.
-Выбери модель по размеру задачи, порядок — в `models.md`. Не передавай закрытые данные.
+# Handing over a task
+S — 1–3 actions, do it yourself. M — up to three files and about an hour, make one task.
+L — more, or not clear yet, split it into M or mark out stages with checks.
+Choose the model by the size of the task, the procedure is in `models.md`. Do not pass on private data.
 
-Напиши задание на английском в `issues/<id>.md`. Укажи цель, пути, границы правок,
-запрет удаления, запуск Python только из файлов, критерии успеха и условия остановки.
-При изменении объёма остановись и сообщи координатору. Передай одну строку.
+Write the task in English in `issues/<id>.md`. Give the goal, the paths, the limits of the edits,
+the ban on deleting, running Python only from files, the criteria of success and the conditions for stopping.
+If the scope changes, stop and tell the coordinator. Pass on one line.
 
-`Plan` — минуты работы ИИ, не человека. Бери их из `Spent` похожих заданий, `Spent` пиши при закрытии.
-Похожих нет — раздели обычную оценку на 4 и пометь: `Plan: 15 min (hint)`. Это подсказка, а не срок.
-Время вышло за два `Plan`, а с пометкой `hint` — за четыре: исполнитель останавливается и пишет почему.
-Ограничение задания мешает цели — исполнитель пишет об этом первой строкой отчёта и ограничение не нарушает.
+`Plan` is minutes of AI work, not of a person. Take them from `Spent` of similar tasks, write `Spent` when you close one.
+Nothing similar — divide the usual estimate by 4 and mark it: `Plan: 15 min (hint)`. This is a hint, not a deadline.
+The time went over two `Plan`, or four with the `hint` mark: the executor stops and writes why.
+A limit of the task stands in the way of the goal — the executor says so in the first line of the report and does not break the limit.
 
 `Read issues/<id>.md and do it. Work silently. Reply only per the Report section, in English.`
 
-Так пишут фоновому исполнителю. В чате, который читает сам владелец, вместо последней фразы поставь
+This is for a background executor. In a chat the owner reads, use instead of the last sentence
 `Reply to the owner in their language.`
-Несколько исполнителей одновременно работают в отдельных копиях проекта, каждый в своей.
+Several executors at the same time work in separate copies of the project, each in its own.
 
-Ограничивай вывод команд до того, как он попадёт в чат. Оставляй итог, код возврата и текст ошибок.
-Большие файлы читай частями. Между несвязанными задачами обнови `work_state.md` и начни новый чат.
+Limit the output of commands before it gets into the chat. Keep the total, the exit code and the text of errors.
+Read large files in parts. Between unrelated tasks update `work_state.md` and start a new chat.
 
-Веди `evidence/<id>.md` по ходу работы (Progress / Surprises / Decisions / Result).
-Возвращай до 150 слов (для неделимого L до 300) по форме Done / Not done / Changed files / Tests / Questions.
-Координатор проверяет доказательства и назначает независимую проверку.
-Для кода в отчёте нужны два вывода: тест упал до правки и прошёл после неё.
-Владелец получает краткое описание на своём языке. Длинные журналы оставь в файлах.
-Перед автоматической выдачей проверь зависимости и отсутствие другого исполнителя.
-Останови очередь при необходимости согласия. Предусмотри ручное продолжение.
+Keep `evidence/<id>.md` while working (Progress / Surprises / Decisions / Result).
+Return up to 150 words (up to 300 for an L that cannot be split) in the form Done / Not done / Changed files / Tests / Questions.
+The coordinator checks the proof and arranges an independent review.
+For code the report needs two outputs: the test failed before the edit and passed after it.
+The owner gets a short description in their own language. Leave long logs in files.
+Before handing out automatically, check the dependencies and that there is no other executor.
+Stop the queue when consent is needed. Provide a way to go on by hand.

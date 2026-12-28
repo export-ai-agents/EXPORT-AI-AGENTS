@@ -111,12 +111,21 @@ def parse_ticket_markdown(path: Path) -> Dict[str, Any]:
     }
 
 
+def _by_number(name: str) -> List[Any]:
+    """2 stands before 10: numbers are compared as numbers."""
+    return [int(part) if i % 2 else part for i, part in enumerate(re.split(r"([0-9]+)", name))]
+
+
 def load_pipeline_data(input_path: Optional[Path], tickets_dir: Optional[Path] = None,
                        title: Optional[str] = None, user_name: Optional[str] = None) -> Dict[str, Any]:
     data: Dict[str, Any] = {}
-    if input_path and input_path.is_file():
+    if input_path and not input_path.is_file():
+        raise SystemExit(f"Ошибка: нет файла {input_path}")
+    if tickets_dir and not tickets_dir.is_dir():
+        raise SystemExit(f"Ошибка: нет папки {tickets_dir}")
+    if input_path:
         data = json.loads(input_path.read_text(encoding="utf-8-sig"))
-    if tickets_dir and tickets_dir.is_dir():
+    if tickets_dir:
         chapters_by_id: Dict[str, Dict[str, Any]] = {}
         for ch in data.get("chapters", []):
             cid = str(ch.get("l", "1"))
@@ -131,7 +140,7 @@ def load_pipeline_data(input_path: Optional[Path], tickets_dir: Optional[Path] =
             if cid not in chapters_by_id:
                 chapters_by_id[cid] = {"l": cid, "n": f"Глава {cid}", "gate": "", "open": True, "t": []}
             chapters_by_id[cid]["t"].append(ticket)
-        data["chapters"] = [chapters_by_id[k] for k in sorted(chapters_by_id)]
+        data["chapters"] = [chapters_by_id[k] for k in sorted(chapters_by_id, key=_by_number)]
     if title:
         data["title"] = title
     elif "title" not in data:
@@ -167,6 +176,9 @@ def render_pipeline_markdown(data: Dict[str, Any]) -> str:
         "wait": "⏳ Ждёт",
         "done": "🟢 Закрыт",
     }
+    def cell(value: Any) -> str:
+        return str(value).replace("|", "\\|").replace("\n", " ")
+
     lines = [f"# {data.get('title', 'Пайплайн проекта')}", ""]
     lines.append("| № | Глава | Тикет | Тип | Приоритет | Статус | Зависит от |")
     lines.append("|---|---|---|---|---|---|---|")
@@ -175,8 +187,8 @@ def render_pipeline_markdown(data: Dict[str, Any]) -> str:
         for t in ch.get("t", []):
             st = status_label.get(t.get("s", "new"), t.get("s", "new"))
             lines.append(
-                f"| {t.get('id', '—')} | {ch_name} | {t.get('n', '')} | {t.get('ty', 'AFK')} "
-                f"| P{t.get('p', 2)} | {st} | {t.get('dep', '—')} |"
+                f"| {cell(t.get('id', '—'))} | {cell(ch_name)} | {cell(t.get('n', ''))} | {t.get('ty', 'AFK')} "
+                f"| P{t.get('p', 2)} | {st} | {cell(t.get('dep', '—'))} |"
             )
     log = data.get("log", [])
     if log:
@@ -367,8 +379,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(encoding="utf-8")
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     args = _build_parser().parse_args(argv)
 
     if args.command == "pipeline":
@@ -380,6 +393,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     if args.command == "audit":
+        for given in (args.comparison, args.before, args.after, args.tests_json, args.phase2_json):
+            if given and not given.is_file():
+                raise SystemExit(f"Ошибка: нет файла {given}")
         if args.comparison:
             comp = json.loads(args.comparison.read_text(encoding="utf-8-sig"))
         elif args.before and args.after:
@@ -387,8 +403,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             from context_audit import compute_comparison
             before = json.loads(args.before.read_text(encoding="utf-8-sig"))
             after = json.loads(args.after.read_text(encoding="utf-8-sig"))
-            tests = json.loads(args.tests_json.read_text(encoding="utf-8-sig")) if args.tests_json and args.tests_json.is_file() else None
-            phase2 = json.loads(args.phase2_json.read_text(encoding="utf-8-sig")) if args.phase2_json and args.phase2_json.is_file() else None
+            tests = json.loads(args.tests_json.read_text(encoding="utf-8-sig")) if args.tests_json else None
+            phase2 = json.loads(args.phase2_json.read_text(encoding="utf-8-sig")) if args.phase2_json else None
             comp = compute_comparison(before, after, tests=tests, phase2=phase2)
         else:
             raise SystemExit("Provide either --comparison or both --before and --after")

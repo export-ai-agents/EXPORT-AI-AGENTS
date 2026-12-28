@@ -1,29 +1,29 @@
 ---
 name: to-tickets
-description: По прямому запросу разложить требования на задачи с зависимостями.
+description: On a direct request split requirements into tasks with dependencies.
 ---
 
-# Карточки задач
+# Task cards
 
-1. Для каждого требования выдели результат, который можно проверить отдельно. Объедини реализацию, проверку и доказательство этого результата в одной карточке.
-2. Дай каждой карточке уникальное имя вида `101.md`. При отсутствии разрешения на запись покажи содержимое в чате. Пример карточки:
+1. For every requirement pick out a result that can be checked separately. Join the work, the check and the proof of this result in one card.
+2. Give every card a unique name like `101.md`. Without permission to write show the contents in the chat. An example of a card:
 
 ```markdown
-# 101 — Показать выбор
+# 101 — Show the choice
 Status: new
 Mode: AFK
 Chapter: 1
-Summary: Проверить пустой выбор дополнений
+Summary: Check an empty choice of additions
 Executor: —
 Blocked by: None
 Plan: 15 min (hint)
 Spent: —
 
-## Проверка
-R1. При пустом выборе остаётся только база. Сравнить состав до и после.
+## Check
+R1. With an empty choice only the base stays. Compare the contents before and after.
 ```
 
-   Plan — минуты работы ИИ по похожим карточкам. Похожих нет — раздели обычную оценку на 4 и оставь пометку hint. Spent запиши при закрытии.
+   Plan is minutes of AI work, taken from similar cards. There are none — divide the usual estimate by 4 and keep the mark hint. Write Spent when closing.
 
-3. Укажи номера обязательных предшественников. При необходимости решения человека задай Mode равным HITL, а Status равным blocked. Остальные состояния — new, claimed, review, done.
-4. Проверь, что все ссылки существуют, циклов нет и у каждого требования есть проверка. Отметь первый доступный шаг. Не начинай исполнение по просьбе только составить карточки.
+3. Name the numbers of the tasks that must come first. If a decision of the person is needed, set Mode to HITL and Status to blocked. The other states are new, claimed, review, done.
+4. Check that all links exist, there are no loops and every requirement has a check. Mark the first available step. Do not start the work if only the cards were asked for.

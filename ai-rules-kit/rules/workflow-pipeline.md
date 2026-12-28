@@ -1,55 +1,55 @@
-# Порядок работы
-1. Согласуй цель, ограничения, план и способ проверки.
-2. Запиши проблему, решение, сценарий пользователя и критерии приёмки.
-3. Раздели работу на задания с проверяемым результатом. Обозначь зависимости.
-   Для работы больше трёх заданий веди три файла: `spec.md` (признаки готовности с номерами),
-   `plan.md` (порядок, зависимости, проверка каждого задания), `progress.md` (что сделано и что дальше).
-   Каждый признак готовности по возможности преврати в тест.
-4. Исполнитель делает одно задание. Если возможно, сначала пишет тест.
-   Делает то, о чём просили. Другие полезные дела перечисляет в отчёте.
-   Тест сначала должен упасть, после правки — пройти. Не ослабляй тест ради результата.
-   По ходу работы запускай тесты изменённого. Полный набор — один раз в конце и после каждого круга исправлений.
-   Рискованное (перенос данных, редкие ошибки) проверяй столько, сколько нужно.
-   До запуска сравни остаток лимита с размером задания. Не хватает — раздели задание или подожди сброса.
-5. Один независимый проверяющий за один проход оценивает качество кода и соответствие заданию.
-   Выбирай модель другой компании, если доступ и передача разрешены.
-   Правку больше ≈200 строк он смотрит частями. Для безопасности и архитектуры добавь вторую отдельную проверку.
-   Без проверяющего принимай только правки текста, которые не меняют работу программы.
-   Модель исполнителя и проверяющего выбирай по `models.md`.
-6. Исправь замечания, запиши уроки и верни исправления на проверку.
-   Две правки одного места не помогли — верни свои правки этого места к рабочему виду и начни его заново. Чужие правки не трогай.
-7. Тестировщик запускает полный набор проверок. При ошибке вернись к шагу 6.
-   Для интеграций и защитных проверок проследи безопасное действие от запуска до эффекта.
-   Отмечай имитацию отдельно. Недоступную проверку нельзя считать успешной.
-8. Сдай результат с доказательствами и точкой отката. Обнови состояние работы.
-   После крупной правки назови одной строкой, что из прежнего удалено и зачем.
-9. Переходи к следующему разрешённому заданию без открытых зависимостей.
-   Если нужно решение пользователя, вынеси вопрос отдельно.
+# How the work goes
+1. Agree on the goal, the limits, the plan and the way to check.
+2. Write down the problem, the solution, the user scenario and the acceptance criteria.
+3. Split the work into tasks with a result that can be checked. Mark the dependencies.
+   For work of more than three tasks keep three files: `spec.md` (numbered signs that it is ready),
+   `plan.md` (order, dependencies, the check of every task), `progress.md` (what is done and what comes next).
+   Turn every sign of readiness into a test where possible.
+4. The executor does one task. If possible, writes the test first.
+   Does what was asked. Lists other useful things in the report.
+   The test must fail first and pass after the edit. Do not weaken a test for the sake of the result.
+   While working run the tests of what changed. The full set — once at the end and after every round of fixes.
+   Check risky things (moving data, rare errors) as many times as needed.
+   Before the start compare the remaining limit with the size of the task. Not enough — split the task or wait for the reset.
+5. One independent reviewer judges the quality of the code and the match with the task in one pass.
+   Choose a model of another company if access and passing the data on are allowed.
+   An edit of more than ≈200 lines is reviewed in parts. For security and architecture add a second separate review.
+   Without a reviewer accept only edits of text that do not change how the program works.
+   Choose the model of the executor and the reviewer by `models.md`.
+6. Fix the remarks, write down the lessons and send the fixes back for review.
+   Two edits of the same place did not help — bring your own edits of this place back to the working state and start it anew. Do not touch edits made by others.
+7. The tester runs the full set of checks. On an error go back to step 6.
+   For integrations and protective checks follow a safe action from the start to the effect.
+   Mark an imitation as such. A check that could not be run does not count as passed.
+8. Hand over the result with proof and a restore point. Update the state of the work.
+   After a large edit name in one line what was removed from the earlier version and why.
+9. Go on to the next allowed task without open dependencies.
+   If a decision of the person is needed, put the question separately.
 
-Координатор (Coordinator) распределяет и принимает работу. Исполнитель (Executor) отвечает за изменения.
-Независимый проверяющий (Cross-Reviewer) ищет дефекты. Тестировщик (Tester) проверяет результат.
-Автор документации (Writer) обновляет инструкции и журнал. Автор кода не проверяет себя независимо.
+The Coordinator hands out and accepts the work. The Executor is responsible for the changes.
+The independent Cross-Reviewer looks for defects. The Tester checks the result.
+The Writer updates the instructions and the log. The author of the code does not count as an independent reviewer of it.
 
-| № | Этап | Что делаем | Кто делает | Зависит от | Статус |
+| No. | Stage | What we do | Who does it | Depends on | Status |
 |---|---|---|---|---|---|
-| 1 | Приёмка | Сверяем результат с заданием | Координатор | Тесты | Ожидает |
+| 1 | Acceptance | Compare the result with the task | Coordinator | Tests | Waiting |
 
-Что дальше — укажи ближайший шаг и причину ожидания.
-Нумеруй задачи сотнями по главам: первая глава — 101, 102, вторая — 201. Исправление — 101.1.
-Начатые задачи с номерами вида 1a не перенумеровывай.
-В большом задании перечисли решения, которые исполнитель примет сам. Покажи их человеку простыми словами до запуска.
-После двух неудачных кругов или при отсутствии прогресса остановись и покажи причину.
-Допиши такую задачу в `IMPOSSIBLE.md` проекта: дата, задача, модель, что дали, какая проверка не прошла, догадка о причине.
-Записи не выдумывай, секреты и личные данные туда не пиши.
+What next — name the nearest step and the reason for waiting.
+Number the tasks by hundreds for each chapter: the first chapter is 101, 102, the second is 201. A fix is 101.1.
+Do not renumber tasks already started with numbers like 1a.
+In a large task list the decisions the executor will take alone. Show them to the person in plain words before the start.
+After two failed rounds or without progress stop and show the reason.
+Add such a task to `IMPOSSIBLE.md` of the project: date, task, model, what was given, which check failed, a guess at the reason.
+Do not make up records, do not write secrets or personal data there.
 
-## Глубина проверки
-Уровень поставь в задании до начала работы. Сомневаешься между двумя — бери старший.
+## Depth of checking
+Set the level in the task before the work starts. In doubt between two, take the higher one.
 
-| Уровень | Когда | Что доказать |
+| Level | When | What to prove |
 |---|---|---|
-| L1 простой | текст или одна обратимая правка | свои проверки прошли |
-| L2 обычный | программа и настройки, которыми пользуются | L1, плохие и пустые данные, независимый проверяющий |
-| L3 полный | выпуск версии, работающая служба, общие настройки, данные без копии | L2, проба в отдельной копии, нарочная поломка, нагрузка, возврат назад проверен делом |
+| L1 simple | a text or one reversible edit | own checks passed |
+| L2 ordinary | a program and settings in use | L1, bad and empty data, an independent reviewer |
+| L3 full | a release, a running service, shared settings, data without a backup | L2, a trial in a separate copy, a deliberate break, load, the way back proven in practice |
 
-Нарочная поломка должна показать ошибку: проверка, которая ничего не ловит, не считается.
-Часть уровня не подходит — запиши причину. Молча пропускать нельзя.
+A deliberate break must show an error: a check that catches nothing does not count.
+A part of the level does not fit — write down the reason. Do not skip it silently.

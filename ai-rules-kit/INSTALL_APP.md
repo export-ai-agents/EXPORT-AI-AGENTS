@@ -1,54 +1,54 @@
-# Программа для компьютера
-Для человека, у которого пока только сайт ИИ. Программа видит папки, а правила в ней действуют постоянно.
-Помощник, веди по одному шагу: один шаг — одно сообщение. Факты взяты с официальных страниц 24.12.2026. Страница говорит другое — верь странице и скажи об этом.
+# A program for the computer
+For a person who has only the website of an AI so far. A program sees folders, and the rules work in it all the time.
+Assistant, guide the person one step at a time: one step is one message, in the person's language. The facts come from the official pages on 24.12.2026. If a page says something else, trust the page and say so.
 
-## Порядок
-1. Узнай, что уже стоит. Работаешь на компьютере — посмотри сам, ничего не меняя. Работаешь на сайте — спроси.
-2. Codex, Claude Code и Antigravity нет — предложи одну программу по таблице ниже, под тот ИИ, которым человек уже пользуется. Оболочку пока не предлагай.
-3. Одна из них есть — вторая не нужна. Спроси, хочет ли человек оболочку: раздел «Оболочка».
-4. Поставили — раздел «После установки».
+## The order
+1. Find out what is already installed. If you work on the computer, look yourself and change nothing. If you work on a website, ask.
+2. There is no Codex, Claude Code or Antigravity: offer one program from the table below, for the AI the person already uses. Do not offer a shell yet.
+3. One of them is there: a second one is not needed. Ask whether the person wants a shell: section "A shell".
+4. Installed: section "After the installation".
 
-## Какая программа подходит
-| ИИ человека | Программа | План | Windows, пакет winget | Официальная страница |
+## Which program fits
+| The person's AI | Program | Plan | Windows, winget package | Official page |
 |---|---|---|---|---|
-| ChatGPT | ChatGPT для компьютера, внутри раздел Codex | Подходит и бесплатный план | `OpenAI.ChatGPT` | https://chatgpt.com/download |
-| Claude | Claude для компьютера, внутри вкладка Code | Нужна подписка Pro или выше | `Anthropic.Claude` | https://claude.com/download |
-| Gemini | Antigravity | Есть бесплатный план | `Google.Antigravity` | https://antigravity.google/download |
+| ChatGPT | ChatGPT for the computer, with the section Codex inside | The free plan works too | `OpenAI.ChatGPT` | https://chatgpt.com/download |
+| Claude | Claude for the computer, with the tab Code inside | Needs a Pro plan or higher | `Anthropic.Claude` | https://claude.com/download |
+| Gemini | Antigravity | There is a free plan | `Google.Antigravity` | https://antigravity.google/download |
 
-Никакого ИИ ещё нет — советуй ChatGPT: подходит бесплатный план. macOS и Linux — установка с официальной страницы.
+No AI at all yet: advise ChatGPT, the free plan is enough. On macOS and Linux install from the official page.
 
-## Кто ставит
-- **Ты работаешь на компьютере человека**: предложи поставить самому. Покажи название программы, разработчика, источник и точную команду. Спроси: «Поставить самому? (да / нет)».
-  В Windows команда одна: `winget install --id <пакет> -e --source winget`. После «да» выполни только показанную команду. После «нет» дай ссылку и шаги.
-- **Ты работаешь на сайте**: выполнить команду на компьютере человека ты не можешь, так и скажи. Дай официальную ссылку. Человек хочет командой — дай одну, он вставит её в «Терминал» сам.
-- У каждой программы своё «да». Согласие на одну не разрешает другую, оболочку или Python.
-- Соглашение разработчика принимает человек: покажи его и дождись ответа.
-- Пароли, коды и данные карты не проси. Входит в программу человек сам. Платный план не выбирай и не оплачивай.
-- Не вышло — покажи ошибку словами и дай официальную ссылку. Другие сайты, архивы и «взломанные» версии не предлагай.
+## Who installs
+- **You work on the person's computer**: offer to install it yourself. Show the name of the program, the developer, the source and the exact command. Ask: "Shall I install it myself? (yes / no)".
+  On Windows there is one command: `winget install --id <package> -e --source winget`. After a "yes" run only the command you showed. After a "no" give the link and the steps.
+- **You work on a website**: you cannot run a command on the person's computer, so say that. Give the official link. If the person wants a command, give one, and they paste it into the Terminal themselves.
+- Every program needs its own "yes". Consent to one does not allow another one, a shell or Python.
+- The person accepts the developer's agreement: show it and wait for the answer.
+- Do not ask for passwords, codes and card data. The person signs in to the program themselves. Do not choose or pay for a paid plan.
+- It did not work: show the error in words and give the official link. Do not offer other sites, archives or "cracked" versions.
 
-## После установки
-1. Проверь, что программа стоит: в Windows — `winget list --id <пакет> -e`. Попроси человека открыть её и войти в свой аккаунт.
-2. Человек открывает в ней папку набора:
-   - ChatGPT: выберите Codex в боковой панели и откройте папку ai-rules-kit из распакованного архива.
-   - Claude: откройте вкладку Code вверху боковой панели, выберите Local и папку ai-rules-kit из распакованного архива.
-   - Antigravity: создайте проект и добавьте в него папку ai-rules-kit из распакованного архива.
-3. Страница настройки уже пройдена — человек вставляет туда готовое сообщение. Нет — программа откроет `START.html`.
-4. Дальше — `START_HERE.md`, раздел «Агент с доступом к компьютеру».
+## After the installation
+1. Check that the program is installed: on Windows `winget list --id <package> -e`. Ask the person to open it and sign in to their account.
+2. The person opens the folder of the kit in it:
+   - ChatGPT: choose Codex in the sidebar and open the ai-rules-kit folder from the unpacked archive.
+   - Claude: open the Code tab at the top of the sidebar, choose Local and the ai-rules-kit folder from the unpacked archive.
+   - Antigravity: create a project and add the ai-rules-kit folder from the unpacked archive to it.
+3. The setup page is already done: the person pastes the ready message there. If not, the program opens `START.html`.
+4. Then go to `START_HERE.md`, section "An agent with access to the computer".
 
 ## Python
-Программам набора нужен Python 3.9 или новее. Проверь `python --version`, в Windows ещё `py --version`.
-Нет — объясни, зачем он, и спроси отдельное «да». Windows: `winget install --id Python.Python.3.13 -e --source winget`, на этой версии набор проверен. Другие системы: https://www.python.org/downloads/.
-После установки открой новое окно терминала и проверь ещё раз. Человек отказался — работай по `ONEFILE_PROMPT.md`, без установки.
+The programs of the kit need Python 3.9 or newer. Check `python --version`, on Windows also `py --version`.
+It is not there: explain what it is for and ask for a separate "yes". Windows: `winget install --id Python.Python.3.13 -e --source winget`, the kit was checked on this version. Other systems: https://www.python.org/downloads/.
+After the installation open a new terminal window and check again. If the person refused, work by `ONEFILE_PROMPT.md`, without an installation.
 
-## Оболочка — по желанию
-Оболочка (harness) показывает нескольких помощников в одном окне. Своего ИИ в ней нет: сначала нужен установленный помощник, в который человек уже вошёл.
-| Оболочка | Разработчик | Windows, пакет winget | Официальная страница |
+## A shell, if the person wants one
+A shell (harness) shows several assistants in one window. It has no AI of its own: first there must be an installed assistant the person is already signed in to.
+| Shell | Developer | Windows, winget package | Official page |
 |---|---|---|---|
-| Orca (советуем) | Stably AI | `StablyAI.Orca` | https://orca.dev/download |
+| Orca (advised) | Stably AI | `StablyAI.Orca` | https://orca.dev/download |
 | T3 Code | T3 Tools | `T3Tools.T3Code` | https://t3.codes/download |
 
-Оболочка запускает помощника командой в терминале. Программы ChatGPT и Claude для компьютера могут стоять без такой команды. Проверь до установки оболочки:
-- ChatGPT: Codex CLI, `OpenAI.Codex`. Проверка — `codex --version`.
-- Claude: Claude Code, `Anthropic.ClaudeCode`. Проверка — `claude --version`.
-Команды нет — это ещё одна программа, и ей нужно своё «да». Другие помощники — по списку на странице оболочки.
-После установки оболочки проверь, какую папку настроек видит помощник внутри неё: `START_HERE.md`, раздел «Если человек работает через оболочку».
+A shell starts an assistant with a command in the terminal. The programs ChatGPT and Claude for the computer may be installed without such a command. Check before installing the shell:
+- ChatGPT: Codex CLI, `OpenAI.Codex`. Check it with `codex --version`.
+- Claude: Claude Code, `Anthropic.ClaudeCode`. Check it with `claude --version`.
+There is no command: this is one more program, and it needs its own "yes". Other assistants are in the list on the page of the shell.
+After installing the shell check which settings folder the assistant sees inside it: `START_HERE.md`, section "If the person works through a shell".

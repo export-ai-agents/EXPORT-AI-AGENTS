@@ -1,12 +1,12 @@
 ---
 name: handoff
-description: По запросу подготовить передачу текущей работы другому исполнителю.
+description: On request prepare the handover of the current work to another executor.
 ---
 
-# Передача работы
+# Handing over the work
 
-1. Сверь последнюю просьбу, сохранённые изменения и результаты проверок. Если они расходятся, назови расхождение.
-2. Запиши цель, ограничения и уже сделанный выбор. Для каждого завершённого шага приведи относительный путь или результат проверки. Отдели написанное от выполненного и проверенного.
-3. Перечисли незавершённые задачи, действующие ограничения и возможные параллельные изменения. Укажи один безопасный следующий шаг, ожидаемый результат и условие остановки.
-4. Исключи секреты, личные сведения и полные журналы. Передавай только разрешённый объём. Если смена исполнителя не подтверждена, оставь текст владельцу, никому его не отправляя.
-5. Проект записан за этим чатом (`rules/handoff-protocol.md`, раздел «Кто ведёт проект») — после записки освободи его, чтобы новый чат мог взять.
+1. Compare the last request, the saved changes and the results of the checks. If they differ, name the difference.
+2. Write down the goal, the limits and the choices already made. For every finished step give the relative path or the result of a check. Separate what was written from what was carried out and checked.
+3. List the unfinished tasks, the limits in force and possible parallel changes. Name one safe next step, the expected result and the condition for stopping.
+4. Leave out secrets, personal facts and full logs. Pass on only what is allowed. If the change of the executor is not confirmed, leave the text to the owner and send it to nobody.
+5. The project is recorded under this chat (`rules/handoff-protocol.md`, section "Who leads the project") — after the note release it so that the new chat can take it.

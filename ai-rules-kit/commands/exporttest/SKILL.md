@@ -1,8 +1,8 @@
 ---
 name: exporttest
-description: Проверка пользы и вреда пакета Export AI Agents после установки. Запускается только командой человека /exporttest, сам не вызывай.
+description: A check of the benefit and the harm of the Export AI Agents kit after the installation. Starts only by the person's command /exporttest, do not call it yourself.
 disable-model-invocation: true
 ---
 # /exporttest
-Прочитай `{{EXPORT_TEST_PATH}}` и выполни протокол по шагам.
-Начни с шага 0. Без «да» человека ничего не проверяй и не записывай.
+Read `{{EXPORT_TEST_PATH}}` and follow the protocol step by step.
+Begin with step 0. Without the person's "yes" check and write nothing. Speak the language of the person.

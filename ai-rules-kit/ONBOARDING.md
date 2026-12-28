@@ -1,60 +1,60 @@
-# Одноразовая адаптация пакета (Фаза 1)
-Этот протокол выполняется **один раз** при первом подключении пакета.
-Если в `profile.json` уже указано `"onboarded": true`, пропусти опрос.
+# Fitting the kit once (Phase 1)
+This protocol is carried out **once**, when the kit is connected for the first time.
+If `profile.json` already has `"onboarded": true`, skip the questions.
 
-## Почему пакет устроен так (практики профи)
-- **Boris Cherny / Anthropic**: компактный `CLAUDE.md` — только короткие, высокосигнальные правила без воды.
-- **HumanLayer**: прогрессивное раскрытие (progressive disclosure — детали в отдельных справочниках по запросу) и принцип «Claude is not a linter» (запреты и форматы проверяют детерминированные хуки и линтеры, а не раздутый промпт).
-- **Matt Pocock**: цикл «сначала проверка» (verifier-first loop) — результат подтверждается тестом или командой проверки до отчёта «готово».
-- **OpenAI / Anthropic**: бюджет стартовых токенов и кэш промптов (prompt cache) — лёгкое и стабильное ядро на старте снижает расход токенов в каждом чате.
+## Why the kit is built this way (practices of professionals)
+- **Boris Cherny / Anthropic**: a compact `CLAUDE.md` — only short rules that matter, no padding.
+- **HumanLayer**: progressive disclosure (details in separate reference files on request) and the principle "Claude is not a linter" (bans and formats are checked by deterministic hooks and linters, not by a swollen prompt).
+- **Matt Pocock**: the verifier-first loop — the result is confirmed by a test or a checking command before the report "ready".
+- **OpenAI / Anthropic**: the budget of starting tokens and the prompt cache — a light and stable core at the start lowers the use of tokens in every chat.
 
-## Шаг 0. Перед установкой
-Коротко объясни, что изменится. Покажи пример из START_HERE.md. Ответы со стартовой страницы не заменяют согласие.
-- Сначала уточни доступные ИИ. Только для подтверждённых местных программ проверь ОС и оценку стартового расхода командой `python -I tools/install_kit.py --inspect --clients codex`. Замени codex на подтверждённый список. Найденная папка не доказывает доступность ИИ.
+## Step 0. Before the installation
+Explain briefly what will change. Show the example from START_HERE.md. The answers from the start page do not replace consent.
+- First find out which AI programs are available. Only for confirmed local programs check the OS and the estimate of the starting cost with `python -I tools/install_kit.py --inspect --clients codex`. Replace codex with the confirmed list. A folder that was found does not prove that the AI is available.
 
-## Шаг 1. Ворота согласия №1 (Consent Gate #1 — до любой записи)
-1. Покажи текущую базу стартовых токенов (`before`) и список найденных конфигов на компьютере.
-2. Объясни, как сохраняются существующие настройки. При конфликте остановись до записи.
-3. Спроси дословно:
-   `Согласен установить базовый пакет правил и адаптировать его под тебя? (да / нет)`
-4. Если ответ «нет» — **немедленно остановись, 0 записей на диск**.
+## Step 1. Consent Gate #1 (before any write)
+1. Show the current base of starting tokens (`before`) and the list of configs found on the computer.
+2. Explain how existing settings are kept. On a conflict stop before writing.
+3. Ask, in the language of the person:
+   `Do you agree to install the base kit of rules and fit it to you? (yes / no)`
+4. If the answer is "no" — **stop at once, 0 writes to the disk**.
 
-## Шаг 2. Вопросы
-Человек прислал сообщение со страницы `START.html` — ответы уже есть, не спрашивай снова. Покажи их одним списком и попроси подтвердить.
-Ответов нет — открой человеку эту страницу. Написал «в чате» или страница не открывается — пройди `CHAT_QUESTIONS.md` по одному шагу. Там те же вопросы и значения по умолчанию.
-Не заполняй ответы за человека молча. Пропуск — значение по умолчанию; перечисли такие пункты одной строкой.
-Предупреди, что имя, занятие (`profession`) и частые задачи (`typical_tasks`) увидят выбранные приложения.
+## Step 2. Questions
+The person sent the message from the page `START.html` — the answers are there, do not ask again. Show them as one list and ask for a confirmation.
+There are no answers — open this page for the person. They asked for the chat or the page does not open — go through `CHAT_QUESTIONS.md` one step at a time. It has the same questions and default values.
+Do not fill in answers for the person silently. A skipped question gets the default value; list such items in one line.
+Warn that the name, the occupation (`profession`) and the frequent tasks (`typical_tasks`) will be seen by the chosen programs.
 
-Для чего нужен ИИ — `use_for`: `personal` (личные дела), `projects` (проекты) или `code` (код). От ответа зависит, сколько правил попадёт в стартовый файл. Правила безопасности одинаковы. Человек пропустил вопрос — `personal`. Пустое значение — полный набор, как `code`: так остаются прежние профили.
+What the AI is for — `use_for`: `personal` (personal matters), `projects` (projects) or `code` (code). The answer decides how many rules get into the start file. The safety rules are the same. The person skipped the question — `personal`. An empty value is the full set, like `code`: this is how earlier profiles stay.
 
-Страница не знает путей на компьютере, поэтому дополнительно спроси:
-1. **Рабочая папка и карантин**: путь `workspace_root` и папка `quarantine_dir` для правила «не удалять». Предложи новую пустую папку `TO DELETE` в рабочей папке: ИИ туда переносит, удаляет только человек.
-2. **Программы**: подтверди доступные ИИ (`clients`) и оболочку (harness — например, Orca или Cursor). Оболочка — не клиент: по `START_HERE.md` проверь, какую домашнюю папку она даёт агенту. Для веб-чата используй только `ONEFILE_PROMPT.md`.
-3. **Где показывать таблицы** (`visual_target`): `auto` / Orca `::orca-visual` / HTML Artifact (Claude Desktop и ChatGPT Canvas) / standalone HTML / Markdown. Не уверен — оставь `auto`.
+The page does not know the paths on the computer, so ask in addition:
+1. **Working folder and quarantine**: the path `workspace_root` and the folder `quarantine_dir` for the rule "do not delete". Offer a new empty folder `TO DELETE` in the working folder: the AI moves things there, only the person deletes.
+2. **Programs**: confirm the available AI programs (`clients`) and the shell (harness — for example, Orca or Cursor). A shell is not a client: check by `START_HERE.md` which home folder it gives the agent. For a web chat use only `ONEFILE_PROMPT.md`.
+3. **Where to show tables** (`visual_target`): `auto` / Orca `::orca-visual` / HTML Artifact (Claude Desktop and ChatGPT Canvas) / standalone HTML / Markdown. Not sure — leave `auto`.
 
-Пример таблицы для шага «Как сравнивать варианты?» (пункты — столбцы, графы — строки):
+An example of a table for the step "How to compare options?" (items are columns, features are rows):
 
-| Графа | 1. Облако | 2. Флешка |
+| Feature | 1. Cloud | 2. USB stick |
 |---|---|---|
-| Суть | копии сами уходят в облако | копируешь вручную |
-| Решение | 🟢 Делать | ⚪ Не нужно |
-| Оценка ИИ | ▮▮▮▮▯ 4/5 | ▮▮▯▯▯ 2/5 |
-| Почему | не нужно помнить о копиях | легко забыть и потерять |
+| What it is | copies go to the cloud by themselves | you copy by hand |
+| Decision | 🟢 Do it | ⚪ Not needed |
+| AI score | ▮▮▮▮▯ 4/5 | ▮▮▯▯▯ 2/5 |
+| Why | no need to remember the backups | easy to forget and to lose |
 
-Выбор попадает в профиль: `table_style` (таблица-сравнение — `wide`), `numbers_style` (дашборд — `cards`, дашборд-сравнение — `report`), `pipeline_style` (ход работы: `line`, `table`, `short`, `board` или `full`), `table_look` (цвет, шрифт, жирность, размер, плотность — общие или отдельно для `wide`, `compare`, `pipeline`; знак оценки `score`, цвета `pair`, угол `corner` и вывод сверху `hint` — только `wide`).
-Модуль паролей — только Windows и только по выбору человека (`password_module`).
-Модуль VPN и Kill Switch — тоже (`vpn_module`: `no`, `guard` или `profile`).
-Браузер для Claude Code — `chrome_extension`: `no` или `ask`. Расширение ставит сам человек, правила — в `START_HERE.md`.
-Оформление Orca — `orca_look`: `basic` (Orca как есть) или `kit` (модуль `orca-look`). Знаки вкладок — `orca_marks`, варианты — в `CHAT_QUESTIONS.md`.
-Точки возврата через Git — `git_points`: `no` или `ask`. При `ask` порядок — в `rules/git.md`. Git нет — ставь только после отдельного «да».
-Записи Git по номерам — `commit_titles`: `no` или `ask`. При `ask` в каждом проекте спроси отдельно, порядок — там же.
-Сообщать о новых версиях — `updates`: `ask` или `no`. При `ask` ИИ раз в день узнаёт на GitHub номер последней версии, когда работает с файлами или командами. Без «да» ничего не ставится.
+The choice goes into the profile: `table_style` (comparison table — `wide`), `numbers_style` (dashboard — `cards`, comparison dashboard — `report`), `pipeline_style` (progress of work: `line`, `table`, `short`, `board` or `full`), `table_look` (colour, font, weight, size, density — shared or separate for `wide`, `compare`, `pipeline`; the sign of the score `score`, the colours `pair`, the corner `corner` and the conclusion above `hint` — only `wide`).
+The password module — only Windows and only by the person's choice (`password_module`).
+The module VPN and Kill Switch — the same (`vpn_module`: `no`, `guard` or `profile`).
+A browser for Claude Code — `chrome_extension`: `no` or `ask`. The person installs the extension, the rules are in `START_HERE.md`.
+The look of Orca — `orca_look`: `basic` (Orca as it is) or `kit` (the module `orca-look`). The signs of the tabs are `orca_marks`, the options are in `CHAT_QUESTIONS.md`.
+Restore points with Git — `git_points`: `no` or `ask`. With `ask` the procedure is in `rules/git.md`. There is no Git — install it only after a separate "yes".
+Git records by numbers — `commit_titles`: `no` or `ask`. With `ask` ask separately in every project, the procedure is there too.
+Telling about new versions — `updates`: `ask` or `no`. With `ask` the AI finds out the number of the latest version on GitHub once a day, when it works with files or commands. Nothing is installed without a "yes".
 
-## Шаг 3. Фиксация состояния (один раз)
-В `profile.template.json` список `clients` изначально пуст. Включи только доступные и подтверждённые приложения.
-Для одного Codex укажи `--clients codex`. Добавляй `claude` для Claude и `gemini` для совместимого профиля Antigravity только по подтверждению. Пример при наличии всех трёх — `--clients codex,claude,gemini`. Учитывай также отдельные приложения и пары без Codex.
-Доступ к веб-чату GPT не означает наличие Codex. Для каждого веб-чата проверь ответ по `START_HERE.md` отдельно. Если локальных клиентов нет, не создавай профиль и не запускай установку.
-Для нового локального профиля сохрани ответы в `answers.json` и выполни `python -I tools/install_kit.py --init-profile profile.json --answers answers.json --workspace "<рабочая папка>"`. Без файла ответов укажи `--clients codex`, заменив список на выбранный. Для выбранных навыков добавь `--skills slug,slug` с идентификаторами из каталога. Без выбора пропусти этот параметр.
-Запиши остальные ответы в локальный `profile.json` по образцу `profile.template.json`. Замени все шаблоны реальными локальными значениями.
-Поля `"onboarded": false` и `"onboarded_at": null` оставь как в образце: их выставляет установщик сам после успешного `--apply --consent`. Не правь их вручную: при `"onboarded": true` установщик откажется ставить пакет (код 3).
-После этого выполни установку и обязательную проверку Фазы 1 по `START_HERE.md`.
+## Step 3. Fixing the state (once)
+In `profile.template.json` the list `clients` is empty at first. Include only available and confirmed programs.
+For Codex alone give `--clients codex`. Add `claude` for Claude and `gemini` for a compatible Antigravity profile only when confirmed. An example with all three — `--clients codex,claude,gemini`. Consider separate programs and pairs without Codex too.
+Access to the GPT web chat does not mean that Codex is there. For every web chat check the answer by `START_HERE.md` separately. If there are no local clients, do not create a profile and do not start the installation.
+For a new local profile save the answers to `answers.json` and run `python -I tools/install_kit.py --init-profile profile.json --answers answers.json --workspace "<working folder>"`. Without a file of answers give `--clients codex` with the chosen list instead. For chosen skills add `--skills slug,slug` with the identifiers from the catalogue. Without a choice leave this parameter out.
+Write the other answers to the local `profile.json` after the pattern of `profile.template.json`. Replace all placeholders with real local values.
+Leave the fields `"onboarded": false` and `"onboarded_at": null` as in the pattern: the installer sets them itself after a successful `--apply --consent`. Do not edit them by hand: with `"onboarded": true` the installer refuses to install the kit (code 3).
+After that carry out the installation and the required check of Phase 1 by `START_HERE.md`.

@@ -1,49 +1,49 @@
-# Каталог навыков
+# Catalogue of skills
 
-В исходной системе 2 стартовых навыка, 20 ручных и 3 проектных. В этом пакете все дополнения добровольны. Восемь новых инструкций написаны для пакета с нуля. Исходные сторонние файлы не включены.
+The original system has 2 starting skills, 20 called by hand and 3 for projects. In this kit all additions are voluntary. Eight new instructions were written for the kit from scratch. The original files of other authors are not included.
 
-Для установки укажи в профиле, например, `"skills": ["pipeline-table", "handoff"]`. Пустой список оставляет только базу. После установки попроси доступный ИИ прочитать `ai-rules/skills/handoff/SKILL.md` в рабочей папке и выполнить передачу. Подставь нужное имя. В чате без доступа к файлам вставь саму инструкцию и только разрешённые данные.
+To install, give in the profile, for example, `"skills": ["pipeline-table", "handoff"]`. An empty list leaves only the base. After the installation ask an available AI to read `ai-rules/skills/handoff/SKILL.md` in the working folder and carry out the handover. Put in the name you need. In a chat without access to files paste the instruction itself and only the data you are allowed to share.
 
-**Совместимость.** «Текст» означает любой выбранный чат, включая GPT, Claude и Antigravity. Остальные возможности нужны только там, где указаны. Клиент без требуемого доступа может составить план, но не подтвердить выполнение. Программы и права управления компьютером пакет не выдаёт.
+**Compatibility.** "Text" means any chosen chat, including GPT, Claude and Antigravity. Other abilities are needed only where they are named. A client without the needed access can make a plan but cannot confirm that it was carried out. The kit gives no programs and no rights to control the computer.
 
-**Права.** «Своя» означает новую инструкцию в комплекте. «Справка» означает отсутствие подтверждённых условий передачи исходника либо указанную отдельно причину исключения. Лицензии относятся к исходным описаниям. Перед отдельной поставкой проверяют также уведомления об авторстве и вложенные ресурсы.
+**Rights.** "Own" means a new instruction in the kit. "Reference" means that there are no confirmed terms for passing on the original, or another reason for leaving it out that is named separately. The licences refer to the original descriptions. Before a separate delivery the notices of authorship and the enclosed resources are checked too.
 
-## Стартовые в исходной системе
+## Starting ones in the original system
 
-| Имя | Что нужно | Решение и причина |
+| Name | What it needs | Decision and reason |
 | --- | --- | --- |
-| `pipeline-table` | Текст, дополнительно Python и шаблон комплекта | Своя. Таблица задач работает и без сети |
-| `orca-computer-use` | Orca, локальная программа управления и отдельное согласие | Справка. Управление устройством подключают отдельно |
+| `pipeline-table` | Text, in addition Python and the template of the kit | Own. The table of tasks works without a network too |
+| `orca-computer-use` | Orca, a local control program and a separate consent | Reference. Control of the device is connected separately |
 
-## Ручные
+## Called by hand
 
-| Имя | Что нужно | Решение и причина |
+| Name | What it needs | Decision and reason |
 | --- | --- | --- |
-| `agent-desktop-windows` | Windows, программа agent-desktop и доступ к окнам | Справка. Требуется отдельное подключение |
-| `agent-reach` | Сетевой доступ, внешние утилиты и разрешённые источники | Справка. Зависит от сервисов |
-| `codebase-design` | Исходники и схемы модулей | Справка. Права на исходные материалы не подтверждены |
-| `domain-modeling` | Термины проекта и решения команды | Справка. Содержит отдельные шаблоны |
-| `grill-me` | Текст | Справка. Пересекается с уточнением плана |
-| `grill-with-docs` | Текст и запись в документацию | Справка. Нужны соглашения проекта |
-| `grilling` | Текст | Справка. Пересекается с уточнением плана |
-| `handoff` | Текст | Своя. Передача незавершённой работы |
-| `implement` | Рабочая копия проекта и запуск тестов | Справка. Зависит от способа сборки |
-| `lplan` | Текст | Своя. Согласование решений до изменений |
-| `notes-vault` | Личная база заметок и её интеграция | Справка. Обобщённое имя, частные настройки исключены |
-| `orchestration` | Orca и доступные исполнители | Справка. Зависит от диспетчера задач |
-| `ponytail` | Текст и контекст разработки | Справка. MIT, дублирует базовую краткость |
-| `prototype` | Изолированная рабочая папка и среда проекта | Справка. Необходимы инструменты проекта |
-| `research` | Переданные документы или разрешённые источники | Своя. Проверка утверждений с указанием оснований |
-| `review-two-axes` | Текст изменений и требования | Своя. Проверка качества и соответствия задаче |
-| `tdd` | Запуск тестов и рабочая копия | Своя. Проверка исправления через воспроизводимый тест |
-| `to-spec` | Текст | Своя. Подготовка требований без публикации |
-| `to-tickets` | Текст, необязательно запись в папку задач | Своя. Разбиение работы на проверяемые задачи |
-| `wayfinder` | Доступ к системе ведения задач | Справка. Требуется согласование внешней записи |
+| `agent-desktop-windows` | Windows, the program agent-desktop and access to windows | Reference. Needs a separate connection |
+| `agent-reach` | Network access, outside tools and allowed sources | Reference. Depends on services |
+| `codebase-design` | Source code and diagrams of modules | Reference. Rights to the original materials are not confirmed |
+| `domain-modeling` | Terms of the project and decisions of the team | Reference. Holds separate templates |
+| `grill-me` | Text | Reference. Overlaps with clarifying the plan |
+| `grill-with-docs` | Text and writing to the documentation | Reference. Needs agreements of the project |
+| `grilling` | Text | Reference. Overlaps with clarifying the plan |
+| `handoff` | Text | Own. Handing over unfinished work |
+| `implement` | A working copy of the project and running tests | Reference. Depends on the way of building |
+| `lplan` | Text | Own. Agreeing on decisions before changes |
+| `notes-vault` | A personal base of notes and its integration | Reference. A generalised name, private settings are left out |
+| `orchestration` | Orca and available executors | Reference. Depends on the task dispatcher |
+| `ponytail` | Text and the context of development | Reference. MIT, repeats the brevity of the base |
+| `prototype` | An isolated working folder and the environment of the project | Reference. Needs the tools of the project |
+| `research` | Documents that were passed on or allowed sources | Own. Checking statements and naming the grounds |
+| `review-two-axes` | The text of the changes and the requirements | Own. Checking quality and the match with the task |
+| `tdd` | Running tests and a working copy | Own. Checking a fix with a repeatable test |
+| `to-spec` | Text | Own. Preparing requirements without publishing |
+| `to-tickets` | Text, optionally writing to the folder of tasks | Own. Splitting work into tasks that can be checked |
+| `wayfinder` | Access to the task tracking system | Reference. Writing outside needs an agreement |
 
-## Только для отдельных веб-проектов
+## Only for separate web projects
 
-| Имя | Что нужно | Решение и причина |
+| Name | What it needs | Decision and reason |
 | --- | --- | --- |
-| `impeccable` | Интерфейс проекта и инструменты проверки | Справка. Apache 2.0, подключается в проекте |
-| `motion` | React и библиотека Motion | Справка. MIT, требуется соответствующий проект |
-| `taste-skill` | Интерфейс, ресурсы и сценарии сборки | Справка. Права на вложенные материалы не подтверждены |
+| `impeccable` | The interface of the project and tools for checking | Reference. Apache 2.0, connected in the project |
+| `motion` | React and the library Motion | Reference. MIT, needs a project of that kind |
+| `taste-skill` | Interface, resources and build scenarios | Reference. Rights to the enclosed materials are not confirmed |

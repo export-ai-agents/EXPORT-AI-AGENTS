@@ -1,18 +1,18 @@
-# Короткая памятка
-- Вместо удаления перенеси файл в {{QUARANTINE_DIR}}. Запиши дату, путь и причину в {{QUARANTINE_LOG}}.
-- Секреты храни в менеджере паролей. Не выводи их в чат, команды, файлы или Git.
-- Без согласия не передавай личные данные. Для проб используй отдельную рабочую папку.
-- Не обходи защиту Windows и хуки. Перед правкой настроек проверь резервную копию.
-- Скрипты .ps1 с кириллицей сохраняй в UTF-8 с BOM. Проверь разбор через Parser.ParseFile.
-- Читай русский текст с `-Encoding UTF8`. Сверяй кодировку внешнего вывода. Хук на Python — `reconfigure(encoding="utf-8")`.
-- Используй `-LiteralPath` для точных путей. Фильтруй через `Where-Object`, без `-Include`.
-- Python запускай только из файла .py с ограничением времени. Не используй `-` и `-c`.
-- Бери Python проекта. Задавай окружение до импорта. При `-I` проверь пути модулей.
-- До крупных правок создай точку отката. Сверь чужие правки через `git status --short -- <folder>`.
-- Используй `git -C <полный путь>`. При ошибке останови цепочку. Добавляй только нужные файлы.
-- Сохраняй исходные переводы строк. Сверь `git ls-files --eol` и `git diff --stat`.
-- Изолируй тесты от рабочих данных, облака и реальных документов. Подмени пути до импорта.
-- Перед коммитом проверь хуки и TEMP/TMP. Тестируй границы, пустые данные и все пути вызова.
-- Автор не проверяет свой код. После этапа координатор обновляет `work_state.md`. Перед сменой чата подготовь `handoff`.
-- Используй отдельный профиль агента. Проверяй сайты через `--headless=new` с отдельной папкой данных.
-- После 2–3 повторов добавь автоматическую проверку.
+# Short list of lessons
+- Instead of deleting, move the file to {{QUARANTINE_DIR}}. Write the date, the path and the reason to {{QUARANTINE_LOG}}.
+- Keep secrets in a password manager. Do not print them in the chat, commands, files or Git.
+- Do not pass on personal data without consent. For experiments use a separate working folder.
+- Do not get around the protection of Windows or the hooks. Before changing settings check the backup.
+- Save .ps1 scripts with letters outside English as UTF-8 with BOM. Check them with Parser.ParseFile.
+- Read such text with `-Encoding UTF8`. Check the encoding of the output of other programs. A Python hook needs `reconfigure(encoding="utf-8")`.
+- Use `-LiteralPath` for exact paths. Filter with `Where-Object`, without `-Include`.
+- Run Python only from a .py file with a time limit. Do not use `-` and `-c`.
+- Use the Python of the project. Set the environment before the import. With `-I` check the paths of the modules.
+- Before large edits make a restore point. Check for changes made by others with `git status --short -- <folder>`.
+- Use `git -C <full path>`. On an error stop the chain. Add only the files you need.
+- Keep the original line endings. Check `git ls-files --eol` and `git diff --stat`.
+- Isolate tests from working data, the cloud and real documents. Replace the paths before the import.
+- Before a commit check the hooks and TEMP/TMP. Test the borders, empty data and every way of calling.
+- The author does not review their own code. After a stage the coordinator updates `work_state.md`. Before changing the chat prepare a `handoff`.
+- Use a separate profile for the agent. Check websites with `--headless=new` and a separate data folder.
+- After 2–3 repeats add an automatic check.
