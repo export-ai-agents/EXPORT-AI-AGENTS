@@ -15,10 +15,13 @@ $TaskName = 'Claude Orca Shutdown'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $script = Join-Path $dir 'watchdog.ps1'
 
-function Stop-Watchdog {
+function Get-Watchdog {
     Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
-        Where-Object { $_.CommandLine -and $_.CommandLine -like "*-File `"$script`"*" -and $_.CommandLine -notlike '*-LoadOnly*' } |
-        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; "Остановлен сторож PID $($_.ProcessId)" }
+        Where-Object { $_.CommandLine -and $_.CommandLine -like "*-File `"$script`"*" -and $_.CommandLine -notlike '*-LoadOnly*' }
+}
+
+function Stop-Watchdog {
+    Get-Watchdog | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; "Остановлен сторож PID $($_.ProcessId)" }
 }
 
 if ($Uninstall) {
@@ -44,7 +47,17 @@ Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $trigger -Se
     -Description "Закрывает агентов (Claude, Codex, Gemini) и фоновую службу Orca, когда окно Orca закрыто. Папка: $dir" -Force | Out-Null
 "Задача «$TaskName» поставлена (вход в Windows, без прав администратора)"
 Stop-Watchdog
-Start-ScheduledTask -TaskName $TaskName
-Start-Sleep -Seconds 4
-$running = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -and $_.CommandLine -like "*-File `"$script`"*" }
-if ($running) { "Сторож работает: PID $(@($running)[0].ProcessId)" } else { "ВНИМАНИЕ: сторож не запустился — смотри watchdog.log" }
+# Пока старая копия завершается, планировщик молча пропускает запуск (IgnoreNew): ждём её конца, потом пробуем до 3 раз.
+$until = (Get-Date).AddSeconds(15)
+while ((Get-Date) -lt $until -and ((Get-ScheduledTask -TaskName $TaskName).State -eq 'Running' -or @(Get-Watchdog).Count)) { Start-Sleep -Milliseconds 300 }
+if (@(Get-Watchdog).Count) { "ВНИМАНИЕ: старый сторож не остановился за 15 с, новый не запущен"; exit 1 }
+$running = @()
+for ($try = 1; $try -le 3 -and -not $running.Count; $try++) {
+    Start-ScheduledTask -TaskName $TaskName
+    $until = (Get-Date).AddSeconds(6)
+    do { Start-Sleep -Milliseconds 300; $running = @(Get-Watchdog) } while (-not $running.Count -and (Get-Date) -lt $until)
+}
+if (-not $running.Count) { "ВНИМАНИЕ: сторож не запустился за 3 попытки — смотри watchdog.log"; exit 1 }
+Start-Sleep -Seconds 2   # запустился и сразу упал — тоже не работает
+if (-not @(Get-Watchdog).Count) { "ВНИМАНИЕ: сторож запустился и сразу остановился — смотри watchdog.log"; exit 1 }
+"Сторож работает: PID $($running[0].ProcessId)"

@@ -377,6 +377,10 @@ class Updater:
                     raise UpdateError(f"Версия {title} поставлена, но проверка не закончилась. Вернуть прежнюю: --undo --consent") from None
                 back = step[0] != "--apply" or self.cancel_unfinished()
                 raise UpdateError(f"Установка {title} длилась слишком долго и прервана. " + (f"Осталась {self.title}" if back else "❗ Часть файлов могла измениться. Запустите --undo --consent")) from None
+            if step[0] == "--dry-run" and not done.returncode:
+                # Already done when the person reads it, so the heading about «nothing is written yet» goes away.
+                rows, _, rest = done.stdout.partition("\n")[2].partition("\nКопии прежних файлов")
+                changes = "\n".join(["Список изменений этого обновления:", rows, *(line for line in rest.splitlines() if line.startswith("❗"))])
             if done.returncode:
                 said = (done.stdout + done.stderr).strip()[-1500:]
                 print(said)
@@ -385,6 +389,7 @@ class Updater:
                 if "Конфликт с локальным файлом" in said:
                     raise UpdateError(f"Осталась {self.title}: вы меняли файл набора, он назван выше. Переименуйте его, повторите обновление и перенесите свои правки в файл правил своей программы, вне блока AI-RULES-KIT")
                 raise UpdateError(f"Версия {title} не поставлена. " + ("Файлы набора проверьте: --undo --consent вернёт прежнюю" if step[0] == "--check" else f"Осталась {self.title}"))
+        print(changes)
         print(f"Готово: было {self.title}, стало {title}. Откройте новый чат, чтобы ИИ прочитал новые правила.")
         print("Вернуть прежнюю: попросите ИИ или запустите эту программу с ключами --undo --consent")
         return 0

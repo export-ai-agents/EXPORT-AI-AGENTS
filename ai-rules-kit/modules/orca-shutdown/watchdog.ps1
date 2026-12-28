@@ -38,7 +38,9 @@ param(
     [switch]$LoadOnly,                # для тестов
     [string]$OrcaImage = 'Orca.exe',
     [string[]]$OrcaExtraImages = @('orca-sidecar.exe'),
-    [string]$DaemonRegex = 'daemon-entry\.js',
+    [string]$OrcaNameRegex = '^orca-(runtime|terminal-host)[\w-]*\.exe$',   # с Orca 1.4.321 служба — orca-runtime-<код>.exe
+    [string]$OrcaPathRegex = '\\orca[^\\]*\\',   # и лежит в папке Orca: чужая программа с похожим именем не подходит
+    [string]$DaemonRegex = 'daemon-entry(\.js)?(\s|"|$)',
     [string]$HelperRegex = '--type=|\.js(\s|"|$)',
     [string[]]$Apps = @(
         'Claude (приложение)=\\WindowsApps\\Claude_',
@@ -117,12 +119,15 @@ function Test-Protected($P) {
     return $false
 }
 
+function Test-OrcaName($P) {
+    ($P.Name -ieq $OrcaImage) -or ($OrcaExtraImages -contains $P.Name) -or ($OrcaNameRegex -and $P.Name -match $OrcaNameRegex -and $P.Path -match $OrcaPathRegex)
+}
+
 # Член белого списка: процесс приложения (ключ в $Members) или известное имя. Защищённые — никогда.
 function Test-Allowed($P, $Members = $null) {
     if (Test-Protected $P) { return $false }
     if ($Members -and $Members.ContainsKey((Get-Key $P))) { return $true }
-    if ($P.Name -ieq $OrcaImage) { return $true }
-    foreach ($n in $OrcaExtraImages) { if ($P.Name -ieq $n) { return $true } }
+    if (Test-OrcaName $P) { return $true }
     foreach ($n in $AgentImages) { if ($P.Name -ieq $n) { return $true } }
     return $false
 }
@@ -157,13 +162,13 @@ function Get-Descendants($Procs, $Roots) {
 # ---------- Orca ----------
 function Get-OrcaState($Procs) {
     $orca = @($Procs | Where-Object { $_.Name -ieq $OrcaImage })
-    $daemons = @($orca | Where-Object { $_.Cmd -match $DaemonRegex })
+    $daemons = @($Procs | Where-Object { (Test-OrcaName $_) -and $_.Cmd -match $DaemonRegex })
     $main = @($orca | Where-Object { $_.Cmd -notmatch $DaemonRegex -and $_.Cmd -notmatch $HelperRegex })
     [pscustomobject]@{ Main = $main; Daemons = $daemons }
 }
 
 function Get-OrcaAll($Procs) {
-    @($Procs | Where-Object { $n = $_.Name; ($n -ieq $OrcaImage) -or ($OrcaExtraImages | Where-Object { $_ -ieq $n }) })
+    @($Procs | Where-Object { Test-OrcaName $_ })
 }
 
 # Ключи всех процессов Orca и её потомков — их не считаем частью других приложений.

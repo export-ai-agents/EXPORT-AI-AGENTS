@@ -7,8 +7,10 @@
   task <проект> <номер> --agent <ИИ>     — задача в своей копии проекта и своей ветке
   next --handoff <файл>                  — продолжить работу этой вкладки в новой
   guard <проект>                         — сторож: Orca не удалит копию с несохранённой работой
+  marks [--main 🏠] [--ready none] …     — показать или сменить знаки; --reset — как выбрано при настройке
 
-Имя вкладки: «001 · ✅ Сайт». ✅ главная вкладка, ⚠️ ждёт человека, ⏳ работает, ❌ можно закрыть.
+Имя вкладки: «001 · ⭐⏳ Сайт». Сначала знак главной вкладки, за ним — что сейчас с чатом.
+⭐ главная, ⏳ работает, 🔔 ждёт человека, 🚨 работает и ждёт, ❌ можно закрыть. Каждый знак можно сменить.
 Вкладку, которую переименовал человек, программа больше не трогает.
 Код выхода: 0 — готово, 1 — ошибка. Команда hook (её вызывает Claude Code) всегда выходит с 0 и молчит.
 """
@@ -27,9 +29,16 @@ import time
 WINDOWS = os.name == "nt"
 HOME = Path.home() / ".ai-rules-kit" / "orca-look"
 NUMBER = re.compile(r"^(\d{3,}) · ")
-CLOSE, ASK, BUSY, MAIN = "❌ можно закрыть", "⚠️ ", "⏳ ", "✅ "
+CLOSED = "можно закрыть"
+MARKS = {"main": "⭐", "busy": "⏳", "ask": "🔔", "both": "🚨", "ready": "", "closed": "❌"}  # пусто — без знака, только у ready
+MARK_NAMES = {"main": "главная вкладка", "busy": "работает", "ask": "ждёт ответа", "both": "работает и ждёт ответа",
+              "ready": "ответ готов", "closed": CLOSED}
+PICT = "[\u2190-\u2bff\u3030\u303d\u3297\u3299\U0001f000-\U0001faff]"
+EMOJI = re.compile(f"(?:[\U0001f1e6-\U0001f1ff]{{2}}|{PICT}[\ufe0f\U0001f3fb-\U0001f3ff]?(?:\u200d{PICT}\ufe0f?)*)")
 BUSY_FOR = {"turn": 6 * 3600, "helpers": 3 * 3600, "jobs": 3600}  # с: дольше ⏳ без новых событий не висит
 BUSY_AFTER = 5  # с: короткий ответ не должен мигать
+LAUNCHED = 4  # с: первое сообщение раньше — вкладку открыла программа. Больше нельзя: человек успевает написать короткое
+RESUMED = 30  # с: чат открыли снова, а ⏳ старше — ответ оборвался вместе с Orca
 EVENTS = {"SessionStart": None, "UserPromptSubmit": None, "Stop": None, "StopFailure": None, "Interrupt": None,
           "SessionEnd": None, "PreToolUse": "AskUserQuestion", "PostToolUse": "AskUserQuestion"}
 AGENTS = {"claude": "Claude", "codex": "Codex", "antigravity": "Antigravity", "gemini": "Gemini"}
@@ -112,7 +121,7 @@ def load():
         raise Problem(f"файл состояния испорчен: {path}") from None
     if not isinstance(data, dict):
         raise Problem(f"файл состояния испорчен: {path}")
-    for key, empty in (("on", False), ("start", ""), ("settings", []), ("old", []), ("spaces", {}), ("chats", {}), ("renamed", {})):
+    for key, empty in (("on", False), ("start", ""), ("settings", []), ("old", []), ("spaces", {}), ("chats", {}), ("renamed", {}), ("marks", {}), ("main_at", {})):
         data.setdefault(key, empty)
     return data
 
@@ -192,27 +201,73 @@ def only_git(here):
                       "Возьми для проекта другую папку. Или пусть человек уберёт эту из списка проектов Orca, потом повтори")
 
 
+# ── Знаки ────────────────────────────────────────────────────────────────
+
+def check_marks(marks):
+    """Каждый знак — один смайлик, все разные. Без знака может быть только «ответ готов»."""
+    if not isinstance(marks, dict) or set(marks) - set(MARKS):
+        raise Problem("знаки: есть незнакомое состояние")
+    for key, value in marks.items():
+        if not isinstance(value, str) or not (value == "" and key == "ready" or EMOJI.fullmatch(value)):
+            raise Problem(f"знак «{MARK_NAMES[key]}»: нужен один смайлик, без букв и цифр")
+    full = {**MARKS, **marks}
+    seen = {}
+    for key, value in full.items():
+        plain = value.replace("\ufe0f", "")
+        if plain and plain in seen:
+            raise Problem(f"один и тот же знак {value} у «{MARK_NAMES[seen[plain]]}» и «{MARK_NAMES[key]}»")
+        seen[plain] = key
+    return full
+
+
+def chosen_marks():
+    """marks.json рядом с программой кладёт установщик: это выбор на странице настройки. Нет файла — обычные знаки."""
+    try:
+        return check_marks(json.loads((Path(__file__).resolve().parent / "marks.json").read_text(encoding="utf-8")))
+    except FileNotFoundError:
+        return dict(MARKS)
+    except (ValueError, OSError, Problem) as problem:  # знаки — удобство: из-за них чат не должен остаться без имени
+        log(f"marks.json: {problem}")
+        return dict(MARKS)
+
+
+def marks_of(state):
+    """Выбор на странице и поверх него то, что человек сменил командой marks."""
+    chosen, own = chosen_marks(), dict(state["marks"])
+    while own:
+        try:
+            return check_marks({**chosen, **own})
+        except Problem as problem:  # новый выбор на странице совпал со знаком из команды: уступает только этот знак
+            page = {v.replace("\ufe0f", "") for k, v in chosen.items() if k not in own and v}
+            clash = [k for k, v in own.items() if v.replace("\ufe0f", "") in page]
+            log(f"marks: {problem}")
+            own = {k: v for k, v in own.items() if k not in clash} if clash else {}
+    return chosen
+
+
 # ── Имена вкладок ────────────────────────────────────────────────────────
 
-def title(chat, now=None):
+def looks_busy(chat, now=None):
+    return bool(chat.get("busy")) and (now or time.time()) - chat.get("busy_since", 0) >= BUSY_AFTER * 0.9
+
+
+def title(chat, marks, now=None):
     """Имя вкладки целиком следует из того, что о ней известно."""
-    now = now or time.time()
     if chat.get("closed"):
-        rest = CLOSE
-    else:
-        busy = chat.get("busy") and now - chat.get("busy_since", 0) >= BUSY_AFTER * 0.9
-        rest = (ASK if chat.get("ask") else BUSY if busy else MAIN if chat.get("main") else "") + chat["text"]
-    return f"{chat['number']:03d} · {rest}"
+        return f"{chat['number']:03d} · {marks['closed']} {CLOSED}"
+    busy, ask = looks_busy(chat, now), chat.get("ask")
+    signs = (marks["main"] if chat.get("main") else "") + marks["both" if busy and ask else "ask" if ask else "busy" if busy else "ready"] * bool(ask or busy or chat.get("used"))
+    return f"{chat['number']:03d} · {signs}{' ' if signs else ''}{chat['text']}"
 
 
 def sync(state, sessions, agents=None):
     """Привести имена в соответствие. Вкладка с чужим именем больше не наша."""
-    failed = []
+    failed, marks = [], marks_of(state)
     for session in sessions:
         chat = state["chats"].get(session)
         if not chat or chat.get("hands_off"):
             continue
-        want = title(chat)
+        want = title(chat, marks)
         if want == chat.get("title") and not chat.get("pending"):
             continue
         try:
@@ -249,6 +304,21 @@ def has_main(state, space, agents):
     """Главная вкладка ещё открыта? Пустой вкладки в списке Orca нет, поэтому первый час верим записи."""
     return any(c.get("main") and not c.get("hands_off") and c["space"] == slashes(space) and (s in agents or time.time() - c["first"] < 3600)
                for s, c in state["chats"].items())
+
+
+def take_main(state, session, at):
+    """Человек написал в этой вкладке — теперь она главная. -> вкладки, у которых знак снят."""
+    chat = state["chats"][session]
+    if chat.get("closed") or chat.get("hands_off") or at < state["main_at"].get(chat["space"], 0):
+        return []
+    if not chat.get("used") and at / 1e9 - chat["first"] < LAUNCHED:
+        return []
+    state["main_at"][chat["space"]] = at
+    before = [s for s, c in state["chats"].items() if s != session and c["space"] == chat["space"] and c.get("main")]
+    for other in before:
+        state["chats"][other]["main"] = False
+    chat["main"] = True
+    return before
 
 
 def name_new(state, session, claude_id, cwd):
@@ -308,12 +378,12 @@ def working(tasks):
 
 
 def flags(data):
-    """-> (ждёт человека, кто работает). None — не менять. Конец ответа ⚠️ только ставит: вопрос мог ждать раньше."""
+    """-> (ждёт человека, кто работает). None — не менять. Конец ответа 🔔 только ставит: вопрос мог ждать раньше."""
     event = data.get("hook_event_name")
     if event in ("PreToolUse", "PostToolUse"):
         if data.get("tool_name") != "AskUserQuestion":
             return None, None
-        return (True, None) if event == "PreToolUse" else (False, "turn")
+        return (True, "off") if event == "PreToolUse" else (False, "turn")  # пока висит вопрос, ИИ стоит
     if event == "Stop":
         return asks(data.get("last_assistant_message")) or None, working(data.get("background_tasks"))
     if event == "UserPromptSubmit":  # служебное сообщение (итог фоновой работы) — не ответ человека
@@ -364,6 +434,9 @@ def event(session, claude_id="", at=0, source=None, cwd="", ask=None, busy=None)
             if chat["ids"] and source in (None, "startup"):
                 return
             chat["ids"] = [*chat["ids"], claude_id][-50:]
+        if source == "resume" and chat.get("busy") and at - chat.get("busy_at", 0) > RESUMED * 1e9:
+            busy = "off"  # Orca закрыли посреди ответа: конец ответа уже не придёт
+        before = take_main(state, session, at) if ask is False else []  # False — ответ или сообщение самого человека
         if ask is not None and at >= chat.get("ask_at", 0):
             chat.update(ask=ask, ask_at=at)
         if busy and at >= chat.get("busy_at", 0):
@@ -375,8 +448,8 @@ def event(session, claude_id="", at=0, source=None, cwd="", ask=None, busy=None)
         for other in late:
             state["chats"][other]["busy"] = ""
         save(state)
-        sync(state, [session, *(s for s in late if s != session)])
-        wait = busy and busy != "off" and not title(chat).partition(" · ")[2].startswith(BUSY)
+        sync(state, dict.fromkeys([session, *before, *late]))
+        wait = busy and busy != "off" and not looks_busy(chat)
     if wait:
         time.sleep(BUSY_AFTER)
         with locked():
@@ -470,6 +543,28 @@ def change_settings(path, change):
 
 
 # ── Команды ──────────────────────────────────────────────────────────────
+
+def marks(changes, reset=False):
+    """Показать знаки или сменить. Открытые вкладки сразу получают новые, имена от человека остаются."""
+    failed = []
+    with locked():
+        state = load()
+        if reset or changes:
+            own = {**({} if reset else state["marks"]), **changes}  # только своё: остальное и дальше идёт со страницы
+            check_marks({**chosen_marks(), **own})
+            state["marks"] = own
+            save(state)
+            if state["on"]:
+                agents = tabs()
+                failed = sync(state, [s for s in state["chats"] if s in agents], agents)
+        now = marks_of(state)
+    for key in [k for k, v in state["marks"].items() if now[k] != v]:
+        print(f"Знак {state['marks'][key]} «{MARK_NAMES[key]}» не действует: на странице настройки он выбран для другого состояния")
+    for key, name in MARK_NAMES.items():
+        print(f"{now[key] or '—'}  {name} (--{key})")
+    if failed:
+        raise Problem("знаки сохранены, но не все имена поменялись: " + "; ".join(dict.fromkeys(failed)))
+
 
 def safe_folder(value, what="Папка"):
     folder = Path(os.path.abspath(os.path.expanduser(value)))
@@ -727,6 +822,10 @@ def main(argv=None):
     p.add_argument("--handoff", required=True)
     p.add_argument("--agent")
     sub.add_parser("guard").add_argument("folder")
+    p = sub.add_parser("marks")
+    p.add_argument("--reset", action="store_true")
+    for key, name in MARK_NAMES.items():
+        p.add_argument("--" + key, metavar="ЗНАК", help=name + (". none — без знака" if key == "ready" else ""))
     sub.add_parser("hook")
     p = sub.add_parser("event")
     p.add_argument("--session", required=True)
@@ -755,6 +854,8 @@ def main(argv=None):
             following(a.handoff, a.agent)
         elif a.mode == "guard":
             guard(a.folder)
+        elif a.mode == "marks":
+            marks({k: "" if k == "ready" and getattr(a, k) == "none" else getattr(a, k) for k in MARKS if getattr(a, k) is not None}, a.reset)
         else:
             event(a.session, a.claude_id, a.at, a.source, a.cwd, a.ask and a.ask == "on", a.busy)
         return 0

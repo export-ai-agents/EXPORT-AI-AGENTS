@@ -118,6 +118,12 @@ def main(kit_zip, card_path):
     steps.append(run(tools / "git_point.py", "back", *steps[1][1].split()[1:2], "--consent", "--repo", project))
     check("точка возврата Git возвращает файл", not any(code for code, _ in steps) and (project / "a.txt").read_bytes() == b"one\n", "\n".join(text for _, text in steps))
 
+    settings = [subprocess.run(["git", "config", key, value], cwd=project, capture_output=True).returncode for key, value in (("user.name", "T"), ("user.email", "t" + chr(64) + "localhost"))]
+    code, text = run(tools / "commit_title.py", "install", "--repo", project, "--code", "SITE", "--consent")
+    done = subprocess.run(["git", "commit", "-q", "--allow-empty", "-m", "140: проба"], cwd=project, capture_output=True, text=True, encoding="utf-8")
+    found, title = run(tools / "commit_title.py", "find", "SITE/140", "--repo", project)
+    check("заголовок записи Git по номеру", (settings, code, done.returncode, found) == ([0, 0], 0, 0, 0) and "SITE/P0/140 · проба" in title, text + done.stderr + title)
+
     # After V comes EAIA: the walk from the old numbers to the new ones is checked as well.
     line, digits = re.fullmatch(r"(VT |V|EAIA )([\d.]+)", card["title"]).groups()
     parts = digits.split(".")

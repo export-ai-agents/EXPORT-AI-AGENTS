@@ -11,12 +11,12 @@
     "project files",
     "local settings"
   ],
-  "exported_at": "2026-12-26T00:53:26+03:00",
+  "exported_at": "2026-12-28T15:44:13+03:00",
   "files": [
     {
-      "bytes": 19280,
+      "bytes": 21476,
       "path": "CHAT_QUESTIONS.md",
-      "sha256": "bf0649f1ea2fcd925086a17f790bdf26be11a7146932e31f1ceb9bb87d65111c"
+      "sha256": "014942d4ed7d5bfea27c6af12faa13e5a88041fe8d5ae697d32068586b98f239"
     },
     {
       "bytes": 11825,
@@ -24,94 +24,109 @@
       "sha256": "f867ceb0cf45dbc33ad59e6aa8c48475fada2a871f10642ec619db9c3e13e803"
     },
     {
-      "bytes": 7041,
+      "bytes": 7024,
       "path": "INSTALL_APP.md",
-      "sha256": "7d06fef140f7aa5964dc7fc4e109319c8110d23ac36cec822a80586a3a7820cb"
+      "sha256": "7aa5f9d5f381cbb4892c8d3564c37497fb4e13b5ed4b680684c5c80c3bd5663d"
     },
     {
-      "bytes": 9146,
+      "bytes": 9972,
       "path": "ONBOARDING.md",
-      "sha256": "fa6c5291b9a847c6f7d03f2d05ed8d3e30f55661d0a0d821a815973e8977a70e"
+      "sha256": "075a4cbabafe834644c993ecc7b181cbf67101472af0ff71b1ef5dd622a10b6f"
     },
     {
-      "bytes": 6457,
+      "bytes": 6473,
       "path": "ONEFILE_PROMPT.md",
-      "sha256": "84b07c275bc694835fb68d333d823a7c7bb398639756ebf06a7f3fdf18afbf4e"
+      "sha256": "64874c2afa2ae2c09674497196ebcb9e22470a56758cc297419d5cda7d41294e"
     },
     {
-      "bytes": 5300,
+      "bytes": 5478,
       "path": "OPTIMIZE_EXISTING.md",
-      "sha256": "0562662c675a41a7fff24a6ace20c6dfcd624944df241152d339eb3b5e3b3d11"
+      "sha256": "3fc4dc8aa33378a4449252e7d5e456cac39f7060de6388900cea8ea1080747d0"
     },
     {
-      "bytes": 7711,
+      "bytes": 13947,
       "path": "README.md",
-      "sha256": "3f3c3907c6b963fec75b06f100b4e06c7bd98c2f742a020fe9e0b075ab246512"
+      "sha256": "d8436bb8d7762fe29ca72ca27e714b31ff4d328f076d08f78fb3c71ba8b584ca"
     },
     {
-      "bytes": 4661,
+      "bytes": 4945,
       "path": "README_RU.md",
-      "sha256": "6ffd04c48060f9a04f5926f7ebb80715641e869c1f9f2c5b569c443bba130ea4"
+      "sha256": "6271315385643db25eb51e14b6c7a01b2ee9f2c4750df2509218371bef53be8e"
     },
     {
-      "bytes": 26361,
+      "bytes": 1054609,
+      "path": "START.html",
+      "sha256": "4bc7e4655d5044af69c9a49f91ab5c3b02dd114a4106c1a49b1db356bab73e0a"
+    },
+    {
+      "bytes": 29284,
       "path": "START_HERE.md",
-      "sha256": "d57d4e753c5897783f4aa1cf08b1455f598ccea51749e90f1e3c90da8c9dd9ca"
+      "sha256": "a33e2979333d95e2d1ea6c3a3ef691f9f570ba8f2fd2c3e8dcac050a5094630e"
     },
     {
-      "bytes": 7277,
+      "bytes": 8109,
       "path": "adapters/claude/CLAUDE.snippet.md",
-      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
+      "sha256": "b2c685227137b355f23a0f9b7177b39642bc847dbf2eae77ba62bc8cb2e415f2"
     },
     {
-      "bytes": 7277,
+      "bytes": 8109,
       "path": "adapters/codex/AGENTS.snippet.md",
-      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
+      "sha256": "b2c685227137b355f23a0f9b7177b39642bc847dbf2eae77ba62bc8cb2e415f2"
     },
     {
-      "bytes": 7277,
+      "bytes": 8109,
       "path": "adapters/cursor/cursorrules.md",
-      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
+      "sha256": "b2c685227137b355f23a0f9b7177b39642bc847dbf2eae77ba62bc8cb2e415f2"
     },
     {
-      "bytes": 7277,
+      "bytes": 8109,
       "path": "adapters/gemini/GEMINI.snippet.md",
-      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
+      "sha256": "b2c685227137b355f23a0f9b7177b39642bc847dbf2eae77ba62bc8cb2e415f2"
     },
     {
-      "bytes": 7277,
+      "bytes": 8109,
       "path": "adapters/generic/SYSTEM_PROMPT.md",
-      "sha256": "c4776ff2f70c1ed785f2af39ef9b4f0dd3a8fb78a556466d5b2b2b6e33e6b3e0"
+      "sha256": "b2c685227137b355f23a0f9b7177b39642bc847dbf2eae77ba62bc8cb2e415f2"
     },
     {
-      "bytes": 1291,
+      "bytes": 6592,
+      "path": "adapters/personal/SNIPPET.md",
+      "sha256": "5167062b0943234670e33add600748c73defb1c5887918302eb72a8a6f834dd5"
+    },
+    {
+      "bytes": 8097,
+      "path": "adapters/projects/SNIPPET.md",
+      "sha256": "f614dc35f382cd7c25f89534ca2bb90f6797cd5cabd5033f7008506840b53503"
+    },
+    {
+      "bytes": 1544,
       "path": "agents/code-reviewer.md",
-      "sha256": "56c530b268299e6a9af02c3c31c076fb897e8773e787959a4e5f9f09797b98d7"
+      "sha256": "99c36d8fce9ee17a79383c1fc934b1ed62ec31a9ca39738e9528fc4f87d7eb19"
     },
     {
-      "bytes": 1047,
+      "bytes": 1300,
       "path": "agents/planner.md",
-      "sha256": "e6c00e797ba1ab396e87fa2edc14aaded391fea332021c80137507efa9be1212"
+      "sha256": "67d517331a30216bd022dafd37777042522096759ba1e66ac07ed4ea9af1052c"
     },
     {
-      "bytes": 1224,
+      "bytes": 1477,
       "path": "agents/proverka-oshibok.md",
-      "sha256": "25aff3e16347c67130b37f8932a06c150f5c2dd0181764853fab58dca662acc8"
+      "sha256": "7773efe337e50cbce77a0230d05fceb128e43b09230751d968984f56b62e5f39"
     },
     {
-      "bytes": 1563,
+      "bytes": 1816,
       "path": "agents/proverka-tz.md",
-      "sha256": "aa2f190fe4f6be0950b206218e32da3ee5746ba12c8ef5712d74b6a400e8cd34"
+      "sha256": "6133a6935864c15ca678c3a094c25a4f3405e2fe75629fdb1c37b47d0e963fbc"
     },
     {
-      "bytes": 1123,
+      "bytes": 1376,
       "path": "agents/security-reviewer.md",
-      "sha256": "59c056e6143e1d9a5e8ecab9a2260b1c3ea4a27fe22b89727c982f48410d1116"
+      "sha256": "2019b0f98fc593e7eb0631946738de3aa01acaedd03349af41dba727fcc8d5f6"
     },
     {
-      "bytes": 1052,
+      "bytes": 1305,
       "path": "agents/silent-failure-hunter.md",
-      "sha256": "44ea90b409992e82aa4e3b7ece20ec1bd04c7abf5001b05b42b8434f4f9e519f"
+      "sha256": "9993aff48fda235c1a4734c983f1c6b6ff9dead94ce59fd9759b9da6377e0055"
     },
     {
       "bytes": 513,
@@ -129,9 +144,9 @@
       "sha256": "25dc3560d2db6ad93298877c1d56dcb777d354d4d71ba1bbe6850d88a89dfccc"
     },
     {
-      "bytes": 9590,
+      "bytes": 11071,
       "path": "modules/orca-look/README.md",
-      "sha256": "4e982046a090a31c144580a1324d6de4cdcbf48d6ccb17c3c8308c83ae0cf288"
+      "sha256": "691efc015f5aa2f1cbfa0686ca469990bdebb87b918aab91b08a23f3a80359d3"
     },
     {
       "bytes": 8442,
@@ -139,9 +154,9 @@
       "sha256": "7c8f3a6f5a0f25d07dfb7c47dfefbceadcc276d3f99a89e390c35d130cacb655"
     },
     {
-      "bytes": 41389,
+      "bytes": 48263,
       "path": "modules/orca-look/orca_look.py",
-      "sha256": "23f343d5a3a070234f6597aa0a864d324e9cd3df4c9f74fc80dcf8ee57026a24"
+      "sha256": "1ca294d97620bd062c450aa294a953f791d8cd1037b05b02d61098a7ff4d6720"
     },
     {
       "bytes": 6708,
@@ -154,9 +169,9 @@
       "sha256": "27f7a58136564811eab1284f4b13c10a77c8de6024b79a8a6e94d10e3d70564f"
     },
     {
-      "bytes": 3455,
+      "bytes": 4413,
       "path": "modules/orca-shutdown/install.ps1",
-      "sha256": "b38535473631bdb00e07f5a0e66bdf103abf5d6a7f10d0aa55aa675234e411f0"
+      "sha256": "bfbebfdfe889921aad0299aad7d9f0ed3f0d25ba42b482b24e923d5045cfafc1"
     },
     {
       "bytes": 6349,
@@ -184,14 +199,14 @@
       "sha256": "b75dcf67b698d6221d9cd8156d4741ad5c52fad63f635921abbe159d63a83634"
     },
     {
-      "bytes": 18558,
+      "bytes": 19704,
       "path": "modules/orca-shutdown/tests/test_watchdog.ps1",
-      "sha256": "2e096bef99a4013ac82938ccfa69f65ae6ff4b9fa4cb65faa3fadcdbd2036924"
+      "sha256": "441d76b43af504ce7bee4c6b5b491ae1d26d1abe6cb9da8d83fe7bbb1d63c570"
     },
     {
-      "bytes": 26338,
+      "bytes": 26716,
       "path": "modules/orca-shutdown/watchdog.ps1",
-      "sha256": "e05a3a62cb314cb4566a2eacd92b829290f28a6f7c0b2900fb20e596dd4b6da1"
+      "sha256": "15aa47dce378d9534f1034f62afbc2e925fb1213f13cd6e92d0fbb99bdae5c48"
     },
     {
       "bytes": 3097,
@@ -339,19 +354,19 @@
       "sha256": "f17d4a1bb9f9f0db12fa59aeda4b26030a994d18bd6a745e934f7e970c52b928"
     },
     {
-      "bytes": 816,
+      "bytes": 878,
       "path": "profile.template.json",
-      "sha256": "50fb9257ac4ef24f3880aeb8cc9c19f0ec4f7dbe72f9ae4252e15a8668848bbe"
+      "sha256": "7dd152c4d65db0587a04d61bcd3680807be862bc4544e06bb7db17e2ef3c7095"
     },
     {
-      "bytes": 2943,
+      "bytes": 3422,
       "path": "rules/communication-style.md",
-      "sha256": "fd2f545a2e847d836108849b37aa45b0d301667740e740697fde154a0ab7a021"
+      "sha256": "a23e6498fe3e76728fa0025795866c1692abaefd665967079ac107ed04808e45"
     },
     {
-      "bytes": 5153,
+      "bytes": 5506,
       "path": "rules/core-rules.md",
-      "sha256": "1ea92839978abb6c26c1959152496733cdce8713ad04f92ebca7918c1cbb0716"
+      "sha256": "5cbc91d71eb88f03990112536e10bdd2d1e55d65f445c90c15c31ded5fd7f6c4"
     },
     {
       "bytes": 3403,
@@ -359,9 +374,9 @@
       "sha256": "816ceeb364f8ba86e4bf4bb132a7793843331e8d3edf7f7bd10b7d9109e83020"
     },
     {
-      "bytes": 2838,
+      "bytes": 4574,
       "path": "rules/git.md",
-      "sha256": "2de6f1f6328a2b1787d98e4da4743040ef699cfbd6ed06aec75b0a4eae8806a7"
+      "sha256": "436e02f6aa9ad1b3d82ecee512c29e17bbfc240d7371975ac83e11d2efbea45f"
     },
     {
       "bytes": 3565,
@@ -384,9 +399,9 @@
       "sha256": "67ab0db4a1ebe16b446174356328ab74f0543a7754cda21705b0f1e7874623fe"
     },
     {
-      "bytes": 6136,
+      "bytes": 6852,
       "path": "rules/workflow-pipeline.md",
-      "sha256": "6fe3890edfa81969bf0df8e03e47b4689a33e6c554572cc2660f37bfde62d30a"
+      "sha256": "d851a4091b801a6199b34859932452251c4c288022461c0e1d79c44aa2de0eb4"
     },
     {
       "bytes": 6352,
@@ -444,6 +459,11 @@
       "sha256": "fdaa128305d37171d5d19eb43099aa336d5294ddd0eca47ca7d0622cf02c3b61"
     },
     {
+      "bytes": 26641,
+      "path": "tools/commit_title.py",
+      "sha256": "898b1690483c22ad0d0254afcdbac5e525b05163711e306b8f996fddbbdce41d"
+    },
+    {
       "bytes": 28007,
       "path": "tools/compare_dashboard.py",
       "sha256": "93c5ec22374058ccc693133971d8215dbdf535287413200284e531375b0d8fd6"
@@ -452,6 +472,11 @@
       "bytes": 22305,
       "path": "tools/compare_report.py",
       "sha256": "dd2a3c5d2e586fbbc47d963dd4565708bc33eaa9a6df072eca6ca4cc7fe233ba"
+    },
+    {
+      "bytes": 15436,
+      "path": "tools/compare_rules.py",
+      "sha256": "48b2fceef3ee040e2bceb26ab74680390c3847ed62ceb4073c8e0a3c3176f56f"
     },
     {
       "bytes": 33539,
@@ -464,14 +489,14 @@
       "sha256": "4e0fb67503b71daf74ad10d198a94dad78b29048a3611f2df874bc8fcf8c94c0"
     },
     {
-      "bytes": 20144,
+      "bytes": 20560,
       "path": "tools/git_point.py",
-      "sha256": "5a96abd156ed113a90c155ecec5527f327a0edcdaa93089231e635932482af52"
+      "sha256": "78e3224677f0ff5e912e550d364b5d411ce5bfba80aac4ff33cd3d9b63f0cc0d"
     },
     {
-      "bytes": 12801,
+      "bytes": 13059,
       "path": "tools/hooks/block_delete.py",
-      "sha256": "def98d4c243dafacf3d0213f5943b164c4657e58ddbb6b1bca892d235ff3a158"
+      "sha256": "70e3897ca5b2a4dacb15f4d0b2eb58a6cc806722fc5ea82d6db24fbe6c7b24d7"
     },
     {
       "bytes": 7919,
@@ -484,9 +509,9 @@
       "sha256": "e02e586ee3f35c8e63dd5c6779290d2a6eab2762348fd90f42f518eede5e7ccd"
     },
     {
-      "bytes": 118067,
+      "bytes": 148395,
       "path": "tools/install_kit.py",
-      "sha256": "2cd92fc1b173e521705bcf050f45d241f432f95c2d4e4cec8af56642b88ceec7"
+      "sha256": "dce61954fe587d9241ea8ddafbc91467605d1edde77d6ea62c704f4a4125c8bc"
     },
     {
       "bytes": 11019,
@@ -524,9 +549,9 @@
       "sha256": "b445ddfea4f5b622877a89d4b7ec74a504e66acbaed6feeef92c5bb9871bbd03"
     },
     {
-      "bytes": 32947,
+      "bytes": 33443,
       "path": "tools/update_kit.py",
-      "sha256": "d17b8cc2806b53a4ccebe8675035d4e223e9fbedde29fc963719231348dab172"
+      "sha256": "1aefc68299ee88d072de1c6565f7402738779a4979d81a0072afae28c957b899"
     },
     {
       "bytes": 27568,
@@ -547,11 +572,6 @@
       "bytes": 18767,
       "path": "visuals/pipeline-template.html",
       "sha256": "1d523a00a6c620d7e55d046ecf682107cda35480b7b62e1d2d4a451fa3702d36"
-    },
-    {
-      "bytes": 1014518,
-      "path": "НАЧНИ С МЕНЯ.html",
-      "sha256": "ce817bb1a3b7ceae71ff9982b9ae87906e429d2fbe736d1f500692f1afa5fa43"
     }
   ],
   "kit_name": "ai-rules-kit",
@@ -564,6 +584,6 @@
     "{{WORKSPACE_ROOT}}"
   ],
   "schema_version": "1.0",
-  "title": "EAIA 1.0.1",
-  "version": "1.0.1"
+  "title": "EAIA 1.1.0",
+  "version": "1.1.0"
 }

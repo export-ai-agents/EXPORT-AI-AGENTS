@@ -271,10 +271,14 @@ def back(repo, name, only, consent, place):
         index = Path(place) / "back"
         repo.run("read-tree", ref, index=index)
         repo.run("checkout-index", "-f", "-z", "--stdin", index=index, attributes=repo.empty, data=b"".join(os.fsencode(item) + b"\0" for item in names))
-    extra = [item for item in repo.between(now, ref, "D") if fits(item) and os.path.lexists(repo.top / item) and not (repo.top / item).is_dir()]
+    gone = [item for item in repo.between(now, ref, "D") if fits(item)]
+    extra = [item for item in gone if os.path.lexists(repo.top / item) and ((repo.top / item).is_symlink() or not (repo.top / item).is_dir())]
+    replaced = [item for item in gone if item not in extra and not under(item, nested)]
     print(f"Возвращено файлов: {len(names)}." if names else "Возвращать нечего: файлы такие же.")
     if extra:
         print(f"Появились после точки и остались на месте ({len(extra)}): " + ", ".join(extra[:5]))
+    if replaced:  # папка стояла на месте файла или наоборот
+        print(f"Уступили место файлам из точки, их копия — в точке {safe} ({len(replaced)}): " + ", ".join(replaced[:5]))
     tell(secret, nested)
     print(f"Передумали: back {safe}")
 

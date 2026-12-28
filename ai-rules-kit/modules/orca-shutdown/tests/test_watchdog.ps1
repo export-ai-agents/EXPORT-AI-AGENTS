@@ -36,6 +36,14 @@ Check 'потомки: 21,22,24,25' (($ids -join ',') -eq '21,22,24,25')
 Check 'повторный PID (23 старше родителя) не считается потомком' (-not ($ids -contains 23))
 Check 'chrome не в белом списке' (-not (Test-Allowed ($procs | Where-Object Id -eq 24)))
 Check 'потомок защищённого процесса (python бота) не трогается' (-not ($ids -contains 26))
+$new = @(
+    [pscustomobject]@{ Id = 60; Parent = 99; Name = 'orca-runtime-0123456789abcdef.exe'; Created = $t0; Cmd = 'orca-runtime-0123456789abcdef.exe --orca-internal-child daemon-entry --socket x'; Path = '\\pc\c\Orca\daemon-host-profiles\1\orca-runtime-0123456789abcdef.exe' },
+    [pscustomobject]@{ Id = 61; Parent = 60; Name = 'orca-terminal-host.exe'; Created = $t0.AddSeconds(1); Cmd = 'orca-terminal-host.exe --listen x'; Path = '\\pc\c\Orca\bin\orca-terminal-host.exe' }
+)
+$sn = Get-OrcaState $new
+Check 'новая Orca: служба orca-runtime-<код>.exe узнаётся, окна нет' ((($sn.Daemons | ForEach-Object Id) -join ',') -eq '60' -and $sn.Main.Count -eq 0)
+Check 'новая Orca: терминальная служба разрешена к закрытию' (Test-Allowed $new[1])
+Check 'чужая программа с похожим именем не закрывается' (-not (Test-Allowed ([pscustomobject]@{ Id = 62; Parent = 1; Name = 'orca-runtime-x.exe'; Created = $t0; Cmd = 'x daemon-entry'; Path = '\\pc\c\Whales\orca-runtime-x.exe' })))
 Check 'фоновый бот под защитой' (-not (Test-Allowed ($procs | Where-Object Id -eq 25)))
 Check 'claude разрешён' (Test-Allowed ($procs | Where-Object Id -eq 21))
 $noMain = Get-OrcaState @([pscustomobject]@{ Id = 30; Parent = 1; Name = 'Orca.exe'; Created = $t0; Cmd = '' })
@@ -97,7 +105,7 @@ function Stop-AllFakes {
 }
 function Start-Watchdog([string[]]$Extra, [string]$Log) {
     $a = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', "`"$wd`"",
-        '-OrcaImage', 'FakeOrca.exe', '-OrcaExtraImages', 'none.exe',
+        '-OrcaImage', 'FakeOrca.exe', '-OrcaExtraImages', 'none.exe', '-OrcaNameRegex', '^none$',
         '-AgentImages', 'AgentPing.exe,FakeShell.exe',
         '-ProtectRegex', '122.127',
         '-GraceSec', '3', '-IntervalSec', '1', '-TrackEverySec', '1', '-SettleSec', '1',
@@ -225,7 +233,7 @@ try {
     $app = Start-FakeApp -Tag 'PROTECTME'
     $log = Join-Path $tmp "h-$run.log"
     $w = Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -PassThru -ArgumentList @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', "`"$wd`"",
-        '-OrcaImage', 'FakeOrca.exe', '-OrcaExtraImages', 'none.exe', '-AgentImages', 'AgentPing.exe,FakeShell.exe',
+        '-OrcaImage', 'FakeOrca.exe', '-OrcaExtraImages', 'none.exe', '-OrcaNameRegex', '^none$', '-AgentImages', 'AgentPing.exe,FakeShell.exe',
         '-ProtectRegex', 'PROTECTME', '-GraceSec', '3', '-IntervalSec', '1', '-TrackEverySec', '1', '-SettleSec', '1',
         '-MutexName', 'Local\ClaudeOrcaWatchdogTest', '-LogPath', "`"$log`"", '-Apps', 'Fake=\\_tmp\\app\\FakeApp\.exe', '-MaxRunSec', '16')
     Start-Sleep -Seconds 3
