@@ -366,7 +366,7 @@ def stack_card(item, labels, lang="en"):
             vals = list(ex.get("values") or [])[:len(rows)]
             vals += [None] * (len(rows) - len(vals))
             body.append(f"<tr><td>{esc(ex.get('label', ''))}</td>{''.join(f'<td>{esc(fmt(v))}</td>' for v in vals)}</tr>")
-    out.append(f"<details><summary>{esc(say(lang, "Table"))}</summary><table><tr><th>{esc(say(lang, "Part"))}</th>{head}</tr>{''.join(body)}</table></details></div>")
+    out.append(f"<details><summary>{esc(say(lang, 'Table'))}</summary><table><tr><th>{esc(say(lang, 'Part'))}</th>{head}</tr>{''.join(body)}</table></details></div>")
     return "".join(out)
 
 

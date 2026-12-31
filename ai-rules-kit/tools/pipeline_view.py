@@ -174,7 +174,7 @@ def to_table(data):
 def strip(label, css, states, lang):
     done = sum(s == "done" for s in states)
     return (f'<div class="strip {css}"><span>{esc(say(lang, label))}</span><div class="segs" aria-hidden="true">'
-            + "".join(f'<i class="{s}"></i>' for s in states) + f"</div><span>{esc(say(lang, "{} of {}", done, len(states)))}</span></div>")
+            + "".join(f'<i class="{s}"></i>' for s in states) + f"</div><span>{esc(say(lang, '{} of {}', done, len(states)))}</span></div>")
 
 
 def render(data):

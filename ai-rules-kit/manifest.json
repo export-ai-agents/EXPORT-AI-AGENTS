@@ -11,7 +11,7 @@
     "project files",
     "local settings"
   ],
-  "exported_at": "2026-12-31T08:30:33+03:00",
+  "exported_at": "2026-12-31T08:40:53+03:00",
   "files": [
     {
       "bytes": 17018,
@@ -56,7 +56,7 @@
     {
       "bytes": 1015388,
       "path": "START.html",
-      "sha256": "1b164087b0d4ccb8689c59521f7185442ec97f664b9d5dd3d7aaea49fda01b3a"
+      "sha256": "eead17164728c03d59b8c6e693ec46a353f7802f12c29e12fc0c00f0bc9ab174"
     },
     {
       "bytes": 21038,
@@ -471,7 +471,7 @@
     {
       "bytes": 27021,
       "path": "tools/compare_dashboard.py",
-      "sha256": "e02a555433942d5a86809318dbf4e52e576bd5bb6034bb2d80f18114a8432cab"
+      "sha256": "c00ff3109e9e4407b2f1b7e047cb88f006249cb7a788e97adfb596632af8f495"
     },
     {
       "bytes": 21347,
@@ -536,7 +536,7 @@
     {
       "bytes": 12606,
       "path": "tools/pipeline_view.py",
-      "sha256": "b943401884260dba65432dffb56319a812a6f83c2f7c3872329a3f049ae8d9f3"
+      "sha256": "fd4a5b1a5f8ea134f4d8fe339da519221c748adda6fef144ec26673a4d2b2ffa"
     },
     {
       "bytes": 19818,
@@ -604,6 +604,6 @@
     "{{WORKSPACE_ROOT}}"
   ],
   "schema_version": "1.0",
-  "title": "EAIA 1.3.0",
-  "version": "1.3.0"
+  "title": "EAIA 1.3.1",
+  "version": "1.3.1"
 }

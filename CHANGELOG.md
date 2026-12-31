@@ -2,7 +2,7 @@
 
 `EAIA 1.0.1` is a release: a global update, a large change, fixes. The count began anew: `EAIA 1.0.1` is newer than every number without `EAIA`.
 
-## EAIA 1.3.0
+## EAIA 1.3.1
 ### New
 - End of a report | Before: three lines, the same for everybody | Now: headings with signs — problems, done, not done, needed from you — or three lines, or no fixed end; you choose the signs and whether "done" and "not done" are shown, problems and requests always stay | Setting: report_end
 - Tabs of Codex and Antigravity in Orca | Before: numbers and signs were set only for Claude Code | Now: Codex and Antigravity have them too, a tab you named yourself is left alone
