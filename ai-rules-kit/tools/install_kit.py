@@ -30,6 +30,7 @@ import shutil
 import tempfile
 import subprocess
 import sys
+import time
 from typing import Any, Dict, List, Optional, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -40,7 +41,9 @@ import compare_rules
 import context_audit
 import my_settings
 import render_visual
+import report_end
 import table_theme
+import table_words
 import update_kit
 from contextvars import ContextVar
 
@@ -49,7 +52,8 @@ _update = ContextVar("phase1_update", default=None)
 MARKER_START = "<!-- AI-RULES-KIT: START -->"
 MARKER_END = "<!-- AI-RULES-KIT: END -->"
 LEGACY_POINTER_TAG = "<!-- AI-RULES-KIT: LEGACY-POINTER -->"
-LEGACY_POINTER_TEXT = "Доменные правила перенесены в справочник (100% сохранены, читай по запросу): "
+LEGACY_POINTER_TEXT = "The person's own rules are moved to a reference file (kept in full, read it on request): "
+LEGACY_POINTER_WAS = "Доменные правила перенесены в справочник (100% сохранены, читай по запросу): "  # written by the kits up to 1.2.0
 FORBIDDEN_PROFILE_TOKENS = (MARKER_START, MARKER_END, LEGACY_POINTER_TAG)
 
 PLACEHOLDER_RE = re.compile(r"\{\{[A-Z_]+\}\}")
@@ -91,7 +95,13 @@ ORCA_LOOK_PREFIX = "modules/orca-look/"
 ORCA_LOOKS = ("basic", "kit")
 ORCA_MARKS_REL = ORCA_LOOK_PREFIX + "marks.json"
 ORCA_MARKS = {"main": "⭐👑🏠🧭🎯", "busy": "⏳🔄🧠🔵", "ask": "🔔❓🙋🟡", "both": "🚨📣🟠👀", "ready": ("none", *"✅🟢👍"), "closed": "❌⛔⚫💤"}
-VPN_PROFILE_FILES = tuple(VPN_MODULE_PREFIX + name for name in ("vpn_profile.py", "Ввести данные VPN.cmd"))
+VPN_PROFILE_FILES = tuple(VPN_MODULE_PREFIX + name for name in ("vpn_profile.py", "Enter VPN data.cmd"))
+# Files the kits up to 1.2.0 installed under Russian names: an update takes away the ones the person did not change.
+FORMER_FILES = {"tools/Обновить набор.cmd": "tools/Update the kit.cmd", **{PASSWORD_MODULE_PREFIX + a + ".cmd": PASSWORD_MODULE_PREFIX + b + ".cmd" for a, b in (
+    ("Добавить пароль", "Add a password"), ("Список паролей", "List of passwords"), ("Показать пароль", "Show a password"))},
+    **{VPN_MODULE_PREFIX + a + ".cmd": VPN_MODULE_PREFIX + b + ".cmd" for a, b in (
+    ("Включить защиту", "Turn protection on"), ("Выключить защиту", "Turn protection off"), ("Состояние защиты", "Protection status"), ("Проверить VPN", "Check VPN"),
+    ("Ввести данные VPN", "Enter VPN data"), ("Отключить обход блокировок", "Turn bypass off"), ("Вернуть обход блокировок", "Bring bypass back"))}}
 # Look of tables and before/after cards. Generated from the profile; later changes by the person are kept.
 TABLE_THEME_REL = "tools/table_theme.json"
 # The /exporttest command: one skill file per selected client (manual invocation only).
@@ -305,7 +315,7 @@ def _rules_errors(choice: Any) -> List[str]:
           and all(client in CLIENT_ADAPTER_MAP and isinstance(keys, list) and all(isinstance(k, str) and re.fullmatch(r"[0-9a-f]{16}", k) for k in keys)
                   for part in ("skip", "same") for client, keys in choice.get(part, {}).items())
           and all(isinstance(p, str) for p in choice.get("keep", [])))
-    return [] if ok else ["Поле rules заполняет установщик по ключу --rules. Не правь его вручную"]
+    return [] if ok else ["Field rules is filled by the installer with the key --rules. Do not edit it by hand"]
 
 
 def _parse_bool(raw: str) -> bool:
@@ -340,44 +350,50 @@ def _context_errors(profile: Dict[str, Any]) -> List[str]:
         if (not isinstance(value, str) or len(value) > limit or
                 any(not c.isprintable() for c in value) or PLACEHOLDER_RE.search(value) or
                 any(token in value for token in FORBIDDEN_PROFILE_TOKENS)):
-            errors.append(f"Поле {key} должно содержать одну строку до {limit} символов без служебных меток")
+            errors.append(f"Field {key} has to be one line of up to {limit} characters without service marks")
     if profile.get("table_style", "") not in TABLE_STYLES:
-        errors.append("Поле table_style: только пусто, markdown или wide")
+        errors.append("Field table_style: only empty, markdown or wide")
     if profile.get("use_for", "") not in ("", *USE_FOR):
-        errors.append("Поле use_for: только personal, projects или code")
+        errors.append("Field use_for: only personal, projects or code")
     if profile.get("numbers_style", "") not in NUMBERS_STYLES:
-        errors.append("Поле numbers_style: только пусто, table, cards или report")
+        errors.append("Field numbers_style: only empty, table, cards or report")
     if profile.get("pipeline_style", "") not in PIPELINE_STYLES:
-        errors.append("Поле pipeline_style: только пусто, line, table, short, board или full")
+        errors.append("Field pipeline_style: only empty, line, table, short, board or full")
     try:
         table_theme.check(profile.get("table_look", {}))
     except ValueError as exc:
-        errors.append(f"Поле table_look: {exc}")
+        errors.append(f"Field table_look: {exc}")
+    if profile.get("report_end", "") not in report_end.ENDS:
+        errors.append("Field report_end: only empty, headings, lines or none")
+    try:
+        report_end.check(profile.get("report_look", {}))
+    except ValueError as exc:
+        errors.append(f"Field report_look: {exc}")
     if not isinstance(profile.get("password_module", False), bool):
-        errors.append("Поле password_module: только true или false")
+        errors.append("Field password_module: only true or false")
     elif profile.get("password_module") and not _is_windows():
-        errors.append("Модуль паролей работает только в Windows. Поставь password_module: false")
+        errors.append("The module of passwords works only in Windows. Set password_module: false")
     if profile.get("vpn_module", "no") not in VPN_MODULES:
-        errors.append("Поле vpn_module: только no, guard или profile")
+        errors.append("Field vpn_module: only no, guard or profile")
     elif profile.get("vpn_module", "no") != "no" and not _is_windows():
-        errors.append("Модуль VPN работает только в Windows. Поставь vpn_module: no")
+        errors.append("The VPN module works only in Windows. Set vpn_module: no")
     if profile.get("chrome_extension", "no") not in CHROME_EXTENSIONS:
-        errors.append("Поле chrome_extension: только no или ask")
+        errors.append("Field chrome_extension: only no or ask")
     if profile.get("orca_look", "basic") not in ORCA_LOOKS:
-        errors.append("Поле orca_look: только basic или kit")
+        errors.append("Field orca_look: only basic or kit")
     marks = profile.get("orca_marks", {})
     if not isinstance(marks, dict) or any(key not in ORCA_MARKS or not isinstance(value, str) or value not in tuple(ORCA_MARKS[key]) for key, value in marks.items()):
-        errors.append("Поле orca_marks: только знаки из CHAT_QUESTIONS.md, шаг «Настройка Orca». Другой знак ставит команда marks после установки")
+        errors.append("Field orca_marks: only signs from CHAT_QUESTIONS.md, step \"Orca setup\". The command marks sets another sign after the installation")
     if profile.get("updates", "no") not in UPDATES:
-        errors.append("Поле updates: только no или ask")
+        errors.append("Field updates: only no or ask")
     if profile.get("git_points", "no") not in GIT_POINTS:
-        errors.append("Поле git_points: только no или ask")
+        errors.append("Field git_points: only no or ask")
     if profile.get("commit_titles", "no") not in COMMIT_TITLES:
-        errors.append("Поле commit_titles: только no или ask")
+        errors.append("Field commit_titles: only no or ask")
     if profile.get("harness", "no") not in HARNESSES:
-        errors.append("Поле harness: только no, orca или yes")
+        errors.append("Field harness: only no, orca or yes")
     if profile.get("update_channel", "") not in ("", "test", "release"):
-        errors.append("Поле update_channel: только пусто, test или release")
+        errors.append("Field update_channel: only empty, test or release")
     return errors
 
 
@@ -401,6 +417,7 @@ ANSWER_CHOICES = {
     "table_style": TABLE_STYLES,
     "numbers_style": NUMBERS_STYLES,
     "pipeline_style": PIPELINE_STYLES,
+    "report_end": report_end.ENDS,
     "updates": UPDATES,
     "git_points": GIT_POINTS,
     "commit_titles": COMMIT_TITLES,
@@ -415,36 +432,36 @@ USER_NAME_RE = re.compile(r"(?=.{1,40}\Z)[^\W_][\w'’-]*(?: [\w'’-]+){0,2}") 
 def read_answers(path: Path) -> Dict[str, Any]:
     """Answers from the start page or the chat questionnaire. Anything unknown stops the setup."""
     if path.stat().st_size > ANSWERS_LIMIT:
-        raise ValueError("Файл ответов слишком большой")
+        raise ValueError("The file of answers is too large")
     try:
         data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (ValueError, RecursionError) as exc:
-        raise ValueError(f"Файл ответов не читается как JSON: {exc}") from exc
+        raise ValueError(f"The file of answers cannot be read as JSON: {exc}") from exc
     if not isinstance(data, dict) or type(data.get("kit_answers")) is not int or data["kit_answers"] != 1:
-        raise ValueError('В файле ответов нужен ключ "kit_answers": 1')
+        raise ValueError('The file of answers needs the key "kit_answers": 1')
     return check_answers(data)
 
 
 def read_changes(path: Optional[Path], named: Optional[List[str]]) -> Tuple[Dict[str, Any], Dict[str, Any]]:
-    """New answers from «Мои настройки»: a file of the page or key=value in words. Returns (answers, what the page showed before)."""
+    """New answers from "My settings": a file of the page or key=value in words. Returns (answers, what the page showed before)."""
     was: Dict[str, Any] = {}
     data: Dict[str, Any] = {"kit_answers": 1}
     if path is not None:
         if path.stat().st_size > ANSWERS_LIMIT:
-            raise ValueError("Файл ответов слишком большой")
+            raise ValueError("The file of answers is too large")
         try:
             data = json.loads(path.read_text(encoding="utf-8-sig"))
         except (ValueError, RecursionError) as exc:
-            raise ValueError(f"Файл ответов не читается как JSON: {exc}") from exc
+            raise ValueError(f"The file of answers cannot be read as JSON: {exc}") from exc
         if not isinstance(data, dict) or type(data.get("kit_answers")) is not int or data["kit_answers"] != 1:
-            raise ValueError('В файле ответов нужен ключ "kit_answers": 1')
+            raise ValueError('The file of answers needs the key "kit_answers": 1')
         was = data.pop("was", {})
-        if not isinstance(was, dict) or any(not isinstance(was.get(key, {}), dict) for key in ("table_look", "orca_marks")):
-            raise ValueError("Недопустимое значение was")
+        if not isinstance(was, dict) or any(not isinstance(was.get(key, {}), dict) for key in ("table_look", "report_look", "orca_marks")):
+            raise ValueError("Value of was is not allowed")
     for pair in named or []:
         key, sign, value = pair.partition("=")
         if not sign:
-            raise ValueError("Нужно ключ=значение, например addressing=«на вы»")
+            raise ValueError("key=value is needed, for example addressing=\"на вы\"")
         key = key.strip()
         final = [v for v in value.split(",") if v] if key.split(".")[0] in ANSWER_LISTS else {"yes": True, "true": True, "no": False, "false": False}.get(value, value) if key == "password_module" else value
         data = my_settings.put(data, key, final)
@@ -468,13 +485,13 @@ def check_answers(data: Dict[str, Any]) -> Dict[str, Any]:
             ok = isinstance(value, str) and (not value or bool(USER_NAME_RE.fullmatch(value)))
         elif key == "password_module":
             ok = isinstance(value, bool)
-        elif key in CONTEXT_FIELDS or key in ("table_look", "vpn_module", "orca_marks"):
+        elif key in CONTEXT_FIELDS or key in ("table_look", "report_look", "vpn_module", "orca_marks"):
             ok = not _context_errors({key: value})
         else:
-            raise ValueError(f"Неизвестный ответ: {key[:40]!r}")
+            raise ValueError(f"Unknown answer: {key[:40]!r}")
         if not ok:
             why = _context_errors({key: value}) if key in ("password_module", "vpn_module") else []
-            raise ValueError(f"Недопустимое значение ответа: {key}" + (f". {why[0]}" if why else ""))
+            raise ValueError(f"This value of the answer is not allowed: {key}" + (f". {why[0]}" if why else ""))
         out[key] = value
     if not out.get("user_name"):
         out.pop("user_name", None)
@@ -488,7 +505,7 @@ def _is_windows() -> bool:
 def _password_note(ai_rules_dir: Path) -> str:
     folder = ai_rules_dir / "modules" / "password-vault"
     return (f"\nPasswords: read {folder / 'README.md'} before the work. The person types the password in the window "
-            "«Добавить пароль.cmd». Use a password only through use-password.ps1. "
+            "\"Add a password.cmd\". Use a password only through use-password.ps1. "
             "Do not print a password and do not ask for it in the chat.\n")
 
 
@@ -512,7 +529,10 @@ def _chrome_note(profile: Dict[str, Any]) -> str:
 def _orca_look_note(ai_rules_dir: Path) -> str:
     folder = ai_rules_dir / "modules" / "orca-look"
     return (f"\nThe look of Orca (numbers and signs of the tabs, projects, tasks in branches of their own): read {folder / 'README.md'}. "
-            "Turn it on or off and create projects only after the person's \"yes\".\n")
+            "Turn it on or off and create projects only after the person's \"yes\". "
+            "Only the chat that leads works in the main workspace, a helper of any AI gets its own with the command task. "
+            "Do not close or remove the main tab and tabs where work or a question is open: not yourself, not through a helper, not by a command. Only the person closes them. "
+            "/clpages closes the finished ones, only when the person writes it.\n")
 
 
 def _git_note(profile: Dict[str, Any], ai_rules_dir: Path) -> str:
@@ -611,7 +631,7 @@ def validate_profile(profile: Dict[str, Any]) -> List[str]:
         if any(ord(ch) < 32 for ch in val):
             errors.append(f"Profile field '{prof_key}' contains forbidden control characters or newlines")
         elif prof_key in ("workspace_root", "quarantine_dir", "quarantine_log") and not PLACEHOLDER_RE.search(val) and not Path(val).is_absolute():
-            errors.append(f"Поле {prof_key}: нужен полный путь к папке, а не {val[:60]!r}")
+            errors.append(f"Field {prof_key}: a full path of a folder is needed, not {val[:60]!r}")
         for tok in FORBIDDEN_PROFILE_TOKENS:
             if tok in val:
                 errors.append(f"Profile field '{prof_key}' contains forbidden marker token: {tok}")
@@ -624,10 +644,10 @@ def validate_profile(profile: Dict[str, Any]) -> List[str]:
     if not isinstance(clients, list) or not clients or any(
         not isinstance(c, str) or c not in CLIENT_ADAPTER_MAP for c in clients
     ) or len(set(clients)) != len(clients):
-        errors.append("Подтвердите только доступные клиенты. Для веб-чата используйте ONEFILE_PROMPT.md.")
+        errors.append("Confirm only programs that are available. For a web chat use ONEFILE_PROMPT.md.")
     skills = profile.get("skills", [])
     if not isinstance(skills, list) or any(not isinstance(s, str) or not re.fullmatch(r"[a-z0-9-]+", s) for s in skills):
-        errors.append("Некорректный список навыков")
+        errors.append("The list of skills is not correct")
     return errors
 
 
@@ -635,6 +655,8 @@ def render_text(text: str, profile: Dict[str, Any], is_python: bool = False) -> 
     out = _normalize_lf(text)
     for ph_key, prof_key in PROFILE_KEY_MAP.items():
         val = str(profile.get(prof_key, ""))
+        if ph_key == "USER_NAME" and val in my_settings.NO_NAMES:
+            val = my_settings.NO_NAME
         if is_python:
             if ph_key != "USER_NAME":
                 val = val.replace("\\", "/")
@@ -773,13 +795,15 @@ def build_phase1_plan(kit_dir: Path, profile: Dict[str, Any], home: Path) -> Dic
     manifest_paths = [e["path"] for e in entries]
     selected = {f"skills/{s}/SKILL.md" for s in profile.get("skills", [])}
     if selected.difference(manifest_paths):
-        raise ValueError("Неизвестный навык. См. skills/CATALOG.md")
+        raise ValueError("Unknown skill. See skills/CATALOG.md")
 
     for rel in manifest_paths:
         if (rel.startswith(WORKSPACE_INSTALL_PREFIXES) or rel in WORKSPACE_INSTALL_ROOT_FILES or rel in selected
                 or _module_selected(rel, profile)):
             src = _safe_manifest_path(kit_dir, rel)
             raw_text = _read_text(src, root=kit_dir)
+            if rel == "rules/communication-style.md":
+                raw_text = report_end.apply(raw_text, profile)
             is_py = rel.endswith(".py")
             rendered = render_text(raw_text, profile, is_python=is_py)
             if rel.endswith(".ps1"):
@@ -818,8 +842,14 @@ def build_phase1_plan(kit_dir: Path, profile: Dict[str, Any], home: Path) -> Dic
             continue
         adapter_rel = LIGHT_ADAPTERS.get(profile.get("use_for", ""), CLIENT_ADAPTER_MAP[client])
         adapter_src = _safe_manifest_path(kit_dir, adapter_rel)
-        rule_texts[client] = _read_text(adapter_src, root=kit_dir).replace(" " + NAME_HINT, "", 1)
-        snippet = render_text(compare_rules.drop(rule_texts[client], choice.get("skip", {}).get(client, ())), profile)
+        adapter, skip = _read_text(adapter_src, root=kit_dir).replace(" " + NAME_HINT, "", 1), choice.get("skip", {}).get(client, ())
+        rule_texts[client] = report_end.apply(adapter, profile)  # before anything is left out
+        # A rule may have been left out before the end of a report was chosen or after it: its key is looked for in both texts.
+        for kind, rule in compare_rules.units(adapter):  # under headings the three lines were cut from this rule, the person left out what remained
+            if kind and report_end.THREE in rule and compare_rules.key(rule.replace(report_end.THREE, "")) in skip:
+                adapter = adapter.replace(rule, report_end.THREE + "\n")
+        skip = {*skip, *(compare_rules.key(rule) for kind, rule in compare_rules.units(adapter) if kind and compare_rules.key(rule.replace(report_end.SHORT, report_end.SHORT_NEW)) in skip)}
+        snippet = render_text(compare_rules.drop(report_end.apply(compare_rules.drop(adapter, skip), profile, always=True), skip), profile)
         snippet += _profile_note(profile)
         snippet += _context_note(profile)
         snippet += _table_note(profile, ai_rules_dir)
@@ -838,10 +868,10 @@ def build_phase1_plan(kit_dir: Path, profile: Dict[str, Any], home: Path) -> Dic
         if "tools/update_kit.py" in manifest_paths:
             snippet += _update_note(profile, ai_rules_dir)
         if EXPORTTEST_REL in manifest_paths:
-            snippet += ("\nКоманда /exporttest: прочитай "
-                        f"{ai_rules_dir / 'EXPORT_TEST.md'}. Проверку проводи только после «да» человека.\n")
+            snippet += ("\nThe command /exporttest: read "
+                        f"{ai_rules_dir / 'EXPORT_TEST.md'}. Run the check only after a \"yes\" of the person.\n")
         if selected:
-            snippet += "\nНавыки только по запросу. Прочитай нужный файл перед применением.\n"
+            snippet += "\nSkills only on request. Read the file you need before you use it.\n"
             snippet += "\n".join(f"- {ai_rules_dir / rel}" for rel in sorted(selected))
         target, root = client_rule_path(client, home, workspace)
         rule_places[target] = root
@@ -925,6 +955,7 @@ def build_phase1_plan(kit_dir: Path, profile: Dict[str, Any], home: Path) -> Dic
         "all_agent_files": all_agent_files,
         "rule_texts": rule_texts,
         "retired_files": retired_files,
+        "former_files": [ai_rules_dir / was for was, now in FORMER_FILES.items() if ai_rules_dir / now in workspace_files],
         "helper_places": helper_places,
         "unresolved": unresolved,
     }
@@ -984,6 +1015,17 @@ def _quote_hook_command(py_exe: str, script_path: Path) -> str:
     return shlex.join(argv)
 
 
+def _codex_hook_command(py_exe: str, script_path: Path) -> str:
+    """Codex on Windows gives the line to PowerShell: there a quoted path at the start is a text, not a program, and the check
+    silently does not run. cmd.exe with --% starts in PowerShell and in cmd. A line that works stays as it is: a new text needs a new approval in /hooks."""
+    script = script_path.as_posix()
+    # PowerShell takes curly quotes for quotes too. A script path with a space is in double quotes already.
+    breaks = r"[`$\u201c-\u201e]" if " " in script else r"[&()',;{}`$\u2018-\u201e]"
+    if os.name != "nt" or not (re.search(r"[\s&()',;{}`$\u2018-\u201e]", py_exe) or re.search(breaks, script)):
+        return _quote_hook_command(py_exe, script_path)
+    return f'cmd.exe --% /d /s /c ""{py_exe}" -I "{script}""'
+
+
 def _validate_existing_json_config(settings_path: Path, root: Path) -> None:
     if not settings_path.exists() and not _is_symlink_or_junction(settings_path):
         return
@@ -1037,7 +1079,7 @@ def _runs_script(handler: Any, script: str) -> bool:
     if isinstance(args, list):
         return args == ["-I", script]
     command = handler.get("command")
-    return isinstance(command, str) and command.endswith(_quote_hook_command("", Path(script)).partition(" ")[2])
+    return isinstance(command, str) and command.endswith((_quote_hook_command("", Path(script)).partition(" ")[2], f' -I "{Path(script).as_posix()}""'))
 
 
 def _add_hooks(data: Dict[str, Any], specs: List[Tuple[str, str, Dict[str, Any]]], revive: bool = False) -> Tuple[int, int]:
@@ -1130,7 +1172,8 @@ def build_hook_handler(client: str, script: Path) -> Dict[str, Any]:
     of a Windows path were lost and the check silently did not run. Codex and Antigravity know only a command line."""
     if client == "claude":
         return {"type": "command", "command": Path(sys.executable).as_posix(), "args": ["-I", script.as_posix()]}
-    return {"type": "command", "command": _quote_hook_command(sys.executable, script)}
+    quote = _codex_hook_command if client == "codex" else _quote_hook_command
+    return {"type": "command", "command": quote(sys.executable, script)}
 
 
 def hook_specs(client: str, ai_rules_dir: Path) -> List[Tuple[str, str, Dict[str, Any]]]:
@@ -1153,7 +1196,7 @@ def configure_client_hooks(plan: Dict[str, Any], home: Path, backup: BackupSessi
         _merge_hooks_into_json(path, home, wanted_specs(client, plan["ai_rules_dir"], profile), backup, plan.get("revive", False))
 
 
-ANSWER_KEYS = ("clients", "user_name", "password_module", "vpn_module", "table_look", "orca_marks", "rules", "install_hooks")
+ANSWER_KEYS = ("clients", "user_name", "password_module", "vpn_module", "table_look", "report_look", "orca_marks", "rules", "install_hooks")
 
 
 def answers_of(profile: Dict[str, Any]) -> Dict[str, Any]:
@@ -1190,7 +1233,7 @@ def keep_choices(args: argparse.Namespace, kit_dir: Path, profile: Dict[str, Any
     """Before an update: take over what the person changed by hand. Changes the profile in memory only."""
     mine: Dict[str, Any] = {"taken": [], "blocks": {}, "notes": []}
     if not profile.get("onboarded"):
-        return mine
+        return set_anew(args, kit_dir, profile, home)
     rules_dir = Path(profile["workspace_root"]).resolve() / "ai-rules"
     before = profile.get("installed_answers")
     if not isinstance(before, dict):
@@ -1207,21 +1250,21 @@ def keep_choices(args: argparse.Namespace, kit_dir: Path, profile: Dict[str, Any
                 names = [name for name, how in rows.items() if how != "on" and (rules_dir / "tools" / "hooks" / f"{name}.py").is_file()]
                 if names:
                     off[client] = names
-                    mine["notes"].append(f"{client}: вы выключили или убрали проверки ({', '.join(names)}), они останутся выключены. Включить: установка с ключом --install-hooks true")
+                    mine["notes"].append(f"{client}: the person turned off or removed checks ({', '.join(names)}), they stay off. To turn them on: install with the key --install-hooks true")
     profile["checks_off"] = off
 
     blocks, problems = my_settings.standing(sys.modules[__name__], old_profile, home) if old_profile.get("rules", {}).get("mode") != "none" else ({}, [])
     if not blocks:
         return mine
     prior = prior_kit(args, rules_dir)
-    lost = "Ваши правки внутри блока набора, если они были, обновление заменит; прежний текст останется в папке копий"
+    lost = "The update replaces changes made by hand inside the block of the kit, if there were any; the former text stays in the folder of copies"
     if before is None or prior is None:
-        mine["notes"].append((f"Прежний набор не найден. {lost}" if prior is None else f"Профиль создан заново. {lost}"))
+        mine["notes"].append((f"The former kit is not found. {lost}" if prior is None else f"The profile was made anew. {lost}"))
         return mine
     try:
         rows, mine["blocks"] = my_settings.before_update(sys.modules[__name__], prior, kit_dir, old_profile, home)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-        mine["notes"].append(f"Прежние настройки не прочитаны ({str(exc)[-200:]}). {lost}")
+        mine["notes"].append(f"The former settings were not read ({str(exc)[-200:]}). {lost}")
         return mine
     # A new answer given on purpose wins over an older change by hand.
     rows = [row for row in rows if my_settings.get(profile, row["profile"]) == my_settings.get(old_profile, row["profile"])]
@@ -1237,9 +1280,112 @@ def keep_choices(args: argparse.Namespace, kit_dir: Path, profile: Dict[str, Any
     return mine
 
 
+def earlier_kit(home: Path, workspace: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    """The kit that is installed already, None — there is none. Read-only.
+
+    Its folder is known from the working folder, from the checks in the settings of the programs and from the paths in the rules files."""
+    folders = [workspace / "ai-rules"] if workspace else []
+    marked = False
+    for path in [p for _, p in _client_hook_targets(list(CLIENT_ADAPTER_MAP), home)] + [client_rule_path(c, home, home)[0] for c in ("claude", "codex", "gemini")]:
+        try:
+            text = _normalize_lf(path.read_text(encoding="utf-8-sig"))
+            if path.suffix == ".md":
+                span = _find_marker_span(text)
+                if span is None:
+                    continue
+                text, marked = text[span[0]:span[1]], True
+        except (OSError, ValueError):
+            continue
+        for hit in re.finditer(r"[\\/]ai-rules[\\/]", text):
+            line = text[text.rfind("\n", 0, hit.start()) + 1:hit.start()].replace("\\\\", "\\")
+            # A path may hold spaces, and the text before it is not known: every possible beginning is tried, the longest first.
+            for start in re.finditer(r"[A-Za-z]:[\\/]|/", line):
+                folder = Path(line[start.start():]) / "ai-rules"
+                if folder not in folders and folder.is_dir():
+                    folders.append(folder)
+                    break
+    for folder in folders:
+        try:
+            record = json.loads(_read_text(folder / INSTALLED_REL, root=folder))
+            profile = Path(record["profile"])
+        except (OSError, ValueError, KeyError, TypeError):
+            record, profile = {}, None
+        if record or (folder / "audit" / "verify-phase1.json").is_file():
+            return {"title": str(record.get("title") or "number unknown"), "ai_rules": str(folder.resolve()), "workspace": str(folder.resolve().parent),
+                    "profile": str(profile) if profile and profile.is_file() else None}
+    return {"title": "number unknown", "ai_rules": None, "workspace": None, "profile": None} if marked else None
+
+
+def earlier_profile(found: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    try:
+        return load_profile(Path(found["profile"])) if found and found["profile"] else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def know_earlier(args: argparse.Namespace, profile: Dict[str, Any], home: Path) -> Tuple[Optional[Dict[str, Any]], Dict[str, Any]]:
+    """A new profile over an installed kit means: set up anew. Which files the earlier kit put there is told by its profile. Changes the profile in memory only."""
+    if profile.get("onboarded") or args.previous_kit:
+        return None, {}
+    found = earlier_kit(home, Path(profile["workspace_root"]).resolve())
+    old = earlier_profile(found)
+    if old:
+        profile["managed_hashes"] = {**old.get("managed_hashes", {}), **profile.get("managed_hashes", {})}
+    return found, old
+
+
+def set_anew(args: argparse.Namespace, kit_dir: Path, profile: Dict[str, Any], home: Path) -> Dict[str, Any]:
+    """The answers of the new profile replace the settings of the earlier kit. What goes away is named before the first write, the copies stay."""
+    mine: Dict[str, Any] = {"taken": [], "blocks": {}, "notes": [], "anew": None}
+    found, old = know_earlier(args, profile, home)
+    if not found:
+        return mine
+    mine["anew"], notes = found, mine["notes"]
+    rules_dir = Path(profile["workspace_root"]).resolve() / "ai-rules"
+    here = found["ai_rules"] == str(rules_dir)
+    if found["ai_rules"] and not here:
+        notes.append(f"The former kit is in another folder: {found['ai_rules']}. The folder stays, and so do the checks from it. To replace it, make a profile with --workspace \"{found['workspace']}\"")
+    lost = "The former kit or profile is not found, so it cannot be seen which lines inside the block of the kit are the person's own. The whole block goes to the folder of copies. Before the consent read it and show the person the lines that look like their own"
+    prior = prior_kit(args, Path(found["ai_rules"])) if found["ai_rules"] else None
+    blocks: Dict[str, str] = {}
+    if old and prior:
+        before = {**old, **(old["installed_answers"] if isinstance(old.get("installed_answers"), dict) else {})}
+        try:
+            rows, made = my_settings.before_update(sys.modules[__name__], prior, kit_dir, before, home)
+            blocks = my_settings.standing(sys.modules[__name__], before, home)[0]
+            for row in rows:
+                notes.append(f"This was changed by hand, now the new answer takes its place: {row['label']}: {row['title']}")
+            for client, text in blocks.items():
+                kit_text = {line.lstrip("- ") for line in my_settings.sentences(made.get(client, ""))}
+                for line in (line.lstrip("- ") for line in my_settings.sentences(text)):
+                    if line not in kit_text and "update_kit.py" not in line:
+                        notes.append(f"{client_rule_path(client, home, rules_dir.parent)[0].name}: words of the person inside the block of the kit go to the folder of copies: \"{compare_rules.quote(line)}\"")
+        except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
+            notes.append(lost)
+    else:
+        notes.append(lost)
+    if old and here and args.install_hooks is not False and profile.get("install_hooks", True):
+        for client, rows in my_settings.checks(sys.modules[__name__], old, home, rules_dir).items():
+            names = [name for name, how in (rows or {}).items() if how != "on"]
+            if names and client in profile["clients"]:
+                notes.append(f"{client}: the person turned off or removed checks ({', '.join(names)}), a setup anew turns them on. To stay without checks: --install-hooks false")
+    for client in CLIENT_ADAPTER_MAP:
+        path, root = client_rule_path(client, home, Path(found["workspace"] or rules_dir.parent))
+        try:
+            stands = client not in profile["clients"] and path.is_file() and _find_marker_span(_normalize_lf(_read_text(path, root=root)))
+        except (OSError, ValueError):
+            stands = False
+        if stands:
+            notes.append(f"{client}: this program is not in the new answers, the former rules of the kit stay in it ({path}). To set it up anew, add it to --clients")
+    for key, off, name in (("orca_look", "basic", "look of Orca"), ("vpn_module", "no", "VPN"), ("password_module", False, "passwords")):
+        if old.get(key) not in (None, "", "no", "basic", False) and profile.get(key) in (None, "", off):
+            notes.append(f"The module \"{name}\" was chosen before and is not now. Its files stay; if it is on, the person turns it off by README.md of the module")
+    return mine
+
+
 def merge_choices(plan: Dict[str, Any], mine: Dict[str, Any], home: Path) -> None:
     """The new block together with the words of the person inside the old one."""
-    plan["pure_blocks"], plan["taken"], plan["notes"] = {}, mine["taken"], list(mine["notes"])
+    plan["pure_blocks"], plan["taken"], plan["notes"], plan["anew"] = {}, mine["taken"], list(mine["notes"]), mine.get("anew")
     command = re.compile(r"`[^`\n]*update_kit\.py[^`\n]*`")
     for client, (path, root, snippet) in list(plan["client_markers"].items()):
         plan["pure_blocks"][client] = snippet
@@ -1257,13 +1403,13 @@ def merge_choices(plan: Dict[str, Any], mine: Dict[str, Any], home: Path) -> Non
         merged, gave_way = (anew[0], []) if anew else my_settings.merge(base, real, snippet.strip(), False)
         plan["client_markers"][client] = (path, root, merged)
         if merged != snippet.strip():
-            plan["taken"].append(f"ваши слова внутри блока набора, {path.name}")
-        plan["notes"] += [f"{path.name}: вы изменили это место, новая строка набора не добавлена: «{compare_rules.quote(line)}»" for line in gave_way]
-        plan["notes"] += [f"{path.name}: раньше вы убрали или изменили эту строку, набор написан заново, и правило в нём снова есть: «{compare_rules.quote(line)}»" for line in (anew[1] if anew else [])]
+            plan["taken"].append(f"the person's own words inside the block of the kit, {path.name}")
+        plan["notes"] += [f"{path.name}: this place was changed by hand, the new line of the kit is not added: \"{compare_rules.quote(line)}\"" for line in gave_way]
+        plan["notes"] += [f"{path.name}: this line was removed or changed by hand before; the kit is written anew, and the rule is there again: \"{compare_rules.quote(line)}\"" for line in (anew[1] if anew else [])]
 
 
 def keep_kit(kit_dir: Path, workspace: Path, title: str) -> Path:
-    """A copy of the kit beside the installed files: the next update and «Мои настройки» need it, and Downloads get cleaned."""
+    """A copy of the kit beside the installed files: the next update and "My settings" need it, and Downloads get cleaned."""
     store = workspace / "ai-rules-updates"
     if _is_symlink_or_junction(store) or kit_dir.is_relative_to(store):
         return kit_dir
@@ -1284,7 +1430,7 @@ def keep_kit(kit_dir: Path, workspace: Path, title: str) -> Path:
                 shutil.copyfile(kit_dir / rel, target)
             return copy if verify_manifest(copy)[0] else kit_dir
         except OSError as exc:
-            print(f"❗ Копия набора не сохранена ({type(exc).__name__}). Не удаляйте папку {kit_dir}")
+            print(f"❗ The copy of the kit was not saved ({type(exc).__name__}). Do not delete the folder {kit_dir}")
             return kit_dir
     return kit_dir
 
@@ -1423,7 +1569,7 @@ def run_phase1_verification(kit_dir: Path, profile: Dict[str, Any], home: Path, 
         if not ok and kit_copy is not None and lessons_file.read_bytes() != kit_copy.encode():
             # The person's own lessons must not block an update or roll it back; report instead.
             check.update(passed=True, warning=True,
-                         detail="Предупреждение: ваш Lessons.md вне строгих пределов. " + detail)
+                         detail="Warning: the person's Lessons.md is over the strict limits. " + detail)
         checks.append(check)
     else:
         checks.append({"name": "lessons_lint_strict", "passed": False, "detail": "Missing lessons_lint.py or Lessons.md"})
@@ -1436,7 +1582,7 @@ def run_phase1_verification(kit_dir: Path, profile: Dict[str, Any], home: Path, 
         "status": "passed" if failed_count == 0 else "failed",
         "passed": passed_count,
         "failed": failed_count,
-        "summary": f"{passed_count}/{len(checks)} проверок пройдено",
+        "summary": f"{passed_count} of {len(checks)} checks passed",
         "checks": checks,
     }
     if write_report:
@@ -1446,7 +1592,7 @@ def run_phase1_verification(kit_dir: Path, profile: Dict[str, Any], home: Path, 
 
 def _ensure_phase1_verified(kit_dir: Path, profile: Dict[str, Any], home: Path) -> Tuple[bool, str]:
     if profile.get("confirmed_clients") != profile.get("clients"):
-        return False, "Подтвердите доступные приложения при обновлении первой фазы"
+        return False, "Confirm the programs that are available when phase 1 is updated"
     # An old report never authorizes Phase 2. Check both the kit and live targets.
     ok, errors, _ = verify_manifest(kit_dir)
     if not ok:
@@ -1494,10 +1640,10 @@ def analyze_existing(kit_dir: Path, profile: Dict[str, Any], home: Path) -> List
                 "target_path": str(legacy_target),
                 "lines": line_count,
                 "est_tokens": tok,
-                "title": f"Вынести длинные правила {client} ({line_count} стр., ~{tok} ток.) в справочник по запросу",
+                "title": f"Move the long rules of {client} ({line_count} lines, ~{tok} tok.) to a reference file read on request",
                 "description": (
-                    f"Перенести текст вне маркеров из {target.name} в {legacy_target} (100% сохранено) "
-                    "и оставить 2-строчный указатель для чтения по запросу."
+                    f"Move the text outside the marks from {target.name} to {legacy_target} (kept in full) "
+                    "and leave a pointer of 2 lines to read it on request."
                 ),
             })
             next_id += 1
@@ -1541,10 +1687,10 @@ def analyze_existing(kit_dir: Path, profile: Dict[str, Any], home: Path) -> List
                 "fm_tokens": item["fm_tokens"],
                 "body_tokens": item["body_tokens"],
                 "est_tokens": item["fm_tokens"],
-                "title": f"Перевести доменный скилл '{item['name']}' ({scope}) в ручной вызов",
+                "title": f"Call the skill '{item['name']}' ({scope}) only by hand",
                 "description": (
-                    f"Добавить `disable-model-invocation: true` в {skill_md.name} "
-                    f"(экономия ~{item['fm_tokens']} ток. на старте, скилл остаётся на 100% доступным по имени)."
+                    f"Add `disable-model-invocation: true` to {skill_md.name} "
+                    f"(saves ~{item['fm_tokens']} tok. at the start, the skill can still be called by its name)."
                 ),
             })
             next_id += 1
@@ -1655,6 +1801,11 @@ def _set_skill_manual_invocation(skill_md: Path, skill_name: str, root: Optional
     return new_norm.replace("\n", eol), norm
 
 
+def report_language(profile: Dict[str, Any]) -> str:
+    found = profile.get("language")
+    return found if found in table_words.DATA["languages"] else "en"
+
+
 def _render_comparison(
     before_path: Path,
     after_path: Path,
@@ -1664,13 +1815,20 @@ def _render_comparison(
     html_out: Path,
     md_out: Path,
     title: str,
+    lang: str,
     root: Optional[Path] = None,
     middle_path: Optional[Path] = None,
 ) -> str:
     before_snap = json.loads(_read_text(before_path, root=root))
     after_snap = json.loads(_read_text(after_path, root=root))
     middle_snap = json.loads(_read_text(middle_path, root=root)) if middle_path and middle_path.is_file() else None
-    comp = context_audit.compute_comparison(before_snap, after_snap, tests=tests_result, phase2=phase2_info, middle=middle_snap)
+    def said(value):
+        key, *values = value if isinstance(value, tuple) else (value,)
+        return table_words.say(lang, key, *values)
+
+    phase2_info = {key: [said(one) for one in value] if isinstance(value, list) else said(value) if key == "domain_note" else value for key, value in phase2_info.items()}
+    title, tests_result = said(title), {key: value for key, value in tests_result.items() if key != "summary"}  # the report says it in its own language
+    comp = context_audit.compute_comparison(before_snap, after_snap, tests=tests_result, phase2=phase2_info, middle=middle_snap, lang=lang)
     comp["title"] = title
     html = render_visual.render_audit_html(comp)
     md = render_visual.render_audit_markdown(comp)
@@ -1681,12 +1839,22 @@ def _render_comparison(
 
 # --- CLI Command Handlers ---
 
+def print_choice(found: Dict[str, Any]) -> None:
+    """One question before any other: the earlier settings do not stay silently."""
+    print(f"\nA kit is on this computer already: {found['title']}" + (f", working folder {found['workspace']}" if found["workspace"] else ""))
+    print("First one question to the person: \"You have settings of an earlier version, the new one has changes. Update the old settings or set up anew?\"")
+    print("- Anew or no answer: START.html, then a new profile --init-profile profile-new.json"
+          + (f" --workspace \"{found['workspace']}\"" if found["workspace"] else "") + ". The former settings go to the folder of copies, one command brings them back")
+    print("- Update: " + (f"--dry-run, then --apply --consent --reapply, both with --profile \"{found['profile']}\". The answers and changes of the person stay"
+                            if found["profile"] else "the former profile.json is not found. Ask where it is. If there is none, only a setup anew"))
+
+
 def cmd_inspect(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     ok_manifest, manifest_errors, checked = verify_manifest(kit_dir)
     ws = Path(args.workspace).resolve() if args.workspace else None
     selected = None if args.clients is None else [c.strip().lower() for c in args.clients.split(",") if c.strip()]
     if selected is not None and any(c not in CLIENT_ADAPTER_MAP for c in selected):
-        raise ValueError("Неизвестный клиент. Для веб-чата используйте ONEFILE_PROMPT.md")
+        raise ValueError("Unknown program. For a web chat use ONEFILE_PROMPT.md")
     snap = context_audit.scan_all(home=home, workspace=ws, label="inspect", selected=selected)
     info = {
         "os": {"system": platform.system(), "release": platform.release(), "name": os.name},
@@ -1695,26 +1863,37 @@ def cmd_inspect(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
         "manifest": {"ok": ok_manifest, "checked_files": checked, "errors": manifest_errors},
         "detected_clients": snap["totals"]["detected_clients"],
         "audit_baseline": snap,
+        "earlier_kit": earlier_kit(home, ws),
     }
     if args.json:
         print(json.dumps(info, ensure_ascii=False, indent=2))
     else:
-        print(f"ОС: {info['os']['system']} {info['os']['release']} | Python: {info['python']['version']}")
-        print(f"Комплект: {kit_dir}")
-        print(f"Целостность manifest.json: {'OK' if ok_manifest else 'ОШИБКА'} (проверено файлов: {checked})")
+        print(f"System: {info['os']['system']} {info['os']['release']} | Python: {info['python']['version']}")
+        print(f"Kit: {kit_dir}")
+        print(f"manifest.json is intact: {'OK' if ok_manifest else 'ERROR'} (files checked: {checked})")
         for err in manifest_errors:
             print(f"  - {err}")
-        clients_str = ", ".join(info["detected_clients"]) or "не найдены"
-        print(f"Найденные клиенты: {clients_str}")
-        print(f"Стартовые токены (база ДО): {snap['totals']['startup_tokens']}")
+        clients_str = ", ".join(info["detected_clients"]) or "none found"
+        print(f"Programs found: {clients_str}")
+        print(f"Tokens at the start (BEFORE): {snap['totals']['startup_tokens']}")
+        if info["earlier_kit"]:
+            print_choice(info["earlier_kit"])
     return 0 if ok_manifest else 1
 
 
 def cmd_init_profile(args: argparse.Namespace, kit_dir: Path) -> int:
     out_path = Path(args.init_profile).resolve()
     if out_path.exists() and not args.force:
-        print(f"Файл профиля уже существует: {out_path}. Используй --force для перезаписи.", file=sys.stderr)
+        print(f"The profile exists already: {out_path}. Use --force to overwrite it.", file=sys.stderr)
         return 2
+    if out_path.exists():
+        try:
+            installed = load_profile(out_path).get("onboarded") is True
+        except (OSError, ValueError):
+            installed = False
+        if installed:
+            print(f"This is the profile of the installed kit, the former settings are brought back with it: {out_path}. For a setup anew take another name, for example profile-new.json", file=sys.stderr)
+            return 2
     tpl_path = _safe_manifest_path(kit_dir, "profile.template.json")
     profile = json.loads(_read_text(tpl_path, root=kit_dir))
     if args.answers is not None:
@@ -1722,7 +1901,7 @@ def cmd_init_profile(args: argparse.Namespace, kit_dir: Path) -> int:
         profile["confirmed_clients"] = profile["clients"]
         # The name is optional in the questions; a leftover template would block the setup.
         if PLACEHOLDER_RE.search(str(profile.get("user_name", ""))):
-            profile["user_name"] = "владелец компьютера"
+            profile["user_name"] = my_settings.NO_NAME
     if args.user_name is not None:
         profile["user_name"] = args.user_name
     if args.addressing is not None:
@@ -1779,15 +1958,15 @@ def cmd_init_profile(args: argparse.Namespace, kit_dir: Path) -> int:
     if args.visual_target is not None:
         profile["visual_target"] = args.visual_target
 
-    # Where every answer came from. «default» means the person was not asked, so «Мои настройки» will offer the question.
+    # Where every answer came from. «default» means the person was not asked, so "My settings" will offer the question.
     given = read_answers(args.answers) if args.answers is not None else {}
     title = str(json.loads(_read_text(kit_dir / "manifest.json", root=kit_dir)).get("title", ""))
     profile["answers_from"] = {
         key: {"from": "chat" if getattr(args, key, None) is not None else "page" if key in given else "default", "kit": title}
-        for key in (*ANSWER_CHOICES, *ANSWER_LISTS, *CONTEXT_FIELDS, "user_name", "password_module", "vpn_module", "table_look", "orca_marks") if key in profile}
+        for key in (*ANSWER_CHOICES, *ANSWER_LISTS, *CONTEXT_FIELDS, "user_name", "password_module", "vpn_module", "table_look", "report_look", "orca_marks") if key in profile}
 
     save_profile(out_path, profile)
-    print(f"Профиль создан: {out_path}")
+    print(f"The profile is made: {out_path}")
     return 0
 
 
@@ -1800,7 +1979,7 @@ def confirm_selection(profile, args):
         profile["clients"] = [c.strip().lower() for c in args.clients.split(",") if c.strip()]
         profile["confirmed_clients"] = profile["clients"]
     if profile.get("confirmed_clients") != profile.get("clients"):
-        raise ValueError("Подтвердите доступные программы параметром --clients")
+        raise ValueError("Confirm the programs that are available with --clients")
 
 
 def compare_existing(kit_dir: Path, profile: Dict[str, Any], home: Path) -> Dict[str, Any]:
@@ -1843,18 +2022,18 @@ def _skip_keys(raw: Optional[str], found: Dict[str, Any]) -> Dict[str, List[str]
     for item in filter(None, (part.strip() for part in (raw or "").split(","))):
         client, _, number = item.rpartition(":")
         if not number.isdigit() or client and client not in found["clients"]:
-            raise ValueError(f"--skip: номер правила или программа и номер, например 7 или claude:7. Получено: {item[:40]!r}")
+            raise ValueError(f"--skip: the number of a rule or a program and a number, for example 7 or claude:7. Got: {item[:40]!r}")
         rows = [(c, r) for c, data in found["clients"].items() for r in data["rules"] if r["number"] == int(number) and (not client or c == client)]
         if not rows:
-            raise ValueError(f"--skip: правила {item} нет в сверке")
+            raise ValueError(f"--skip: rule {item} is not in the comparison")
         if not client:
             # The person has the rule only in some programs: the others still need the one from the kit.
             rows = [(c, r) for c, r in rows if any(y["everywhere"] for y in r["yours"])]
             if not rows:
-                raise ValueError(f"--skip: похожего на правило {item} у человека не нашлось. Уверены — назовите программу, например claude:{number}")
+                raise ValueError(f"--skip: the person has nothing like rule {item}. If you are sure, name the program, for example claude:{number}")
         for c, r in rows:
             if r["safety"]:
-                raise ValueError(f"--skip: правило {number} — о безопасности, по номеру его не пропускают: {r['kit'][:80]}")
+                raise ValueError(f"--skip: rule {number} is about safety and cannot be skipped by its number: {r['kit'][:80]}")
             if r["key"] not in skip[c]:
                 skip[c].append(r["key"])
     return {client: keys for client, keys in skip.items() if keys}
@@ -1864,12 +2043,12 @@ def choose_rules(args: argparse.Namespace, kit_dir: Path, profile: Dict[str, Any
     """Put the choice into the profile. Returns the person's helpers that the kit may replace; their copies go into the backup."""
     if args.rules is None:
         if args.review_id or args.skip:
-            raise ValueError("--review-id и --skip указывают вместе с --rules all, new или none")
+            raise ValueError("--review-id and --skip go with --rules all, new or none")
         if not profile.get("onboarded") and not profile.get("rules"):
             found = compare_existing(kit_dir, profile, home)
             rows = [r["relation"] for data in found["clients"].values() for r in data["rules"]]
             if found["helpers"] or {compare_rules.SAME, compare_rules.AGAINST}.intersection(rows):
-                raise ValueError("У человека уже есть такие же или противоречащие правила. Сначала --compare, потом его выбор: --rules all, new или none")
+                raise ValueError("The person has the same or contradicting rules already. First --compare, then their choice: --rules all, new or none")
         saved = profile.get("rules", {})
         if any(k in compare_rules.RETOLD for keys in saved.get("skip", {}).values() for k in keys):
             # The same rules in another language have other keys. What was left out stays left out.
@@ -1885,15 +2064,15 @@ def choose_rules(args: argparse.Namespace, kit_dir: Path, profile: Dict[str, Any
                 saved[part] = {client: [k for k in keys if k not in gone.get(client, ())] for client, keys in saved.get(part, {}).items()}
         return []
     if args.skip and args.rules != "new":
-        raise ValueError("--skip подходит только к --rules new")
+        raise ValueError("--skip goes only with --rules new")
     found = compare_existing(kit_dir, profile, home)
     if args.review_id != found["review_id"]:
-        raise ValueError("Сверка не показана человеку или правила изменились. Повтори --compare и укажи новый --review-id")
+        raise ValueError("The comparison was not shown to the person, or the rules have changed. Repeat --compare and give the new --review-id")
     if args.rules == "none":
         for client, data in found["clients"].items():
             path, root = client_rule_path(client, home, Path(profile["workspace_root"]).resolve())
             if path.is_file() and _find_marker_span(_normalize_lf(_read_text(path, root=root))):
-                raise ValueError(f"Блок набора уже стоит в {path}. Убрать его — откат: --rollback")
+                raise ValueError(f"The block of the kit is in {path} already. To remove it go back: --rollback")
     helpers = [row["file"] for row in found["helpers"]]
     profile["rules"] = {"mode": args.rules}
     if args.rules == "new":
@@ -1903,41 +2082,44 @@ def choose_rules(args: argparse.Namespace, kit_dir: Path, profile: Dict[str, Any
 
 def cmd_compare(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     if not args.profile:
-        print("Требуется --profile <path>", file=sys.stderr)
+        print("--profile <path> is needed", file=sys.stderr)
         return 2
     profile = load_profile(Path(args.profile).resolve())
     confirm_selection(profile, args)
     if not verify_manifest(kit_dir)[0]:
-        raise ValueError("Нарушена целостность комплекта")
+        raise ValueError("The kit is not intact")
+    earlier = know_earlier(args, profile, home)[0]
     found = compare_existing(kit_dir, profile, home)
     if args.json:
         print(json.dumps(found, ensure_ascii=False, indent=2))
         return 0
-    print("Сверка до установки. Ничего не записано и никуда не отправлено.")
+    print("Comparison before the installation. Nothing was written or sent anywhere.")
     for client, data in found["clients"].items():
-        print(f"\n{client}: ваших правил — {data['your_rules']}, файлов — {len(data['files'])}")
+        print(f"\n{client}: rules of the person: {data['your_rules']}, files: {len(data['files'])}")
         for row in data["files"]:
-            print(f"  прочитан {row['file']}")
+            print(f"  read {row['file']}")
         for row in data["unread"]:
-            print(f"  ❗ не прочитан {row['file']}: {row['why']}")
-        for relation, title in ((compare_rules.SAME, "Уже есть слово в слово"), (compare_rules.AGAINST, "Может противоречить"),
-                                (compare_rules.SIMILAR, "Похожая тема, сравните смысл"), (compare_rules.NEW, "Новое")):
+            print(f"  ❗ not read {row['file']}: {row['why']}")
+        for relation, title in ((compare_rules.SAME, "There already, word for word"), (compare_rules.AGAINST, "May contradict"),
+                                (compare_rules.SIMILAR, "Similar subject, compare the meaning"), (compare_rules.NEW, "New")):
             rows = [r for r in data["rules"] if r["relation"] == relation]
             print(f"  {title}: {len(rows)}")
             for r in rows:
-                print(f"    {r['number']}. {'[безопасность] ' if r['safety'] else ''}{compare_rules.short(r['kit'])}")
+                print(f"    {r['number']}. {'[safety] ' if r['safety'] else ''}{compare_rules.short(r['kit'])}")
                 for y in r["yours"]:
-                    print(f"       ваше: «{y['quote']}» — {y['file']}:{y['line']}{'' if y['everywhere'] else ' (действует только в своей папке)'}")
+                    print(f"       the person's: \"{y['quote']}\" — {y['file']}:{y['line']}{'' if y['everywhere'] else ' (in force only in its own folder)'}")
     if found["helpers"]:
-        print("\nФайлы с теми же именами, но вашим текстом:")
+        print("\nFiles with the same names but with the person's own text:")
         for row in found["helpers"]:
             print(f"  {row['file']}")
+    nothing = (f"--rules none --review-id {found['review_id']}. The rules files and helpers stay as they were, the kit is in ai-rules." if not earlier else
+               "not possible in a setup anew, the former block of the kit would stay in the rules file. The person does not want the rules of the kit: undo the former installation with --rollback.")
     print(f"""
-Выбор человека (добавьте к --dry-run и к --apply):
-  A — всё: --rules all --review-id {found['review_id']}. Ваши правила остаются рядом. Ваш файл с тем же именем заменит файл набора, копия сохранится.
-  B — только новое: --rules new --review-id {found['review_id']}. Повторы слово в слово набор не добавляет, ваши файлы не трогает. Правила о безопасности ставит всегда. Другие лишние правила — номерами: --skip 7,claude:9.
-  C — ничего: --rules none --review-id {found['review_id']}. Файлы правил и помощники остаются как были, набор лежит в ai-rules.
-Проверки перед командами от этого выбора не зависят: их задаёт поле install_hooks.""")
+The choice of the person (add it to --dry-run and to --apply):
+  A — all: --rules all --review-id {found['review_id']}. The person's rules stay beside. A file of the kit replaces the person's file with the same name, a copy is kept.
+  B — only what is new: --rules new --review-id {found['review_id']}. The kit does not add word-for-word repeats and does not touch the person's files. Rules about safety are always installed. Other rules not wanted, by number: --skip 7,claude:9.
+  C — nothing: {nothing}
+The checks before commands do not depend on this choice: the field install_hooks sets them.""")
     return 0
 
 
@@ -1947,7 +2129,7 @@ def settle_files(args, plan, profile, profile_path, home, replace):
     if args.previous_kit:
         prior = args.previous_kit.resolve()
         if not verify_manifest(prior)[0]:
-            raise ValueError("Повреждён предыдущий комплект")
+            raise ValueError("The former kit is damaged")
         old_profile = load_profile(profile_path)
         old_profile["skills"] = []
         if not all((prior / rel).is_file() for rel in LIGHT_ADAPTERS.values()):
@@ -1964,16 +2146,35 @@ def settle_files(args, plan, profile, profile_path, home, replace):
         if t.is_file() and t.read_bytes() != managed[t].encode()
         and owned.get(str(t)) != _sha256_bytes(t.read_bytes())
     }
+    rules_dir, anew = plan["ai_rules_dir"], plan.get("anew")
+    looks = {rules_dir / TABLE_THEME_REL, rules_dir / ORCA_MARKS_REL}
+    here = bool(anew) and anew["ai_rules"] == str(rules_dir)
+    plan["old_looks"], plan["edited"] = [], []
+    if here:  # the look of tables and the signs are settings, the lessons are not
+        plan["keep_files"] -= looks
+        plan["old_looks"] = sorted(p for p in looks if p.is_file() and p not in managed)
     plan["conflicts"] = []
     for target, content in managed.items():
         if target in plan["keep_files"] or target in replace:
             continue
         if target.exists() and target.read_bytes() != content.encode():
             if owned.get(str(target)) != _sha256_bytes(target.read_bytes()):
-                plan["conflicts"].append(target)
+                # The folder ai-rules belongs to the kit. A file in the folders of a program may be the person's own.
+                (plan["edited"] if here and rules_dir in target.parents else plan["conflicts"]).append(target)
     plan["retire"] = [p for p in sorted(plan["retired_files"]) if p.is_file()
                       and _sha256_bytes(p.read_bytes()) in (owned.get(str(p)), profile.get("managed_hashes", {}).get(str(p)))]
+    plan["renamed"] = [p for p in plan["former_files"] if p.is_file() and not _is_symlink_or_junction(p)
+                       and _sha256_bytes(p.read_bytes()) in (owned.get(str(p)), profile.get("managed_hashes", {}).get(str(p)))]
     return owned, managed
+
+
+def for_old_updater(ai_rules_dir, words):
+    """The updaters of 1.1.0 and 1.2.0 start this installer and look for Russian words in its answer. Installed is one of them: they get both."""
+    try:
+        old = update_kit.FORMER_WORDS[update_kit.COPIES] in _read_text(ai_rules_dir / "tools" / "update_kit.py", root=ai_rules_dir).partition("FORMER_WORDS")[0]
+    except (OSError, ValueError):
+        old = False
+    return f"{update_kit.FORMER_WORDS[words]} ({words})" if old else words
 
 
 def list_changes(plan, profile, profile_path, home):
@@ -1983,38 +2184,43 @@ def list_changes(plan, profile, profile_path, home):
         current = _read_text(path, root=root) if path.is_file() else None
         merged = merge_marker_block(current, snippet)
         if current is None or path.read_bytes() != merged.encode():
-            extent = f"{len(snippet.splitlines())} строк между метками AI-RULES-KIT"
+            extent = f"{len(snippet.splitlines())} lines between the marks AI-RULES-KIT"
             raw = path.read_bytes() if current is not None else b""
-            side = [said for said, found in (("переносы строк станут как в Linux", b"\r" in raw), ("невидимая метка в начале файла уйдёт", raw.startswith(b"\xef\xbb\xbf"))) if found]
+            side = [said for said, found in (("line ends become those of Linux", b"\r" in raw), ("the invisible mark at the start of the file goes away", raw.startswith(b"\xef\xbb\xbf"))) if found]
             if side:
-                extent += f" ({', '.join(side)}, на текст это не влияет)"
-            rows.append((path, f"новый файл: {extent}" if current is None else
-                         f"обновится блок набора, {extent}. Ваш текст вне меток останется" if MARKER_START in current else f"добавится {extent}. Ваш текст останется", [path]))
+                extent += f" ({', '.join(side)}, the text stays the same)"
+            rows.append((path, f"new file: {extent}" if current is None else
+                         f"the block of the kit is updated, {extent}. The person's text outside the marks stays" if MARKER_START in current else f"added: {extent}. The person's text stays", [path]))
     if profile.get("install_hooks", True):
         for client, path in _client_hook_targets(plan["enabled_clients"], home):
             _validate_existing_json_config(path, home)
             exists = path.is_file()
             added, repaired = _add_hooks(json.loads(_read_text(path, root=home)) if exists else {}, wanted_specs(client, plan["ai_rules_dir"], profile), plan.get("revive", False))
             if added or repaired or not exists:
-                said = [f"{word} проверки перед командами, {count}" for word, count in (("добавятся" if exists else "новый файл:", added), ("обновятся", repaired)) if count]
-                after = ". Codex включит их только после вашего одобрения: команда /hooks" if client == "codex" else ""
-                rows.append((path, f"{'; '.join(said)}: удаление файлов, опасные команды, пароли в тексте{after}", [path]))
+                said = [f"{word}: checks before commands, {count}" for word, count in (("added" if exists else "new file", added), ("updated", repaired)) if count]
+                after = ". Codex turns them on only after the person approves them: the command /hooks" if client == "codex" else ""
+                rows.append((path, f"{'; '.join(said)}. They watch the deleting of files, dangerous commands, passwords in a text{after}", [path]))
     folders: Dict[Path, List[Path]] = {}
     for path, (root, text) in sorted(plan["agent_files"].items()):
         if not path.is_file() or path.read_bytes() != text.encode():
             folders.setdefault(path.parent, []).append(path)
     for folder, files in folders.items():
         old = sum(p.is_file() for p in files)
-        rows.append((folder, f"помощники и команда: новых {len(files) - old}, заменится {old} — {', '.join(p.name for p in files)}", files))
+        rows.append((folder, f"helpers and a command: new {len(files) - old}, replaced {old} — {', '.join(p.name for p in files)}", files))
     for path in plan["retire"]:
-        rows.append((path, "помощник уйдёт в папку копий", [path]))
+        rows.append((path, "the helper goes to the folder of copies", [path]))
+    for path in plan.get("old_looks", ()):
+        rows.append((path, "the former look of tables or signs of tabs go to the folder of copies", [path]))
+    for path in plan.get("renamed", ()):
+        now = Path(FORMER_FILES[path.relative_to(plan["ai_rules_dir"]).as_posix()]).name
+        rows.append((path, f'the file gets a new name: "{now}". The former one goes to the folder of copies, the person\'s shortcuts to it stop working', [path]))
     kit = [p for p, text in plan["workspace_files"].items() if p not in plan["keep_files"] and (not p.is_file() or p.read_bytes() != text.encode())]
     old = sum(p.is_file() for p in kit)
-    rows.append((plan["ai_rules_dir"], f"папка набора: новых файлов {len(kit) - old}, обновится {old}, плюс отчёты установки", kit))
-    rows.append((plan["workspace"] / "ai-rules-updates", "копия набора, около 4 МБ: по ней следующее обновление узнает ваши правки", []))
+    rows.append((plan["ai_rules_dir"], f"folder of the kit: new files {len(kit) - old}, updated {old}, and the reports of the installation", kit))
+    rows.append((plan["workspace"] / "ai-rules-updates", "copy of the kit, about 4 MB: the next update sees by it what the person changed", []))
     if not plan["quarantine_log"].is_file():
-        rows.append((plan["quarantine_log"], "новый журнал папки для ненужного", [plan["quarantine_log"]]))
-    rows.append((profile_path, "отметка, что набор установлен", [profile_path]))
+        rows.append((plan["quarantine_log"], "new journal of the folder for things not needed", [plan["quarantine_log"]]))
+    rows.append((profile_path, "a note that the kit is installed", [profile_path]))
     return rows
 
 
@@ -2023,43 +2229,52 @@ def rollback_command(folder, profile_path, home):
 
 
 def print_changes(plan, profile, profile_path, home):
-    print("Что изменится на компьютере. Пока ничего не записано.")
+    print("What will change on the computer. Nothing is written yet.")
+    if plan.get("anew"):
+        print(f"Setup anew: the kit {plan['anew']['title']} is installed, the new answers replace its settings. The former ones go to the folder of copies."
+              + (f" The person wants to keep the former ones: stop and show the plan with --profile \"{plan['anew']['profile']}\"" if plan["anew"]["profile"] else ""))
     for number, (place, what, _) in enumerate(list_changes(plan, profile, profile_path, home), 1):
         print(f"{number}. {place}\n   {what}")
     for path in plan["conflicts"]:
-        print(f"❗ Установка остановится: файл изменён не набором: {path}")
+        print(f"❗ The installation will stop: a file was changed by someone else than the kit: {path}")
+    lost = bool(plan.get("anew")) and not plan["anew"]["profile"]
+    if lost and plan.get("edited"):
+        print("❗ The former profile is not found: it cannot be seen which files of the kit were changed by hand. All former files of the kit go to the folder of copies")
+    for path in plan.get("edited", ()):
+        if not lost and path.name not in (Path(TABLE_THEME_REL).name, Path(ORCA_MARKS_REL).name):
+            print(f"❗ This file of the kit differs from the former release: it was changed. It goes to the folder of copies: {path}")
     if plan.get("taken"):
-        print("Ваши настройки сохранятся: " + "; ".join(dict.fromkeys(plan["taken"])))
+        print("The settings of the person stay: " + "; ".join(dict.fromkeys(plan["taken"])))
     copies = plan["workspace"] / "ai-rules-backups"
-    print(f"Копии прежних файлов: новая папка в {copies}")
-    print(f"Вернуть как было до этой установки: попросите ИИ «отмени последнюю установку набора». Команда: {rollback_command(copies / 'backup-<дата>', profile_path, home)}\nНовые файлы уйдут в ту же папку копий. Останутся журнал папки для ненужного и отчёт-сравнение.")
+    print(f"{for_old_updater(plan['ai_rules_dir'], update_kit.COPIES)}: a new folder in {copies}")
+    print(f"To go back to how it was before this installation: ask the AI to \"undo the last installation of the kit\". Command: {rollback_command(copies / 'backup-<date>', profile_path, home)}\nNew files go to the same folder of copies. The journal of the folder for things not needed and the comparison report stay.")
     for note in plan.get("notes", ()):
         print(f"❗ {note}")
     targets = _client_hook_targets(plan["enabled_clients"], home)
     if "cursor" in plan["enabled_clients"]:
-        print("❗ В Cursor набор не ставит проверки перед командами: там запреты держатся только на словах.")
+        print("❗ In Cursor the kit installs no checks before commands: the bans there are only words.")
     if profile.get("install_hooks", True):
         if targets:
-            print("Проверки перед командами не дают ИИ удалить файлы и записать пароль. Отказаться можно (--install-hooks false), тогда запреты держатся только на словах.")
+            print("The checks before commands keep the AI from deleting files and writing down a password. They can be declined (--install-hooks false), then the bans are only words.")
         for client, path in targets:
             if path.is_file() and json.loads(_read_text(path, root=home)).get("disableAllHooks") and len(profile.get("checks_off", {}).get(client, ())) < len(HOOK_MATCHERS):
-                print(f"❗ Установка не пройдёт проверку: в этом файле все проверки выключены (disableAllHooks): {path}")
+                print(f"❗ The installation will not pass its check: all checks are turned off in this file (disableAllHooks): {path}")
     else:
-        print("❗ Проверки перед командами не подключаются (install_hooks: false): запрет удалять файлы и записывать пароли остаётся только текстом.")
+        print("❗ The checks before commands are not connected (install_hooks: false): the ban on deleting files and writing down passwords stays only a text.")
         for client, path in targets:
             if path.is_file() and str(plan["ai_rules_dir"].as_posix()) in _read_text(path, root=home):
-                print(f"   Подключённые раньше останутся: {path}")
+                print(f"   Those connected before stay: {path}")
     print()
 
 
 def cmd_dry_run(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     if not args.profile:
-        print("Требуется --profile <path>", file=sys.stderr)
+        print("--profile <path> is needed", file=sys.stderr)
         return 2
     if not args.skip_verify:
         ok, errs, _ = verify_manifest(kit_dir)
         if not ok:
-            print("Ошибка проверки контрольных сумм manifest.json:", file=sys.stderr)
+            print("The checksums of manifest.json do not match:", file=sys.stderr)
             for e in errs:
                 print(f"  - {e}", file=sys.stderr)
             return 1
@@ -2067,7 +2282,7 @@ def cmd_dry_run(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     confirm_selection(profile, args)
     p_errs = validate_profile(profile)
     if p_errs:
-        print("Профиль не заполнен до конца:", file=sys.stderr)
+        print("The profile is not filled in completely:", file=sys.stderr)
         for e in p_errs:
             print(f"  - {e}", file=sys.stderr)
         return 2
@@ -2075,12 +2290,12 @@ def cmd_dry_run(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     replace = choose_rules(args, kit_dir, profile, home)
     plan = build_phase1_plan(kit_dir, profile, home)
     merge_choices(plan, mine, home)
-    plan["revive"] = args.install_hooks is True
+    plan["revive"] = args.install_hooks is True or bool(mine.get("anew"))
     if profile.get("onboarded") and (kit_dir / WELCOME_REL).is_file() and (fresh := my_settings.new_questions(sys.modules[__name__], kit_dir, profile)):
-        # The updater of 1.1.0 passes on only the lines with this sign.
-        plan["notes"].append(f"{update_kit.NEW_QUESTIONS}: {len(fresh)}. После установки открой человеку страницу: {settings_command(profile)}")
+        # The updaters pass on only the lines with this sign.
+        plan["notes"].append(f"{for_old_updater(plan['ai_rules_dir'], update_kit.NEW_QUESTIONS)}: {len(fresh)}. After the installation open the page for the person: {settings_command(profile)}")
     if plan["unresolved"]:
-        print("Найдены незаполненные шаблоны после подстановки:", file=sys.stderr)
+        print("Templates are left that were not filled in:", file=sys.stderr)
         for e in plan["unresolved"]:
             print(f"  - {e}", file=sys.stderr)
         return 2
@@ -2088,38 +2303,38 @@ def cmd_dry_run(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     profile_path = Path(args.profile).resolve()
     settle_files(args, plan, profile, profile_path, home, replace)
     print_changes(plan, profile, profile_path, home)
-    print("Подробный план Фазы 1 (dry-run, ничего не записано):")
-    print(f"- Рабочая папка: {plan['ai_rules_dir']}")
-    print(f"- Карантин: {plan['quarantine_dir']} (журнал: {plan['quarantine_log']})")
-    print(f"- Файлов комплекта в ai-rules/: {len(plan['workspace_files'])}")
+    print("Detailed plan of phase 1 (dry-run, nothing is written):")
+    print(f"- Working folder: {plan['ai_rules_dir']}")
+    print(f"- Folder for things not needed: {plan['quarantine_dir']} (journal: {plan['quarantine_log']})")
+    print(f"- Files of the kit in ai-rules/: {len(plan['workspace_files'])}")
     for client, (path, _, _) in sorted(plan["client_markers"].items()):
-        action = "обновить блок внутри маркеров" if path.is_file() else "создать файл с маркерами"
-        print(f"- Клиент {client}: {path} ({action})")
+        action = "update the block inside the marks" if path.is_file() else "make a file with the marks"
+        print(f"- Program {client}: {path} ({action})")
     choice = profile.get("rules", {})
     if choice.get("mode") == "none":
-        print("- Файлы правил и помощники программ: не трогать, так выбрал человек")
+        print("- Rules files and helpers of the programs: not touched, as the person chose")
     for client, keys in sorted(choice.get("skip", {}).items()):
-        print(f"- Клиент {client}: не добавлять правил, которые уже есть у человека: {len(keys)}")
+        print(f"- Program {client}: rules the person has already are not added: {len(keys)}")
     for path in choice.get("keep", []):
-        print(f"- оставить ваш файл: {path}")
-    print(f"- Общих агентов и команд: {len(plan['agent_files'])}")
+        print(f"- the person's file stays: {path}")
+    print(f"- Shared agents and commands: {len(plan['agent_files'])}")
     for path, expected in sorted(plan["workspace_files"].items()):
-        action = "добавить" if not path.exists() else (
-            "без изменений" if path.read_bytes() == expected.encode() else "обновить")
-        if action == "обновить" and path in plan["user_files"]:
-            action = "обновить, если вы его не меняли; иначе сохранить ваш файл"
+        action = "add" if not path.exists() else (
+            "no change" if path.read_bytes() == expected.encode() else "update")
+        if action == "update" and path in plan["user_files"]:
+            action = "update unless the person changed it; otherwise the person's file stays"
         print(f"- {action}: {path.relative_to(plan['ai_rules_dir']).as_posix()}")
     for path, (root, expected) in sorted(plan["agent_files"].items()):
-        action = "добавить" if not path.exists() else (
-            "без изменений" if _read_text(path, root=root) == expected else "конфликт или обновление")
+        action = "add" if not path.exists() else (
+            "no change" if _read_text(path, root=root) == expected else "conflict or update")
         print(f"- {action}: {path}")
     for path in sorted(plan["retired_files"]):
         if path.is_file():
             own = profile.get("managed_hashes", {}).get(str(path)) == _sha256_bytes(path.read_bytes())
-            print(f"- {'убрать в резервную копию' if own else 'не трогать, файл не из набора или изменён вами'}: {path}")
+            print(f"- {'move to the copies' if own else 'not touched, the file is not from the kit or was changed by hand'}: {path}")
     if profile.get("install_hooks", True):
         for client, path in _client_hook_targets(plan["enabled_clients"], home):
-            print(f"- {client}: проверить и дополнить защиту {path}")
+            print(f"- {client}: check and complete the protection {path}")
     return 0
 
 
@@ -2127,9 +2342,12 @@ def update_targets(plan, profile_path, profile, home):
     paths = {p: plan["ai_rules_dir"] for p in plan["workspace_files"]}
     for report in ("before.json", "after-phase1.json", "verify-phase1.json", "comparison-phase1.md", "comparison-phase1.html"):
         paths[plan["ai_rules_dir"] / "audit" / report] = plan["ai_rules_dir"]
-    paths[plan["ai_rules_dir"] / INSTALLED_REL] = plan["ai_rules_dir"]
+    # The look of tables and the signs: a setup anew may take them away although the new answers have none.
+    for rel in (INSTALLED_REL, TABLE_THEME_REL, ORCA_MARKS_REL):
+        paths[plan["ai_rules_dir"] / rel] = plan["ai_rules_dir"]
     paths.update({p: root for p, (root, _) in plan["agent_files"].items()})
     paths.update(plan["helper_places"])
+    paths.update({plan["ai_rules_dir"] / rel: plan["ai_rules_dir"] for rel in FORMER_FILES})
     paths.update({p: root for p, root, _ in plan["client_markers"].values()})
     # Whatever the profile says now: --install-hooks true may have been stopped before the profile was written.
     paths.update({p: home for _, p in _client_hook_targets(plan["enabled_clients"], home)})
@@ -2176,19 +2394,26 @@ class UpdateJournal:
         pending = self.folder / f"pending-{index}.json"
         with pending.open("x", encoding="utf-8") as stream:
             json.dump(self.entries, stream)
-        pending.replace(self.folder / "rollback.json")
+        for left in range(29, -1, -1):  # an antivirus or the search of Windows may hold a fresh file for a moment
+            try:
+                pending.replace(self.folder / "rollback.json")
+                break
+            except PermissionError:
+                if not left:
+                    raise
+                time.sleep(0.1)
 
     def restore(self):
         records = json.loads(_read_text(self.folder / "rollback.json", root=self.folder))
         if not isinstance(records, list) or not records:
-            raise ValueError("Повреждён журнал отката")
+            raise ValueError("The journal for the way back is damaged")
         changes = []
         for i, row in enumerate(records):
             if not isinstance(row, dict) or not isinstance(row.get("file"), str):
-                raise ValueError("Повреждена запись отката")
+                raise ValueError("An entry of the way back is damaged")
             path = Path(row["file"])
             if path not in self.targets:
-                raise ValueError("Путь вне согласованного плана")
+                raise ValueError("The path is outside the agreed plan")
             _ensure_safe_path(path, root=self.targets[path])
             current = _sha256_bytes(path.read_bytes()) if path.exists() else None
             if current == row.get("before"):
@@ -2197,7 +2422,7 @@ class UpdateJournal:
                 keep = self.put_moved_rules_back if self.exact and path != self.profile_path else self.keep_own_changes
                 kept = keep(i, row, path) if current is not None and "before" in row else None
                 if kept is None:
-                    raise ValueError(f"Файл изменился после установки. Откат остановлен: {path}. Сохраните свою правку отдельно, уберите её из файла и повторите.")
+                    raise ValueError(f"A file changed after the installation. Going back is stopped: {path}. Save the change separately, take it out of the file and repeat.")
                 if kept != path.read_bytes():
                     changes.append((path, kept, self.folder / f"reverted-{i}"))
                 continue
@@ -2205,17 +2430,17 @@ class UpdateJournal:
             if row["before"] is not None:
                 saved = _ensure_safe_path(self.folder / f"original-{i}", root=self.folder).read_bytes()
                 if _sha256_bytes(saved) != row["before"]:
-                    raise ValueError("Повреждена резервная копия")
+                    raise ValueError("The copy is damaged")
             changes.append((path, saved, self.folder / f"reverted-{i}"))
         for path, _, archive in changes:  # said before the first write: after an interruption the file is back already and nothing would tell
             if path in self.edited:
-                print(f"❗ Часть набора в файле {path} была изменена после установки. Эти строки уходят вместе с ней, копия с ними: {archive}")
+                print(f"❗ The part of the kit in the file {path} was changed after the installation. These lines go away with it, the copy with them: {archive}")
         # Keep the latest profile until every other restore can be safely retried.
         for path, saved, archive in sorted(reversed(changes), key=lambda item: item[0] == self.profile_path):
             if saved is None:
                 # The same bytes are there after a retry: the first time the file was busy and could not leave its place.
                 if _is_symlink_or_junction(archive) or archive.exists() and archive.read_bytes() != path.read_bytes():
-                    raise ValueError("Файл восстановления уже существует")
+                    raise ValueError("The file for restoring exists already")
                 shutil.move(str(path), str(archive))
             else:
                 if not path.exists():
@@ -2223,10 +2448,10 @@ class UpdateJournal:
                 elif not archive.exists():
                     _atomic_write(archive, path.read_bytes())
                 elif _ensure_safe_path(archive, root=self.folder).read_bytes() != path.read_bytes():
-                    raise ValueError("Резервная копия изменилась")
+                    raise ValueError("The copy has changed")
                 _atomic_write(path, saved)
         (self.folder / "restored").touch(exist_ok=True)
-        print(f"Откат выполнен. Восстановлено файлов: {len(changes)}")
+        print(f"Went back. Files restored: {len(changes)}")
 
     def put_moved_rules_back(self, index, row, path):
         """Lines written after the second phase stay, the pointer gives its place back to the rules it stands for."""
@@ -2235,12 +2460,12 @@ class UpdateJournal:
             text = _normalize_lf(now.decode("utf-8-sig"))
             if LEGACY_POINTER_TAG not in text and (self.folder / f"reverted-{index}").exists():
                 return now  # put back already by a rollback that was interrupted
-            found = re.findall(re.escape(f"{LEGACY_POINTER_TAG}\n{LEGACY_POINTER_TEXT}") + r"`[^`\n]+`\n", text)
+            found = re.findall(re.escape(LEGACY_POINTER_TAG) + f"\n(?:{re.escape(LEGACY_POINTER_TEXT)}|{re.escape(LEGACY_POINTER_WAS)})" + r"`[^`\n]+`\n", text)
             if row["before"] is None or len(found) != 1:
                 return None
             saved = _ensure_safe_path(self.folder / f"original-{index}", root=self.folder).read_bytes()
             if _sha256_bytes(saved) != row["before"]:
-                raise ValueError("Повреждена резервная копия")
+                raise ValueError("The copy is damaged")
             outside, block = extract_outside_markers(saved.decode("utf-8-sig"))
             if extract_outside_markers(text)[1] != block:
                 return None
@@ -2262,7 +2487,7 @@ class UpdateJournal:
             return now if report else None
         saved = _ensure_safe_path(self.folder / f"original-{index}", root=self.folder).read_bytes()
         if _sha256_bytes(saved) != row["before"]:
-            raise ValueError("Повреждена резервная копия")
+            raise ValueError("The copy is damaged")
         if report:
             return saved
         if inside in (*USER_EDITABLE_FILES, TABLE_THEME_REL, ORCA_MARKS_REL):
@@ -2319,8 +2544,8 @@ class UpdateJournal:
             return None
         if LEGACY_POINTER_TAG in new and LEGACY_POINTER_TAG not in (old or ""):
             # The second phase moved the text of the person into ai-rules/legacy: only a pointer would be left here.
-            raise ValueError(f"Ваши правила из файла {path} перенесла вторая фаза. Откат остановлен, ничего не изменено. "
-                             f"Сначала верните её{': ' + self.phase2 if self.phase2 else '.'}")
+            raise ValueError(f"Phase 2 moved the person's rules out of the file {path}. Going back is stopped, nothing was changed. "
+                             f"First undo phase 2{': ' + self.phase2 if self.phase2 else '.'}")
         if span is None:  # cut out already: by a rollback that was interrupted, or by the person
             whole = old is not None and old.strip() and old.strip() in new
             return now if whole or (self.folder / f"reverted-{index}").exists() else None
@@ -2358,18 +2583,18 @@ def phase2_targets(folder, profile, home):
 
 def cmd_rollback(args, kit_dir, home):
     if not args.consent or not args.profile:
-        raise ValueError("Для отката нужны --profile и --consent")
+        raise ValueError("--profile and --consent are needed to go back")
     profile_path = args.profile.resolve()
     profile = load_profile(profile_path)
     if not verify_manifest(kit_dir)[0]:
-        raise ValueError("Нарушена целостность комплекта")
+        raise ValueError("The kit is not intact")
     plan = build_phase1_plan(kit_dir, profile, home)
     base = plan["workspace"] / "ai-rules-backups"
     folder = _ensure_safe_path(args.rollback.absolute(), root=base)
     if folder.parent != base or not folder.name.startswith("backup-") or _is_symlink_or_junction(base):
-        raise ValueError("Нужна папка резервной копии этого комплекта")
+        raise ValueError("A folder with the copies of this kit is needed")
     if profile.get("last_update") != folder.name and (folder / "completed").exists():
-        raise ValueError("Для отката выберите последнюю установку этого профиля")
+        raise ValueError("To go back choose the last installation of this profile")
     if folder.name.startswith("backup-phase2-"):
         journal = UpdateJournal(folder, {**phase2_targets(folder, profile, home), profile_path: profile_path.parent}, profile_path)
         journal.exact = True
@@ -2389,10 +2614,10 @@ def cmd_rollback(args, kit_dir, home):
 
 def cmd_apply(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     if not args.consent:
-        print("Ворота согласия №1: для установки Фазы 1 требуется явный флаг --consent. Ничего не записано.", file=sys.stderr)
+        print("Consent 1: the installation of phase 1 needs the flag --consent. Nothing was written.", file=sys.stderr)
         return 2
     if not args.profile:
-        print("Требуется --profile <path>", file=sys.stderr)
+        print("--profile <path> is needed", file=sys.stderr)
         return 2
     profile_path = Path(args.profile).resolve()
     profile = load_profile(profile_path)
@@ -2400,7 +2625,8 @@ def cmd_apply(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
 
     if profile.get("onboarded") is True and not args.reapply:
         print(
-            "Первичная настройка уже выполнена (onboarded: true). Используй --check, --analyze-existing или --reapply.",
+            "The first setup is done already (onboarded: true). Use --check, --analyze-existing or --reapply. "
+            "For a setup anew make a new profile: --init-profile profile-new.json.",
             file=sys.stderr,
         )
         return 3
@@ -2408,14 +2634,14 @@ def cmd_apply(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     if not args.skip_verify:
         ok, errs, _ = verify_manifest(kit_dir)
         if not ok:
-            print("Ошибка проверки контрольных сумм manifest.json. Установка отменена:", file=sys.stderr)
+            print("The checksums of manifest.json do not match. The installation is cancelled:", file=sys.stderr)
             for e in errs:
                 print(f"  - {e}", file=sys.stderr)
             return 1
 
     p_errs = validate_profile(profile)
     if p_errs:
-        print("Профиль не заполнен до конца:", file=sys.stderr)
+        print("The profile is not filled in completely:", file=sys.stderr)
         for e in p_errs:
             print(f"  - {e}", file=sys.stderr)
         return 2
@@ -2424,9 +2650,9 @@ def cmd_apply(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     replace = choose_rules(args, kit_dir, profile, home)
     plan = build_phase1_plan(kit_dir, profile, home)
     merge_choices(plan, mine, home)
-    plan["revive"] = args.install_hooks is True
+    plan["revive"] = args.install_hooks is True or bool(mine.get("anew"))
     if plan["unresolved"]:
-        print("Найдены незаполненные шаблоны после подстановки:", file=sys.stderr)
+        print("Templates are left that were not filled in:", file=sys.stderr)
         for e in plan["unresolved"]:
             print(f"  - {e}", file=sys.stderr)
         return 2
@@ -2447,10 +2673,10 @@ def cmd_apply(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     before_path = audit_dir / "before.json"
 
     if _is_symlink_or_junction(workspace / "ai-rules-backups"):
-        raise ValueError("Недопустимая ссылка на каталог копий")
+        raise ValueError("The folder of copies must not be a link")
     owned, managed = settle_files(args, plan, profile, profile_path, home, replace)
     if plan["conflicts"]:
-        raise ValueError(f"Конфликт с локальным файлом: {plan['conflicts'][0]}. Для старой версии укажите --previous-kit.")
+        raise ValueError(f"{for_old_updater(plan['ai_rules_dir'], update_kit.CONFLICT)}: {plan['conflicts'][0]}. For an old version give --previous-kit.")
     # A switched-off module leaves its files in place. Keep their hashes, or switching it on again looks like a conflict.
     module_dirs = {ai_rules_dir / prefix.rstrip("/") for prefix in (PASSWORD_MODULE_PREFIX, VPN_MODULE_PREFIX, ORCA_LOOK_PREFIX)}
     theme_file = ai_rules_dir / TABLE_THEME_REL
@@ -2501,7 +2727,7 @@ def finish_apply(kit_dir, profile, profile_path, home, plan, backup):
     # 3. Install rendered kit files into <workspace>/ai-rules/
     for target, content in sorted(plan["workspace_files"].items()):
         if target in plan.get("keep_files", ()):
-            print(f"Сохранён ваш файл (не перезаписан): {target}")
+            print(f"The person's file is kept (not overwritten): {target}")
             continue
         _write_text(target, content, root=ai_rules_dir)
 
@@ -2511,7 +2737,7 @@ def finish_apply(kit_dir, profile, profile_path, home, plan, backup):
     if not q_log.is_file():
         _write_text(
             q_log,
-            "# На удаление\n\nИИ сюда только переносит. Очищает папку человек.\n\n| Дата | Что | Откуда | Причина |\n|---|---|---|---|\n",
+            "# To delete\n\nThe AI only moves things here. The person empties the folder.\n\n| Date | What | From | Reason |\n|---|---|---|---|\n",
         )
 
     # 5. Update enabled clients STRICTLY inside marker blocks
@@ -2526,10 +2752,16 @@ def finish_apply(kit_dir, profile, profile_path, home, plan, backup):
 
     for target in plan["retire"]:
         _update.get().take_away(target)
-        print(f"Помощник убран из программы, описание лежит в ai-rules/agents, прежний файл — в резервной копии: {target}")
+        print(f"The helper is removed from the program, its description is in ai-rules/agents, the former file is in the copies: {target}")
+    for target in plan.get("old_looks", ()):
+        _update.get().take_away(target)
+    for target in plan.get("renamed", ()):
+        _update.get().take_away(target)
+        now = FORMER_FILES[target.relative_to(ai_rules_dir).as_posix()]
+        print(f"The file has a new name, the former one is in the copies: {target.name} -> {Path(now).name}")
     for target in sorted(plan["retired_files"]):
         if target.is_file():
-            print(f"Файл не из набора или изменён вами, оставлен: {target}")
+            print(f"The file is not from the kit or was changed by hand, it stays: {target}")
 
     # 7. Register safety hooks if enabled
     if profile.get("install_hooks", True):
@@ -2543,12 +2775,12 @@ def finish_apply(kit_dir, profile, profile_path, home, plan, backup):
     # 8. Mandatory Post-Install Self-Verification
     verify_result = run_phase1_verification(kit_dir, profile, home)
     if verify_result["status"] != "passed":
-        print("ОШИБКА: обязательная проверка Фазы 1 не пройдена!", file=sys.stderr)
+        print("ERROR: the required check of phase 1 did not pass!", file=sys.stderr)
         for chk in verify_result["checks"]:
             if not chk["passed"]:
                 print(f"  - FAIL {chk['name']}: {chk['detail']}", file=sys.stderr)
         if backup_dir:
-            print(f"Резервная копия для отката: {backup_dir}", file=sys.stderr)
+            print(f"The copy to go back to: {backup_dir}", file=sys.stderr)
         return 1
     for chk in verify_result["checks"]:
         if chk.get("warning"):
@@ -2577,12 +2809,12 @@ def finish_apply(kit_dir, profile, profile_path, home, plan, backup):
 
     phase1_summary = {
         "mode": "phase1_only",
-        "kept": ["Существующие доменные правила и скиллы не тронуты (100% сохранены)"]
-                + [f"Заменён по выбору «всё», копия в резервной папке: {p}" for p in plan.get("replaced", ())],
+        "kept": ["The rules and skills that were there before are not touched"]
+                + [("Replaced because \"all\" was chosen, the copy is in the folder of copies: {}", p) for p in plan.get("replaced", ())],
         "optimized": [],
         "declined": [],
-        "domain_note": ("Файлы правил и помощники программ не изменены: так выбрал человек. Набор лежит в ai-rules." if profile.get("rules", {}).get("mode") == "none"
-                        else "Фаза 1 установлена рядом в блоках маркеров. Существующие доменные настройки не изменены."),
+        "domain_note": ("The rules files and helpers of the programs are not changed, as the person chose. The kit is in ai-rules." if profile.get("rules", {}).get("mode") == "none"
+                        else "Phase 1 stands in its own marked block. The settings that were there before are not changed."),
     }
     cmp_out = _render_comparison(
         before_path=before_path,
@@ -2592,38 +2824,39 @@ def finish_apply(kit_dir, profile, profile_path, home, plan, backup):
         visual_target=str(profile.get("visual_target", "auto")),
         html_out=audit_dir / "comparison-phase1.html",
         md_out=audit_dir / "comparison-phase1.md",
-        title="Фаза 1: установка базового пакета (Было → Стало)",
+        title="Phase 1: the basic set is installed (before → after)",
+        lang=report_language(profile),
         root=ai_rules_dir,
     )
-    print(f"Фаза 1 установлена и проверена ({verify_result['summary']}).")
+    print(f"Phase 1 is installed and checked ({verify_result['summary']}).")
     if backup_dir:
-        print(f"Резервная копия: {backup_dir}")
-        print(f"Вернуть как было до этой установки: {rollback_command(backup_dir, profile_path, home)}")
+        print(f"Copies: {backup_dir}")
+        print(f"To go back to how it was before this installation: {rollback_command(backup_dir, profile_path, home)}")
     if profile.get("install_hooks", True) and (targets := _client_hook_targets(plan["enabled_clients"], home)):
         if any(client == "codex" for client, _ in targets):
-            print("❗ Codex не запускает новые и изменённые проверки, пока человек их не одобрит: открыть codex в терминале, набрать /hooks и подтвердить три проверки набора.")
+            print("❗ Codex does not run new and changed checks until the person approves them: open codex in a terminal, type /hooks and confirm the three checks of the kit.")
         if any(client == "claude" for client, _ in targets):
-            print("Claude Code запускает проверки, начиная с версии 2.1.139. Узнать свою: claude --version. Версия ниже — сначала обновите.")
-        print("Проверки испытаны отдельно от программ. Проверьте вживую: в новом чате каждой программы создайте пустой файл и попросите ИИ удалить его. Должен прийти отказ. Файл удалился — проверка не работает, скажите человеку.")
+            print("Claude Code runs the checks from version 2.1.139 on. To see yours: claude --version. If it is lower, update first.")
+        print("The checks were tried apart from the programs. Try them live: in a new chat of each program make an empty file and ask the AI to delete it. It has to be refused. If the file is gone, the check does not work: tell the person.")
     print(cmp_out)
     return 0
 
 
 def cmd_check(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     if not args.profile:
-        print("Требуется --profile <path>", file=sys.stderr)
+        print("--profile <path> is needed", file=sys.stderr)
         return 2
     profile = load_profile(Path(args.profile).resolve())
     confirm_selection(profile, args)
     if not verify_manifest(kit_dir)[0]:
-        raise ValueError("Нарушена целостность комплекта")
+        raise ValueError("The kit is not intact")
     synced, drifts = check_installation(kit_dir, profile, home)
     if synced:
-        print("OK: все установленные файлы совпадают с комплектом. Ваш Lessons.md проверен только на наличие.")
+        print("OK: all installed files match the kit. The person's Lessons.md was only checked to be there.")
         for client in profile["clients"]:
-            print(f"{client}: файлы проверены. Работу внутри приложения проверьте отдельно.")
+            print(f"{client}: the files are checked. Check the work inside the program separately.")
         return 0
-    print("Найдены расхождения или отсутствующие файлы:")
+    print("Files differ or are missing:")
     for d in drifts:
         print(f"  - {d}")
     return 1
@@ -2635,15 +2868,15 @@ def settings_command(profile: Dict[str, Any]) -> str:
 
 
 def cmd_settings(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
-    """«Мои настройки»: a look without changes, or with --answers / --set the chosen changes. Written only with --consent."""
+    """"My settings": a look without changes, or with --answers / --set the chosen changes. Written only with --consent."""
     if not args.profile:
-        raise ValueError("Требуется --profile <path>")
+        raise ValueError("--profile <path> is needed")
     if not verify_manifest(kit_dir)[0]:
-        raise ValueError("Нарушена целостность комплекта")
+        raise ValueError("The kit is not intact")
     profile = load_profile(args.profile.resolve())
     errors = validate_profile(profile)
     if errors:
-        raise ValueError("Профиль не заполнен до конца: " + "; ".join(errors))
+        raise ValueError("The profile is not filled in completely: " + "; ".join(errors))
     kit = sys.modules[__name__]
     if args.answers is not None or args.set:
         asked, was = read_changes(args.answers, args.set)
@@ -2656,17 +2889,17 @@ def cmd_settings(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
         if not plan["wanted"]:
             return 0
         if not args.consent:
-            print("Пока ничего не записано. Покажи это человеку и после «да» повтори команду с --consent.")
+            print("Nothing is written yet. Show this to the person and after a \"yes\" repeat the command with --consent.")
             return 0
         folder = my_settings.change(kit, kit_dir, args.profile.resolve(), profile, home, plan)
-        print(f"Готово, проверено. Новые правила ИИ прочитает в новом чате.\nВернуть как было: {rollback_command(folder, args.profile.resolve(), home)}")
+        print(f"Done and checked. The AI reads the new rules in a new chat.\nTo go back: {rollback_command(folder, args.profile.resolve(), home)}")
         return 0
     asked = my_settings.named(kit_dir, args.question or [])
     found = my_settings.state(kit, kit_dir, profile, home)
     if args.page:
         data = my_settings.page_data(kit, kit_dir, found, asked, settings_command(profile))
         if not update_kit.write_page(kit_dir / WELCOME_REL, args.page.resolve(), data, "SETTINGS"):
-            raise ValueError("Страница настроек не записана")
+            raise ValueError("The page of settings was not written")
     if asked:
         print(my_settings.options(kit_dir, found, asked))
         return 0
@@ -2676,12 +2909,12 @@ def cmd_settings(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
 
 def cmd_analyze_existing(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     if not args.profile:
-        print("Требуется --profile <path>", file=sys.stderr)
+        print("--profile <path> is needed", file=sys.stderr)
         return 2
     profile = load_profile(Path(args.profile).resolve())
     ok_p1, msg_p1 = _ensure_phase1_verified(kit_dir, profile, home)
     if not ok_p1:
-        print(f"ОШИБКА: {msg_p1}", file=sys.stderr)
+        print(f"ERROR: {msg_p1}", file=sys.stderr)
         return 1
 
     proposals = analyze_existing(kit_dir, profile, home)
@@ -2692,24 +2925,24 @@ def cmd_analyze_existing(args: argparse.Namespace, kit_dir: Path, home: Path) ->
         "inventory": _inventory_existing(profile, home),
         "proposals": proposals,
         "options": {
-            "A": f"Одобрить все пункты (--optimize-existing --consent-optimize --all --review-id {review_id})",
-            "B": f"Одобрить выбранные номера (--optimize-existing --consent-optimize --items 1,2 --review-id {review_id})",
-            "C": "Отказаться — оставить доменные настройки без изменений (--optimize-existing --decline-optimize)",
+            "A": f"Approve all items (--optimize-existing --consent-optimize --all --review-id {review_id})",
+            "B": f"Approve the chosen numbers (--optimize-existing --consent-optimize --items 1,2 --review-id {review_id})",
+            "C": "Decline: the person's settings stay as they are (--optimize-existing --decline-optimize)",
         },
     }
     if args.json:
         print(json.dumps(payload, ensure_ascii=False, indent=2))
     else:
-        print("Фаза 2 — Анализ существующих настроек (только чтение, ничего не изменено):")
+        print("Phase 2: a look at the settings that are there (only reading, nothing changed):")
         for entry in payload["inventory"]:
             print(f"  {entry['client']} · {entry['category']} · {entry['name']} · {entry['action']}")
         if not proposals:
-            print("Предложений по оптимизации не найдено — стартовый контекст уже компактный.")
+            print("Nothing to make lighter: the start of a chat is compact already.")
         else:
             for p in proposals:
                 print(f"  {p['id']}. [{p['type']}] {p['title']}")
                 print(f"     {p['description']}")
-        print("\nВорота согласия №2 — выбери вариант:")
+        print("\nConsent 2: choose one:")
         print(f"  A: {payload['options']['A']}")
         print(f"  B: {payload['options']['B']}")
         print(f"  C: {payload['options']['C']}")
@@ -2718,20 +2951,20 @@ def cmd_analyze_existing(args: argparse.Namespace, kit_dir: Path, home: Path) ->
 
 def cmd_optimize_existing(args: argparse.Namespace, kit_dir: Path, home: Path) -> int:
     if not args.profile:
-        print("Требуется --profile <path>", file=sys.stderr)
+        print("--profile <path> is needed", file=sys.stderr)
         return 2
     if args.consent_optimize and args.decline_optimize:
-        print("Нельзя одновременно указать --consent-optimize и --decline-optimize.", file=sys.stderr)
+        print("--consent-optimize and --decline-optimize do not go together.", file=sys.stderr)
         return 2
     if not args.consent_optimize and not args.decline_optimize:
-        print("Ворота согласия №2: укажи --consent-optimize (с --all или --items) или --decline-optimize. Ничего не изменено.", file=sys.stderr)
+        print("Consent 2: give --consent-optimize (with --all or --items) or --decline-optimize. Nothing was changed.", file=sys.stderr)
         return 2
 
     profile_path = Path(args.profile).resolve()
     profile = load_profile(profile_path)
     ok_p1, msg_p1 = _ensure_phase1_verified(kit_dir, profile, home)
     if not ok_p1:
-        print(f"ОШИБКА: {msg_p1}", file=sys.stderr)
+        print(f"ERROR: {msg_p1}", file=sys.stderr)
         return 1
 
     workspace = Path(profile["workspace_root"]).resolve()
@@ -2739,14 +2972,14 @@ def cmd_optimize_existing(args: argparse.Namespace, kit_dir: Path, home: Path) -
     audit_dir = ai_rules_dir / "audit"
     before_path = audit_dir / "before.json"
     if not before_path.is_file():
-        print("Нет исходного замера Фазы 1. Повтори установку с проверкой.", file=sys.stderr)
+        print("The first measurement of phase 1 is missing. Repeat the installation with its check.", file=sys.stderr)
         return 1
 
     # Decline path: leave 100% of existing domain files untouched!
     if args.decline_optimize:
         verify_data = run_phase1_verification(kit_dir, profile, home)
         if verify_data["status"] != "passed":
-            print("Повторная проверка Фазы 1 не пройдена.", file=sys.stderr)
+            print("The repeated check of phase 1 did not pass.", file=sys.stderr)
             return 1
         profile["phase2_status"] = "declined"
         profile["phase2_completed"] = True
@@ -2757,10 +2990,10 @@ def cmd_optimize_existing(args: argparse.Namespace, kit_dir: Path, home: Path) -
 
         phase2_info = {
             "mode": "declined",
-            "kept": ["100% существующих доменных правил и скиллов оставлены без изменений"],
+            "kept": ["The rules and skills that were there before are not touched"],
             "optimized": [],
-            "declined": ["Пользователь отклонил оптимизацию Фазы 2"],
-            "domain_note": "Фаза 2 отклонена пользователем: доменные настройки на 100% нетронуты, базовый пакет Фазы 1 активен и проверен.",
+            "declined": ["The person declined phase 2"],
+            "domain_note": "Phase 2 is declined: the settings are as they were, the basic set works and is checked.",
         }
         cmp_out = _render_comparison(
             before_path=before_path,
@@ -2770,21 +3003,22 @@ def cmd_optimize_existing(args: argparse.Namespace, kit_dir: Path, home: Path) -
             visual_target=str(profile.get("visual_target", "auto")),
             html_out=audit_dir / "comparison-phase2.html",
             md_out=audit_dir / "comparison-phase2.md",
-            title="Итог (Фаза 2 отклонена): Было → Стало",
+            title="Result (phase 2 declined): before → after",
+            lang=report_language(profile),
             root=ai_rules_dir,
             middle_path=audit_dir / "after-phase1.json",
         )
-        print("Фаза 2 отклонена. Доменные настройки не изменялись, базовый пакет Фазы 1 активен.")
+        print("Phase 2 is declined. The person's settings were not changed, the basic set of phase 1 works.")
         print(cmp_out)
         return 0
 
     # Approve path: select proposals
     proposals = analyze_existing(kit_dir, profile, home)
     if not args.review_id or args.review_id != _review_id(proposals):
-        print("План не подтверждён или изменился. Повтори --analyze-existing и укажи новый --review-id.", file=sys.stderr)
+        print("The plan is not confirmed or has changed. Repeat --analyze-existing and give the new --review-id.", file=sys.stderr)
         return 2
     if bool(args.all) == bool(args.items):
-        print("Укажи --all или --items <id1,id2> вместе с --consent-optimize.", file=sys.stderr)
+        print("Give --all or --items <id1,id2> together with --consent-optimize.", file=sys.stderr)
         return 2
 
     selected_ids = None
@@ -2793,21 +3027,21 @@ def cmd_optimize_existing(args: argparse.Namespace, kit_dir: Path, home: Path) -
         known_ids = {p["id"] for p in proposals}
         unknown = selected_ids - known_ids
         if not selected_ids or unknown:
-            print(f"Неизвестные номера пунктов: {', '.join(sorted(unknown))}", file=sys.stderr)
+            print(f"Unknown numbers of items: {', '.join(sorted(unknown))}", file=sys.stderr)
             return 2
 
     chosen = proposals if args.all else [p for p in proposals if selected_ids and p["id"] in selected_ids]
     declined_items = [p for p in proposals if p not in chosen]
 
     if run_phase1_verification(kit_dir, profile, home, write_report=False)["status"] != "passed":
-        print("Повторная проверка Фазы 1 не пройдена.", file=sys.stderr)
+        print("The repeated check of phase 1 did not pass.", file=sys.stderr)
         return 1
     if _review_id(analyze_existing(kit_dir, profile, home)) != args.review_id:
-        print("Файлы изменились во время проверки. Повтори --analyze-existing.", file=sys.stderr)
+        print("Files changed during the check. Repeat --analyze-existing.", file=sys.stderr)
         return 2
 
     if _is_symlink_or_junction(workspace / "ai-rules-backups"):
-        raise ValueError("Недопустимая ссылка на каталог копий")
+        raise ValueError("The folder of copies must not be a link")
     backup = BackupSession(workspace / "ai-rules-backups", prefix="backup-phase2")
     targets = {Path(p["source_path"]): Path(p["source_root"]) for p in chosen}
     targets.update({Path(p["target_path"]): ai_rules_dir for p in chosen if "target_path" in p})
@@ -2857,14 +3091,14 @@ def finish_optimization(kit_dir, home, profile, profile_path, chosen, declined_i
             new_text = f"{pointer}\n{marker_block}\n" if marker_block else pointer
             _write_text(src, new_text, root=src_root)
             applied_records.append({"type": "archive_long_rules", "target": str(legacy_target), "expected_text": outside})
-            optimized_labels.append(f"{prop['client']}: длинные правила вынесены в {legacy_target.name}")
+            optimized_labels.append(("{}: long rules moved to {}", prop["client"], legacy_target.name))
         elif prop["type"] == "demote_auto_skill":
             new_content, orig_body = _set_skill_manual_invocation(src, prop["skill_name"], root=src_root)
             if _proposal_digest(prop) != prop["source_sha256"]:
                 raise ValueError("Reviewed skill changed. Repeat --analyze-existing.")
             _write_text(src, new_content, root=src_root)
             applied_records.append({"type": "demote_auto_skill", "source": str(src), "source_root": str(src_root), "expected_body": orig_body})
-            optimized_labels.append(f"скилл {prop['skill_name']} → disable-model-invocation: true")
+            optimized_labels.append(("skill {}: only called by hand now", prop["skill_name"]))
 
     failure: Optional[Tuple[Dict[str, Any], Exception]] = None
     backup_dir: Optional[Path] = None
@@ -2879,10 +3113,10 @@ def finish_optimization(kit_dir, home, profile, profile_path, chosen, declined_i
         backup_dir = backup.finalize()
     if failure is not None:
         bad, exc = failure
-        print(f"ОШИБКА: Фаза 2 остановлена на пункте {bad.get('id')} ({bad.get('source_path')}): {exc}", file=sys.stderr)
-        print("Ни один пункт не остаётся применённым: изменённые файлы возвращаются, как были.", file=sys.stderr)
+        print(f"ERROR: phase 2 stopped at item {bad.get('id')} ({bad.get('source_path')}): {exc}", file=sys.stderr)
+        print("No item stays applied: the changed files go back to what they were.", file=sys.stderr)
         if backup_dir:
-            print(f"Копии прежних файлов: {backup_dir}", file=sys.stderr)
+            print(f"Copies of the former files: {backup_dir}", file=sys.stderr)
         return 1
 
     # Re-run verification tests (Phase 1 checks + Phase 2 domain preservation checks)
@@ -2917,17 +3151,17 @@ def finish_optimization(kit_dir, home, profile, profile_path, chosen, declined_i
         "status": "passed" if failed_count == 0 else "failed",
         "passed": passed_count,
         "failed": failed_count,
-        "summary": f"{passed_count}/{len(p2_checks)} проверок пройдено",
+        "summary": f"{passed_count} of {len(p2_checks)} checks passed",
         "checks": p2_checks,
     }
     _write_text(audit_dir / "verify-phase2.json", json.dumps(verify_p2, ensure_ascii=False, indent=2) + "\n", root=ai_rules_dir)
     if failed_count > 0:
-        print("ОШИБКА: проверка после Фазы 2 не пройдена!", file=sys.stderr)
+        print("ERROR: the check after phase 2 did not pass!", file=sys.stderr)
         for c in p2_checks:
             if not c["passed"]:
                 print(f"  - FAIL {c['name']}: {c['detail']}", file=sys.stderr)
         if backup_dir:
-            print(f"Резервная копия Фазы 2: {backup_dir}", file=sys.stderr)
+            print(f"Copies of phase 2: {backup_dir}", file=sys.stderr)
         return 1
 
     # Capture after-phase2.json & update profile
@@ -2941,10 +3175,10 @@ def finish_optimization(kit_dir, home, profile, profile_path, chosen, declined_i
 
     phase2_info = {
         "mode": "approved",
-        "kept": ["Все доменные инструкции сохранены на 100% (в справочниках и ручных скиллах)"],
+        "kept": ["All instructions are kept in full, in reference files and skills called by hand"],
         "optimized": optimized_labels,
-        "declined": [p["title"] for p in declined_items],
-        "domain_note": "Доменные правила и скиллы сохранены на 100% и доступны по запросу; стартовый контекст сокращён.",
+        "declined": [("Long rules of {}", p["client"]) if p["type"] == "archive_long_rules" else ("Skill {}", p["skill_name"]) for p in declined_items],
+        "domain_note": "The rules and skills are kept in full and open on request; the start of a chat got shorter.",
     }
     cmp_out = _render_comparison(
         before_path=before_path,
@@ -2954,14 +3188,15 @@ def finish_optimization(kit_dir, home, profile, profile_path, chosen, declined_i
         visual_target=str(profile.get("visual_target", "auto")),
         html_out=audit_dir / "comparison-phase2.html",
         md_out=audit_dir / "comparison-phase2.md",
-        title="Итог оптимизации (Фаза 2): Было → Стало",
+        title="Result of phase 2: before → after",
+        lang=report_language(profile),
         root=ai_rules_dir,
         middle_path=audit_dir / "after-phase1.json",
     )
-    print(f"Фаза 2 применена и проверена ({verify_p2['summary']}).")
+    print(f"Phase 2 is applied and checked ({verify_p2['summary']}).")
     if backup_dir:
-        print(f"Резервная копия Фазы 2: {backup_dir}")
-        print(f"Вернуть как было: {rollback_command(backup_dir, profile_path, home)}")
+        print(f"Copies of phase 2: {backup_dir}")
+        print(f"To go back: {rollback_command(backup_dir, profile_path, home)}")
     print(cmp_out)
     return 0
 
@@ -3056,27 +3291,27 @@ def main(argv: Optional[List[str]] = None) -> int:
     active = [name for name, flag in modes if flag]
     if len(active) != 1:
         parser.print_usage(sys.stderr)
-        print("Укажи ровно один режим: --inspect, --init-profile, --compare, --dry-run, --apply, --check, --settings, --analyze-existing или --optimize-existing.", file=sys.stderr)
+        print("Give exactly one mode: --inspect, --init-profile, --compare, --dry-run, --apply, --check, --settings, --analyze-existing or --optimize-existing.", file=sys.stderr)
         return 2
 
     mode = active[0]
     if args.set and mode != "settings" or args.answers is not None and mode not in ("init_profile", "settings"):
-        print("Ключи --set и --answers: только вместе с --settings, --answers ещё с --init-profile", file=sys.stderr)
+        print("The keys --set and --answers go only with --settings, --answers also with --init-profile", file=sys.stderr)
         return 2
     if mode != "init_profile" and any(getattr(args, key) is not None for key in (*CONTEXT_FIELDS, "use_for", "table_style", "numbers_style", "pipeline_style", "password_module", "vpn_module", "chrome_extension", "orca_look")):
-        print("Ответы, профессию, задачи, вид таблиц и модуль паролей указывают только при создании профиля (--init-profile)", file=sys.stderr)
+        print("Answers, occupation, tasks, look of tables and the module of passwords are given only when a profile is made (--init-profile)", file=sys.stderr)
         return 2
     if args.skip_verify and mode not in ("dry_run", "inspect"):
-        print("Нельзя пропустить проверку целостности", file=sys.stderr)
+        print("The check that the kit is intact cannot be skipped", file=sys.stderr)
         return 2
     if (args.rules is not None or args.skip is not None) and mode not in ("dry_run", "apply"):
-        print("Выбор правил (--rules, --skip) указывают при просмотре плана и установке", file=sys.stderr)
+        print("The choice of rules (--rules, --skip) is given with the plan and the installation", file=sys.stderr)
         return 2
     if args.skills is not None and mode not in ("init_profile", "dry_run", "apply"):
-        print("Укажите навыки при создании профиля, просмотре или установке", file=sys.stderr)
+        print("Skills are given when a profile is made, with the plan or the installation", file=sys.stderr)
         return 2
     if args.clients is not None and mode not in ("inspect", "init_profile", "compare", "dry_run", "apply", "check"):
-        print("Список программ для проверки берётся из подтверждённого профиля", file=sys.stderr)
+        print("The list of programs to check comes from the confirmed profile", file=sys.stderr)
         return 2
     try:
         if mode == "inspect":
@@ -3100,7 +3335,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         if mode == "optimize_existing":
             return cmd_optimize_existing(args, kit_dir, home)
     except (OSError, ValueError) as exc:
-        print(f"Ошибка: {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         return 2
     return 0
 

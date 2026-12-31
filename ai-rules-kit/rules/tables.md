@@ -46,7 +46,9 @@ The person asked for a look by name — make it, even if the profile has another
 - Outside the Orca chat the program saves the pages to `tools/out`. Move old pages to quarantine, do not delete them.
 - In PowerShell 5.1 turn on UTF-8 first: `$OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)`.
 - The program itself colours "Before" red, "After" green, the bars of the scores and the marks of the decisions.
-- Put the line `::orca-visual{...}` from the output into the answer unchanged. There is no such line — put in the text under the line "ТЕКСТ ДЛЯ ОТВЕТА".
+- Put the line `::orca-visual{...}` from the output into the answer unchanged. There is no such line — put in the text under the line "TEXT FOR THE ANSWER".
+- The person asks to turn the table, or the items are steps in order — the key `--flip`: items in rows, features in columns. Write the data as usual.
+- Put a path into a cell in backquotes: a click on it copies it. The program prints a line "Files:" with links to the files that exist — put it into the answer unchanged.
 - The full look in the browser — the key `--open`. Write paths in the data with `/`.
 - Outside a chat with pictures (terminal, messenger) do not call the program: write the markdown table from the example. More than 5 items — each item as a separate block.
 
@@ -62,7 +64,7 @@ python -I <ai-rules folder>/tools/compare_dashboard.py - <<'EOF'
 EOF
 ```
 - What a number consists of — the section `stacks`, growth by steps — `series`, single cases — `oneoffs`. The format is at the top of the program file.
-- Put the line `::orca-visual{...}` into the answer unchanged. If it is missing, put in the table under the line "ТЕКСТ ДЛЯ ОТВЕТА".
+- Put the line `::orca-visual{...}` into the answer unchanged. If it is missing, put in the table under the line "TEXT FOR THE ANSWER".
 - Without the program: the table "Measure | Before | After | Difference".
 
 ## Comparison dashboard (before → after)
@@ -78,7 +80,7 @@ EOF
 - Growth is good (sales, a score) — `"better": "higher"`; without a judgement — `"none"`. Your own labels — `"labels": ["Sample", "Result"]`.
 - Pictures — the section `images`: `{"items": [{"name": "Front view", "before": "<path>", "after": "<path>"}]}`. Write paths with `/`. Up to 5 MB each.
 - Lists "what was removed, what was added" — the section `lists`. The whole format is at the top of the program file.
-- Put the line `::orca-visual{...}` into the answer unchanged. If it is missing, put in the table under the line "ТЕКСТ ДЛЯ ОТВЕТА".
+- Put the line `::orca-visual{...}` into the answer unchanged. If it is missing, put in the table under the line "TEXT FOR THE ANSWER".
 
 ## Progress of work (pipeline)
 A pipeline is a chain of steps of one job. Show it at the start, after a closed step and on request. The look goes by `pipeline_style`:
@@ -99,7 +101,7 @@ EOF
 - `full` — a detailed table: also priority, rounds of fixes, planned time and what changed. The same program, `--view full`. Better with a folder of tasks: `--tickets-dir <folder>`. From simple lines a part of the columns will be empty.
 - Signs: `+` done, `>` now, `-` later, `?` waiting for the person, `!` problem. Two signs in a row — before and now.
 - Put `+` only after the result was checked.
-- Put the line `::orca-visual{...}` into the answer unchanged. If it is missing, put in the table under the line "ТЕКСТ ДЛЯ ОТВЕТА". Do not write HTML by hand: it costs many times more.
+- Put the line `::orca-visual{...}` into the answer unchanged. If it is missing, put in the table under the line "TEXT FOR THE ANSWER". Do not write HTML by hand: it costs many times more.
 - There is a folder with files of tasks — instead of lines the key `--tickets-dir <folder>`.
 
 ## Colour, font and weight

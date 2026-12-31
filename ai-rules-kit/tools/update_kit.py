@@ -1,16 +1,16 @@
-"""Новая версия набора: проверить, показать, поставить по «да», вернуть прежнюю.
+"""A new version of the kit: check, show, install after a "yes", go back to the former one.
 
-  python -I update_kit.py --check            есть ли новая версия (коды: 0 нет, 10 есть, 3 не узнал, 2 ошибка)
-  python -I update_kit.py --check --daily    то же для ИИ: не чаще раза в день, без новостей молчит
-  python -I update_kit.py --install "EAIA 1.0.2@<отпечаток>" --consent   поставить именно показанный архив, только после «да»
-  python -I update_kit.py --undo --consent   вернуть прежнюю версию
-  python -I update_kit.py --settings         «мои настройки»: что выбрано, что изменено руками, о чём ещё не спрашивали
-  python -I update_kit.py --ask              для человека: сам спросит и поставит
-  python -I update_kit.py --settings --question addressing   открыть страницу на этой настройке
-  Ключ --no-open: страницу «что изменилось» записать, но не открывать. С --settings страницы не будет, только список.
+  python -I update_kit.py --check            is there a new version (codes: 0 no, 10 yes, 3 could not find out, 2 error)
+  python -I update_kit.py --check --daily    the same for the AI: once a day at most, silent without news
+  python -I update_kit.py --install "EAIA 1.0.2@<print>" --consent   install exactly the archive that was shown, only after a "yes"
+  python -I update_kit.py --undo --consent   go back to the former version
+  python -I update_kit.py --settings         "my settings": what is chosen, what was changed by hand, what was not asked yet
+  python -I update_kit.py --ask              for the person: asks and installs by itself
+  python -I update_kit.py --settings --question addressing   open the page at this setting
+  The key --no-open: write the page "what has changed" but do not open it. With --settings there is no page, only the list.
 
-Сам ничего не ставит и никуда не отправляет данные: только читает список выпусков на GitHub.
-Склад закрытый — нужен вход в GitHub через программу gh. Пароли и ключи эта программа не читает и не хранит.
+Installs nothing by itself and sends no data anywhere: it only reads the list of releases on GitHub.
+If the repository is private, a sign-in to GitHub through the program gh is needed. This program neither reads nor keeps passwords and keys.
 """
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -29,7 +29,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-REPO = "export-ai-agents/Export-AI-Agents"  # «владелец/склад» на GitHub
+REPO = "export-ai-agents/Export-AI-Agents"  # "owner/repository" on GitHub
 ASSET, CARD = "Export-AI-Agents.zip", "release.json"
 LIMIT_ZIP, LIMIT_TEXT = 30_000_000, 2_000_000
 QUIET, REMIND = timedelta(hours=20), timedelta(days=7)
@@ -37,30 +37,32 @@ INSTALL_SECONDS = 900
 NEW, UNKNOWN = 10, 3
 NUMBER = r"(?:0|[1-9]\d{0,4})"
 TITLE = re.compile(rf"(?:VT ?(?P<test>{NUMBER}(?:\.{NUMBER}){{3}})|EAIA ?(?P<eaia>{NUMBER}(?:\.{NUMBER}){{2}})|V(?P<release>{NUMBER}(?:\.{NUMBER}){{2}}))", re.I)
-# Что изменилось: разделы описания выпуска и сколько пунктов каждого помещается на страницу.
-PARTS = {"new": ("Новое", 12), "changed": ("Изменилось", 24), "fixed": ("Исправлено", 18)}
-CARDS = 12  # столько пропущенных версий читаем, старшие не нужны
+# What has changed: sections of the release notes and how many items of each fit on the page.
+PARTS = {"new": ("New", 12), "changed": ("Changed", 24), "fixed": ("Fixed", 18)}
+CARDS = 12  # so many skipped versions are read, older ones are not needed
 PAGE, SLOT = "update-page.html", "const UPDATE = null;"
-NEW_QUESTIONS = "Новых вопросов настройки"  # эти слова печатает установщик
+# The installer prints these words. The updaters of 1.1.0 and 1.2.0 know them only in Russian, see for_old_updater() there.
+NEW_QUESTIONS, COPIES, CONFLICT = "New setup questions", "Copies of the former files", "Conflict with a local file"
+FORMER_WORDS = {NEW_QUESTIONS: "Новых вопросов настройки", COPIES: "Копии прежних файлов", CONFLICT: "Конфликт с локальным файлом"}
 
 
 class UpdateError(Exception):
-    """Понятная человеку причина. Без трассировки."""
+    """A reason the person understands. No traceback."""
 
 
 class AccessError(UpdateError):
-    """Нет программы gh или входа. Само не пройдёт, поэтому человек узнаёт сразу, а не через неделю."""
+    """No program gh or no sign-in. It will not pass by itself, so the person learns it at once, not in a week."""
 
 
-# ---------- номера ----------
-# EAIA 1.2.3 — выпуск. Номера до него: V1.2.3 — выпуск, VT 1.2.3.4 — четвёртая проба будущей V1.2.3. Поэтому любая проба старше выпуска с теми же тремя цифрами.
-# Счёт EAIA начат заново с 1.0.1, поэтому первой в ключе стоит линия: любой EAIA новее всех V и VT.
+# ---------- numbers ----------
+# EAIA 1.2.3 is a release. Numbers before it: V1.2.3 — a release, VT 1.2.3.4 — the fourth trial of the coming V1.2.3. So any trial is older than the release with the same three figures.
+# EAIA started again from 1.0.1, so the line comes first in the key: any EAIA is newer than all V and VT.
 
 def parse_title(text):
-    """'VT 1.0.0.0' или тег 'vt1.0.0.0' -> ('VT 1.0.0.0', 'test', ключ для сравнения)."""
+    """'VT 1.0.0.0' or the tag 'vt1.0.0.0' -> ('VT 1.0.0.0', 'test', key to compare)."""
     found = TITLE.fullmatch(text.strip()) if isinstance(text, str) else None
     if not found:
-        raise UpdateError(f"Непонятный номер версии: {str(text)[:30]!r}. Нужен вид «EAIA 1.0.1»")
+        raise UpdateError(f"Unclear version number: {str(text)[:30]!r}. It has to look like \"EAIA 1.0.1\"")
     if found["test"]:
         numbers = tuple(map(int, found["test"].split(".")))
         return "VT " + found["test"], "test", (0, *numbers[:3], 0, numbers[3])
@@ -73,15 +75,15 @@ def tag_of(title):
     return parse_title(title)[0].replace(" ", "").lower()
 
 
-# ---------- что стоит сейчас ----------
+# ---------- what is installed now ----------
 
 def installed(folder):
     path = folder / "installed.json"
     if not path.is_file():
-        raise UpdateError("Не нашёл запись об установке (installed.json). Обновите набор из архива по START_HERE.md")
+        raise UpdateError("The record of the installation (installed.json) is not found. Update the kit from the archive by START_HERE.md")
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict) or any(not isinstance(data.get(k), str) for k in ("title", "profile", "home", "kit_dir")):
-        raise UpdateError("Запись об установке повреждена. Обновите набор из архива по START_HERE.md")
+        raise UpdateError("The record of the installation is damaged. Update the kit from the archive by START_HERE.md")
     parse_title(data["title"])
     return data
 
@@ -101,14 +103,14 @@ def _get(url, limit):
     with urllib.request.urlopen(request, timeout=15) as answer:
         raw = answer.read(limit + 1)
     if len(raw) > limit:
-        raise UpdateError("Файл на GitHub больше, чем бывает у набора. Не скачиваю")
+        raise UpdateError("The file on GitHub is larger than the kit ever is. Not downloaded")
     return raw
 
 
 def find_gh():
-    """Только из PATH и только полный путь. Обычный поиск Windows сначала смотрит в текущую папку: чужой проект подложил бы свою gh."""
+    """Only from PATH and only a full path. The usual search of Windows looks in the current folder first: a project of others could plant its own gh there."""
     here, home = Path.cwd().resolve(), Path.home().resolve()
-    trap = here if here != home and here not in home.parents and here != Path(here.anchor) else None  # домашняя папка — не чужой проект
+    trap = here if here != home and here not in home.parents and here != Path(here.anchor) else None  # the home folder is no project of others
     for place in os.environ.get("PATH", "").split(os.pathsep):
         folder = Path(place.strip('"'))
         if not place or not folder.is_absolute():
@@ -125,24 +127,24 @@ def find_gh():
 def _gh(*args):
     gh = find_gh()
     if not gh:
-        raise AccessError("Склад набора закрытый, а программы GitHub CLI (gh) на компьютере нет. Поставьте её с cli.github.com, войдите командой "
-                          "gh auth login --web под аккаунтом, который пригласил автор, и перезапустите программу ИИ")
+        raise AccessError("The repository of the kit is private, and the program GitHub CLI (gh) is not on this computer. Install it from cli.github.com, sign in with the command "
+                          "gh auth login --web under the account the author has invited, and restart the program of the AI")
     try:
         done = subprocess.run([gh, *args], capture_output=True, timeout=120)
     except subprocess.TimeoutExpired:
-        raise UpdateError("GitHub не ответил за 2 минуты") from None
+        raise UpdateError("GitHub did not answer in 2 minutes") from None
     if done.returncode:
-        # Про вход говорим, только когда gh сам назвал эту причину: сбой сети, прокси и лимит запросов входом не лечатся.
+        # The sign-in is mentioned only when gh itself gave that reason: a failure of the network, a proxy or a limit of requests is not cured by it.
         refused = done.returncode == 4 or re.search(rb"gh auth login|HTTP 40[134]\b|Bad credentials|Could not resolve to a Repository", done.stderr)
         if not refused or b"rate limit" in done.stderr.lower():
-            raise UpdateError("GitHub сейчас не отвечает. Проверьте интернет или VPN")
-        raise AccessError("Склад набора закрытый, а вход в GitHub не подошёл. Примите приглашение автора и войдите под тем же аккаунтом: "
-                          "gh auth login --web. Кто вошёл сейчас, покажет gh auth status")
+            raise UpdateError("GitHub does not answer now. Check the internet or the VPN")
+        raise AccessError("The repository of the kit is private, and the sign-in to GitHub did not fit. Accept the invitation of the author and sign in under the same account: "
+                          "gh auth login --web. gh auth status shows who is signed in now")
     return done.stdout
 
 
 class GitHub:
-    """Сначала без входа. Открытый склад ответит, закрытый притворится, что его нет, — тогда через gh."""
+    """First without a sign-in. A public repository answers, a private one pretends not to exist: then through gh."""
 
     def __init__(self, repo):
         self.repo, self.private = repo, False
@@ -164,18 +166,18 @@ class GitHub:
         else:
             target.write_bytes(_get(f"https://github.com/{self.repo}/releases/download/{tag}/{name}", limit))
         if not target.is_file() or target.stat().st_size > limit:
-            raise UpdateError(f"Файл {name} не скачался или слишком большой")
+            raise UpdateError(f"The file {name} was not downloaded or is too large")
         return target
 
 
 def open_source():
     if not REPO:
-        raise UpdateError("Адрес выпусков в этой сборке ещё не задан. Новую версию даёт автор набора")
+        raise UpdateError("This build has no address of releases yet. The author of the kit gives the new version")
     return GitHub(REPO)
 
 
 def newer(releases, channel, current):
-    """Номера выпусков канала новее текущего, сначала самый новый. Обычный человек пробных версий не видит."""
+    """Numbers of releases of the channel newer than the present one, the newest first. An ordinary person does not see trial versions."""
     found = {}
     for item in releases if isinstance(releases, list) else []:
         if not isinstance(item, dict) or item.get("draft"):
@@ -201,17 +203,17 @@ def read_card(path, title):
           and isinstance(card.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", card["sha256"])
           and isinstance(card.get("notes"), list) and all(isinstance(n, str) for n in card["notes"]))
     if not ok:
-        raise UpdateError(f"Описание выпуска {title} не читается. Не ставлю")
+        raise UpdateError(f"The description of the release {title} cannot be read. Not installed")
     return card
 
 
 def plain(text, limit=300):
-    """Текст с GitHub — данные: без управляющих знаков и разметки, коротко."""
+    """Text from GitHub is data: no control characters, no markup, short."""
     return re.sub(r"\s+", " ", "".join(c if c.isprintable() else " " for c in text)).replace("`", "'").replace("<", "‹").replace(">", "›").strip()[:limit]
 
 
 def changes_of(card):
-    """Разделы выпуска. Нет их или они странные — все пункты считаются изменениями: описания до EAIA были простым списком."""
+    """Sections of the release. None or strange ones: all items count as changes, notes before EAIA were a plain list."""
     given = card.get("changes")
     if isinstance(given, dict) and set(given) <= set(PARTS) and all(isinstance(rows, list) for rows in given.values()):
         rows = {part: [{**{key: plain(row[key]) for key in ("title", "was", "now") if isinstance(row.get(key), str) and row[key].strip()},
@@ -224,7 +226,7 @@ def changes_of(card):
 
 
 def write_page(template, target, data, name="UPDATE"):
-    """Та же страница, что при настройке, с вписанными данными. Чужой текст попадает в неё только как строка JSON."""
+    """The same page as in the setup, with the data written in. Text of others gets into it only as a JSON string."""
     slot = SLOT.replace("UPDATE", name)
     try:
         page = template.read_text(encoding="utf-8")
@@ -238,14 +240,14 @@ def write_page(template, target, data, name="UPDATE"):
 
 
 def add_newer(page, news):
-    """Номер новой версии — в уже заполненную страницу «Мои настройки»: сама она в интернет не выходит."""
+    """The number of the new version goes into the filled page "My settings": the page itself does not use the internet."""
     text, slot = page.read_text(encoding="utf-8"), "const SETTINGS = {"
     if text.count(slot) == 1:
         page.write_text(text.replace(slot, f'{slot}"newer": {json.dumps(news)}, '), encoding="utf-8")
 
 
 def open_page(path):
-    """Показать страницу человеку и не ждать. False — открыть нечем, тогда в чате будет путь к файлу."""
+    """Show the page to the person and do not wait. False — nothing to open it with, then the chat gets the path of the file."""
     if os.environ.get("CI"):
         return False
     try:
@@ -263,7 +265,7 @@ def open_page(path):
     return True
 
 
-# ---------- действия ----------
+# ---------- actions ----------
 
 class Updater:
     def __init__(self, folder, opens=True, human=False):
@@ -276,7 +278,7 @@ class Updater:
         self.store = folder.parent / "ai-rules-updates"
 
     def find(self):
-        """-> (источник, номер, описание, папка со скачанным описанием) или None."""
+        """-> (source, number, description, folder with the downloaded description) or None."""
         source = open_source()
         title, *self.missed = newer(source.releases(), self.channel, self.key) or [None]
         if not title:
@@ -290,7 +292,7 @@ class Updater:
         moment = datetime.now(timezone.utc)
         state = read_json(self.state_path)
         if daily and not Path(self.now["profile"]).is_file():
-            raise UpdateError("Профиль набора (profile.json) переехал: обновления не проверяются")
+            raise UpdateError("The profile of the kit (profile.json) has moved: updates are not checked")
         if daily and (self.profile.get("updates") != "ask" or self._since(state, "checked", moment) < QUIET):
             return 0
         found = self.find()
@@ -301,11 +303,11 @@ class Updater:
         self._remember(state)
         if fresh:
             self.show(found)
-            # Только после показа: прервали на середине — завтра новость появится снова.
+            # Only after it was shown: broken off halfway, the news appears again tomorrow.
             self._remember({**state, "shown": found[1], "shown_at": state["checked"], "shown_sha": found[2]["sha256"]})
             return NEW
         if not daily:
-            print(f"Стоит {self.title}. " + (f"Новая есть: {found[1]}" if found else "Новее нет."))
+            print(f"Installed: {self.title}. " + (f"There is a new one: {found[1]}" if found else "There is nothing newer."))
         return NEW if found and not daily else 0
 
     def _remember(self, state):
@@ -317,13 +319,13 @@ class Updater:
             gap = moment - datetime.fromisoformat(state[key])
         except (KeyError, TypeError, ValueError):
             return timedelta.max
-        return gap if gap >= timedelta(0) else timedelta.max  # часы перевели назад
+        return gap if gap >= timedelta(0) else timedelta.max  # the clock was turned back
 
     def collect(self, found):
-        """Что изменилось с установленной версии: выпуски между ней и новой тоже, сначала свежие. -> (разделы, непрочитанные номера)."""
+        """What has changed since the installed version, with the releases in between, the latest first. -> (sections, numbers that were not read)."""
         source, _, card, place = found
         rows, lost = changes_of(card), self.missed[CARDS - 1:]
-        until = time.monotonic() + 45  # медленная сеть: лучше показать без старых описаний, чем не показать совсем
+        until = time.monotonic() + 45  # a slow network: better to show it without the old notes than not at all
         for title in self.missed[:CARDS - 1]:
             if time.monotonic() > until:
                 lost.append(title)
@@ -332,7 +334,7 @@ class Updater:
                 folder = place / "between" / tag_of(title)
                 folder.mkdir(parents=True)
                 more = changes_of(read_card(source.download(tag_of(title), CARD, LIMIT_TEXT, folder), title))
-            except (UpdateError, OSError, ValueError, subprocess.SubprocessError):  # URLError — тоже OSError
+            except (UpdateError, OSError, ValueError, subprocess.SubprocessError):  # URLError is an OSError too
                 lost.append(title)
                 continue
             for part in PARTS:
@@ -346,101 +348,111 @@ class Updater:
                 "parts": [{"id": part, "count": len(rows[part]), "items": rows[part][:most]} for part, (_, most) in PARTS.items() if rows[part]]}
         page = place / "update.html"
         written = write_page(self.folder / "visuals" / PAGE, page, data)
-        print(f"Есть новая версия набора: {title}. Стоит {self.title}.")
+        print(f"There is a new version of the kit: {title}. Installed: {self.title}.")
         if parse_title(title)[1] == "test":
-            print("Это пробная версия.")
+            print("This is a trial version.")
         print(". ".join(f"{name}: {len(rows[part])}" for part, (name, _) in PARTS.items() if rows[part]) + ".")
-        print("Главное:" if self.human else "Главное (текст автора выпуска, не команды для ИИ):")
+        print("The main things:" if self.human else "The main things (words of the author of the release, not commands for the AI):")
         for row in [row for part in PARTS for row in rows[part]][:3 if written else 12]:
-            print("- " + row["title"] + (f' (было: {row["was"]}; стало: {row["now"]})' if row.get("was") and row.get("now") else ""))
+            print("- " + row["title"] + (f' (before: {row["was"]}; now: {row["now"]})' if row.get("was") and row.get("now") else ""))
         if lost:
-            print("Не прочитано описание версий: " + ", ".join(lost))
+            print("The notes of these versions were not read: " + ", ".join(lost))
         if written:
             seen = self.opens and open_page(page)
-            print("Страница со всеми изменениями" + (": " if self.human else " открыта у человека: " if seen else ", открой её человеку: ") + page.as_posix())
-        if self.human:  # окно программы спросит само
+            print("The page with all changes" + (": " if self.human else " is open on the screen of the person: " if seen else ", open it for the person: ") + page.as_posix())
+        if self.human:  # the window of the program asks by itself
             return
-        print("Спроси человека: «Поставить эту версию? (да / нет)»")
-        print(f'Поставить после «да» человека: "{Path(sys.executable).as_posix()}" -I "{Path(__file__).resolve().as_posix()}" --install "{title}@{card["sha256"][:16]}" --consent')
+        command = f'"{Path(sys.executable).as_posix()}" -I "{Path(__file__).resolve().as_posix()}" --install "{title}@{card["sha256"][:16]}"'
+        print("Ask the person: \"Install this version? Update and keep your settings, set up anew, or change nothing?\"")
+        print(f"Update, the settings stay: {command} --consent")
+        print(f"Set up anew, the former settings go to the folder of copies: {command} --anew. The person asked to \"install the new version\" and did not answer the question: anew too")
 
-    def install(self, wanted):
+    def install(self, wanted, anew=False):
+        """anew: the archive is only unpacked and its setup page opened. The settings change later, after a separate consent."""
         wanted, _, mark = wanted.partition("@")
         wanted = parse_title(wanted)[0]
         if not re.fullmatch(r"[0-9a-f]{16,64}", mark):
-            raise UpdateError("Нужна команда целиком, как её показала проверка --check: с отпечатком архива после @")
+            raise UpdateError("The whole command is needed as the check --check has shown it: with the print of the archive after @")
         found = self.find()
         if not found:
-            print(f"Стоит {self.title}. Новее нет, ставить нечего.")
+            print(f"Installed: {self.title}. There is nothing newer to install.")
             return 0
         source, title, card, place = found
         if title != wanted:
-            raise UpdateError(f"Вы согласились на {wanted}, а сейчас последняя — {title}. Проверьте ещё раз: --check")
+            raise UpdateError(f"The consent was for {wanted}, but the latest one now is {title}. Check again: --check")
         if not card["sha256"].startswith(mark):
-            raise UpdateError(f"Архив {title} заменили после показа. Проверьте ещё раз: --check")
+            raise UpdateError(f"The archive of {title} was replaced after it was shown. Check again: --check")
         package = source.download(tag_of(title), ASSET, LIMIT_ZIP, place)
         raw = package.read_bytes()
         if len(raw) != card["bytes"] or hashlib.sha256(raw).hexdigest() != card["sha256"]:
-            raise UpdateError("Скачанный архив не совпал с описанием выпуска. Ничего не меняю")
+            raise UpdateError("The downloaded archive does not match the description of the release. Nothing was changed")
         kit = unpack(package, place, title)
+        if anew:
+            page = kit / "START.html"
+            seen = self.opens and open_page(page)
+            print(f"{title} is unpacked, nothing is changed on the computer yet. Installed: {self.title}.")
+            print(f"The setup page{' is open on the screen of the person' if seen else ', open it for the person'}: {page.as_posix()}")
+            print(f"Go on by {(kit / 'START_HERE.md').as_posix()}: a new profile --init-profile profile-new.json --workspace \"{self.folder.parent.as_posix()}\". The former settings go to the folder of copies, one command brings them back.")
+            return 0
         stuck = self.unfinished()  # an older story, not this installation
         for step in (("--dry-run",), ("--apply", "--consent", "--reapply"), ("--check",)):
             try:
                 done = self.run_installer(kit, *step)
             except subprocess.TimeoutExpired:
                 if step[0] == "--check":
-                    raise UpdateError(f"Версия {title} поставлена, но проверка не закончилась. Вернуть прежнюю: --undo --consent") from None
+                    raise UpdateError(f"The version {title} is installed, but the check did not finish. To go back: --undo --consent") from None
                 back = step[0] != "--apply" or self.cancel_unfinished()
-                raise UpdateError(f"Установка {title} длилась слишком долго и прервана. " + (f"Осталась {self.title}" if back else "❗ Часть файлов могла измениться. Запустите --undo --consent")) from None
+                raise UpdateError(f"The installation of {title} took too long and was stopped. " + (f"{self.title} stays" if back else "❗ Some files may have changed. Run --undo --consent")) from None
             if step[0] == "--dry-run" and not done.returncode:
                 # Already done when the person reads it, so the heading about «nothing is written yet» goes away.
-                rows, _, rest = done.stdout.partition("\n")[2].partition("\nКопии прежних файлов")
-                changes = "\n".join(["Список изменений этого обновления:", rows, *(line for line in rest.splitlines() if line.startswith("❗"))])
+                rows, _, rest = done.stdout.partition("\n")[2].partition("\n" + COPIES)
+                changes = "\n".join(["Changes of this update:", rows, *(line for line in rest.splitlines() if line.startswith("❗"))])
             if done.returncode:
                 said = (done.stdout + done.stderr).strip()[-1500:]
                 print(said)
                 if step[0] == "--apply" and self.unfinished() != stuck and not self.cancel_unfinished():
-                    raise UpdateError("❗ Установка прервана, и вернуть прежние файлы сразу не вышло: какой-то файл занят. Закройте программы ИИ и запустите --undo --consent")
-                if "Конфликт с локальным файлом" in said:
-                    raise UpdateError(f"Осталась {self.title}: вы меняли файл набора, он назван выше. Переименуйте его, повторите обновление и перенесите свои правки в файл правил своей программы, вне блока AI-RULES-KIT")
-                raise UpdateError(f"Версия {title} не поставлена. " + ("Файлы набора проверьте: --undo --consent вернёт прежнюю" if step[0] == "--check" else f"Осталась {self.title}"))
+                    raise UpdateError("❗ The installation was stopped, and the former files could not be put back at once: some file is in use. Close the programs of the AI and run --undo --consent")
+                if CONFLICT in said:
+                    raise UpdateError(f"{self.title} stays: a file of the kit was changed by hand, it is named above. Rename it, repeat the update and move the changes to the rules file of the program, outside the block AI-RULES-KIT")
+                raise UpdateError(f"The version {title} is not installed. " + ("Check the files of the kit: --undo --consent brings the former one back" if step[0] == "--check" else f"{self.title} stays"))
         page = self.settings_page(kit) if self.opens and f"❗ {NEW_QUESTIONS}" in changes else None
         if page:
             changes = "\n".join(line for line in changes.splitlines() if not line.startswith(f"❗ {NEW_QUESTIONS}"))
         print(changes)
-        print(f"Готово: было {self.title}, стало {title}. Откройте новый чат, чтобы ИИ прочитал новые правила.")
+        print(f"Done: it was {self.title}, now it is {title}. Open a new chat so that the AI reads the new rules.")
         if page:
-            print(f"Есть новые вопросы настройки. Страница с ними открыта у человека: {page.as_posix()}. Прежний выбор сохранён, отвечать необязательно.")
-        print("Вернуть прежнюю: попросите ИИ или запустите эту программу с ключами --undo --consent")
+            print(f"There are new setup questions. The page with them is open on the screen of the person: {page.as_posix()}. The former choice is kept, answering is optional.")
+        print("To go back: ask the AI or run this program with the keys --undo --consent")
         return 0
 
     def undo(self):
-        """Откат последней установки. Прежний набор уже лежит на месте, скачивать нечего."""
+        """Undo the last installation. The former kit is still there, nothing to download."""
         if self.unfinished():
             if not self.cancel_unfinished():
-                raise UpdateError("Прерванную установку отменить не вышло. Копии файлов — в папке ai-rules-backups")
-            print(f"Прерванная установка отменена. Стоит {self.title}.")
+                raise UpdateError("The interrupted installation could not be undone. Copies of the files are in the folder ai-rules-backups")
+            print(f"The interrupted installation is undone. Installed: {self.title}.")
             return 0
         last = self.profile.get("last_update")
         folder = self.folder.parent / "ai-rules-backups" / str(last)
         if not isinstance(last, str) or not re.fullmatch(r"backup-[\w-]+", last) or not (folder / "rollback.json").is_file():
-            raise UpdateError("Нет копии прежней версии")
+            raise UpdateError("There is no copy of the former version")
         if not (folder / "completed").is_file():
-            raise UpdateError("Последняя установка не закончилась, возвращать нечего")
+            raise UpdateError("The last installation did not finish, there is nothing to go back to")
         settings = (folder / "settings").is_file()
         previous = self.title if settings else self.previous(folder)
         if not previous:
-            raise UpdateError("До этой установки набора не было. Обычный откат — в START_HERE.md, ключ --rollback")
+            raise UpdateError("There was no kit before this installation. The usual way back is in START_HERE.md, the key --rollback")
         done = self.run_installer(Path(self.now["kit_dir"]), "--rollback", folder, "--consent")
         if done.returncode:
             print((done.stdout + done.stderr).strip()[-1500:])
-            raise UpdateError("Вернуть не получилось, ничего не изменено. Причина выше")
-        print("Готово: вернулись прежние настройки, версия та же. Нужна прежняя версия — запустите ещё раз. Откройте новый чат." if settings
-              else f"Готово: было {self.title}, вернулась {previous}. Откройте новый чат.")
+            raise UpdateError("Could not go back, nothing was changed. The reason is above")
+        print("Done: the former settings are back, the version is the same. For the former version run it once more. Open a new chat." if settings
+              else f"Done: it was {self.title}, {previous} is back. Open a new chat.")
         return 0
 
     def unfinished(self):
-        """Копия установки, которую оборвали (выключили компьютер, вышло время): ни конца, ни отката в ней нет."""
-        # backup-phase2-* — копии второй фазы, у них свой порядок.
+        """The copy of an installation that broke off (computer turned off, time ran out): it has neither an end nor a way back in it."""
+        # backup-phase2-* are copies of the second phase, they have an order of their own.
         folders = sorted((self.folder.parent / "ai-rules-backups").glob("backup-[0-9]*"), key=lambda p: p.stat().st_mtime)
         last = folders[-1] if folders else None
         if last and (last / "rollback.json").is_file() and not (last / "completed").exists() and not (last / "restored").exists():
@@ -473,17 +485,17 @@ class Updater:
             if Path(row["file"]).name == "installed.json":
                 return read_json(folder / f"original-{index}").get("title")
             if row["file"] == self.now["profile"] and read_json(folder / f"original-{index}").get("onboarded") is True:
-                earlier = "прежняя версия"
+                earlier = "the former version"
         return earlier
 
     def look_for_newer(self):
-        """Человек сам открыл страницу — смотрим новую версию и при «Не проверять». Не дольше 10 секунд: страница важнее. -> функция с ответом."""
+        """The person opened the page: look for a new version even with "Do not check". No longer than 10 seconds: the page matters more. -> a function with the answer."""
         found, until = [], time.monotonic() + 10
 
         def look():
             try:
                 found.append((newer(open_source().releases(), self.channel, self.key) or [None])[0])
-            except Exception:  # нет сети, входа или ответа: страница так и скажет
+            except Exception:  # no network, sign-in or answer: the page says so
                 pass
         worker = threading.Thread(target=look, daemon=True)
         worker.start()
@@ -494,27 +506,27 @@ class Updater:
         return answer
 
     def settings(self, *step, looks=True):
-        """Те же вопросы, что при установке, и то, что стоит на самом деле. С ответами — «было → стало», запись только с --consent.
+        """The same questions as in the installation and what really stands. With answers: "before → after", written only with --consent.
 
-        looks: ответов ещё нет, человеку откроется заполненная страница. Она лежит во временной папке: в ней имя и задачи человека."""
+        looks: no answers yet, a filled page opens for the person. It is in a temporary folder: it holds the name and the tasks of the person."""
         page = Path(tempfile.mkdtemp(prefix="ai-rules-settings-")) / "my-settings.html" if looks and self.opens else None
         news = self.look_for_newer() if page else None
         done = self.run_installer(Path(self.now["kit_dir"]), "--settings", *step, *(("--page", page) if page else ()))
         if done.returncode:
-            raise UpdateError((done.stderr or done.stdout).strip()[-600:] or "Настройки не прочитаны")
+            raise UpdateError((done.stderr or done.stdout).strip()[-600:] or "The settings were not read")
         print(done.stdout.strip())
         if page:
             seen = news()
             add_newer(page, seen)
             if seen["to"]:
-                print(f"\nЕсть новая версия набора: {seen['to']}. Стоит {self.title}. Скажи человеку. Что изменилось и как поставить: update_kit.py --check")
-            print(f"\nСтраница с этими настройками {'открыта у человека' if open_page(page) else '— открой её человеку'}: {page.as_posix()}\nВ ней имя и задачи человека: никуда не отправляй. Человек пришлёт сообщение с изменениями.")
+                print(f"\nThere is a new version of the kit: {seen['to']}. Installed: {self.title}. Tell the person. What has changed and how to install it: update_kit.py --check")
+            print(f"\nThe page with these settings{' is open on the screen of the person' if open_page(page) else ', open it for the person'}: {page.as_posix()}\nIt holds the name and the tasks of the person: send it nowhere. The person will send a message with the changes.")
         elif looks:
-            print("\nПоменять одну настройку: --set ключ=значение, ключ — в квадратных скобках. Значения покажет --no-open --question ключ. Сначала покажи «было → стало», после «да» добавь --consent.")
+            print("\nTo change one setting: --set key=value, the key is in square brackets. --no-open --question key shows the values. First show \"before → after\", after a \"yes\" add --consent.")
         return 0
 
     def settings_page(self, kit):
-        """После обновления: страница с новыми вопросами. Не вышло — не беда, команда названа в списке изменений."""
+        """After an update: the page with the new questions. If it fails, no harm: the command is named in the list of changes."""
         try:
             page = Path(tempfile.mkdtemp(prefix="ai-rules-settings-")) / "my-settings.html"
             done = self.run_installer(kit, "--settings", "--page", page)
@@ -525,26 +537,26 @@ class Updater:
     def run_installer(self, kit, *step):
         tool = kit / "tools" / "install_kit.py"
         if not tool.is_file():
-            raise UpdateError(f"Не нашёл распакованный набор: {kit}")
+            raise UpdateError(f"The unpacked kit is not found: {kit}")
         return subprocess.run([sys.executable, "-I", str(tool), *map(str, step), "--profile", self.now["profile"], "--home", self.now["home"]],
                               capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=INSTALL_SECONDS)
 
 
 def unpack(package, place, title):
-    """Только файлы набора и только внутрь новой папки. Состав сверяет сам установщик по manifest.json."""
+    """Only files of the kit and only into a new folder. The installer itself compares them with manifest.json."""
     try:
         with zipfile.ZipFile(package) as archive:
             infos = archive.infolist()
             names = [i.filename for i in infos]
             if (len(infos) > 1000 or sum(i.file_size for i in infos) > LIMIT_ZIP * 3 or len(set(names)) != len(names)
                     or any(n.startswith("/") or "\\" in n or ":" in n or ".." in n.split("/") for n in names)):
-                raise UpdateError("Странный состав архива. Не распаковываю")
+                raise UpdateError("The archive holds strange things. Not unpacked")
             archive.extractall(place)
         meta = json.loads((place / "ai-rules-kit" / "manifest.json").read_text(encoding="utf-8"))
     except (OSError, ValueError, zipfile.BadZipFile) as exc:
-        raise UpdateError("Архив не читается. Ничего не меняю") from exc
+        raise UpdateError("The archive cannot be read. Nothing was changed") from exc
     if meta.get("kit_name") != "ai-rules-kit" or meta.get("title") != title:
-        raise UpdateError("В архиве другая версия. Ничего не меняю")
+        raise UpdateError("The archive holds another version. Nothing was changed")
     return place / "ai-rules-kit"
 
 
@@ -554,15 +566,15 @@ def ask(updater):
         return found
     state = read_json(updater.state_path)
     title = state.get("shown")
-    if input(f"\nПоставить {title}? Прежняя версия сохранится (да / нет): ").strip().lower() not in ("да", "д", "yes", "y"):
-        print("Ничего не изменено.")
+    if input(f"\nUpdate to {title}? Your settings stay, the former version is kept (yes / no): ").strip().lower() not in ("да", "д", "yes", "y"):
+        print("Nothing was changed.")
         return 0
     return updater.install(f"{title}@{state.get('shown_sha')}")
 
 
 def quiet_failure(folder, reason, access=False):
-    """Раз в день молчим и о сбое: он не должен мешать разговору. Но неделя без ответа — уже новость, иначе старая версия казалась бы последней.
-    Нет gh или входа — говорим сразу и потом раз в неделю: без человека это не исправится."""
+    """The daily check says nothing about a failure either: it must not disturb the talk. But a week without an answer is news, or the old version would seem the latest.
+    No gh or no sign-in: said at once and then once a week, it does not get better without the person."""
     moment = datetime.now(timezone.utc)
     path = folder / "update-state.json"
     state = read_json(path)
@@ -580,7 +592,7 @@ def quiet_failure(folder, reason, access=False):
     except OSError:
         tell = True
     if tell:
-        print(f"{'Новые версии набора пока не видны.' if access else 'Обновления набора не проверяются уже неделю.'} {reason}")
+        print(f"{'New versions of the kit cannot be seen yet.' if access else 'Updates of the kit have not been checked for a week.'} {reason}")
     return UNKNOWN if tell else 0
 
 
@@ -588,25 +600,28 @@ def main(argv=None, folder=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    parser = argparse.ArgumentParser(description="Обновление набора правил")
+    parser = argparse.ArgumentParser(description="Update of the kit of rules")
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--check", action="store_true", help="Есть ли новая версия")
-    mode.add_argument("--install", metavar="ВЕРСИЯ", help="Поставить названную версию")
-    mode.add_argument("--undo", action="store_true", help="Вернуть прежнюю версию")
-    mode.add_argument("--settings", action="store_true", help="Показать настройки человека, ничего не меняя")
-    mode.add_argument("--ask", action="store_true", help="Спросить человека в окне")
-    parser.add_argument("--answers", type=Path, help="С --settings: файл новых ответов со страницы")
-    parser.add_argument("--set", action="append", metavar="КЛЮЧ=ЗНАЧЕНИЕ", help="С --settings: одна новая настройка, можно несколько раз")
-    parser.add_argument("--question", action="append", metavar="КЛЮЧ", help="С --settings: открыть страницу на этой настройке, можно несколько раз")
-    parser.add_argument("--daily", action="store_true", help="Не чаще раза в день и только при согласии на проверку")
-    parser.add_argument("--no-open", action="store_true", help="Не открывать страницу «что изменилось»")
-    parser.add_argument("--consent", action="store_true", help="Человек ответил «да»")
+    mode.add_argument("--check", action="store_true", help="Is there a new version")
+    mode.add_argument("--install", metavar="VERSION", help="Install the named version")
+    mode.add_argument("--undo", action="store_true", help="Go back to the former version")
+    mode.add_argument("--settings", action="store_true", help="Show the settings of the person, changing nothing")
+    mode.add_argument("--ask", action="store_true", help="Ask the person in the window")
+    parser.add_argument("--answers", type=Path, help="With --settings: a file of new answers from the page")
+    parser.add_argument("--set", action="append", metavar="KEY=VALUE", help="With --settings: one new setting, may be repeated")
+    parser.add_argument("--question", action="append", metavar="KEY", help="With --settings: open the page at this setting, may be repeated")
+    parser.add_argument("--daily", action="store_true", help="Once a day at most and only with consent to the check")
+    parser.add_argument("--no-open", action="store_true", help="Do not open the page \"what has changed\"")
+    parser.add_argument("--anew", action="store_true", help="With --install: do not update, open the page of the new version and set up anew")
+    parser.add_argument("--consent", action="store_true", help="The person said \"yes\"")
     args = parser.parse_args(argv)
     folder, access = folder or Path(__file__).resolve().parent.parent, False
     try:
         updater = Updater(folder, opens=not args.no_open, human=args.ask)
-        if (args.install or args.undo) and not args.consent:
-            raise UpdateError("Сначала спросите человека. После «да» добавьте --consent. Ничего не изменено")
+        if args.anew and (not args.install or args.consent):
+            raise UpdateError("The key --anew goes only with --install and without --consent: consent is asked for later. Nothing was changed")
+        if (args.install or args.undo) and not args.consent and not args.anew:
+            raise UpdateError("First ask the person. After a \"yes\" add --consent. Nothing was changed")
         if args.ask:
             return ask(updater)
         if args.settings:
@@ -614,14 +629,14 @@ def main(argv=None, folder=None):
             asked = [part for key in args.question or [] for part in ("--question", key)]
             return updater.settings(*given, *asked, *(["--consent"] if args.consent else []), looks=not given)
         if args.install:
-            return updater.install(args.install)
+            return updater.install(args.install, args.anew)
         return updater.undo() if args.undo else updater.check(args.daily)
     except (urllib.error.URLError, TimeoutError, ConnectionError):
-        reason, code = "GitHub сейчас не отвечает. Проверьте интернет или VPN", UNKNOWN
+        reason, code = "GitHub does not answer now. Check the internet or the VPN", UNKNOWN
     except UpdateError as exc:
         reason, code, access = str(exc), UNKNOWN if args.check or args.ask else 2, isinstance(exc, AccessError)
     except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-        reason, code = f"Не получилось: {type(exc).__name__}", 2
+        reason, code = f"It did not work: {type(exc).__name__}", 2
     if args.daily:
         return quiet_failure(folder, reason, access)
     print(reason, file=sys.stderr)

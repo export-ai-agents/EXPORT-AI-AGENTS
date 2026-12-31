@@ -1,4 +1,4 @@
-"""Проверка короткой памятки и сводка повторов в архиве."""
+"""Checks the short list of lessons and sums up what repeats in the archive."""
 import argparse
 from collections import Counter, deque
 from pathlib import Path
@@ -30,16 +30,16 @@ def archive_summary(path):
         if match:
             topics[match[1].strip()] += 1
         elif not line.startswith(("#", "- ищи в архиве")):
-            # Старые записи без тегов. Одно слово учитываем один раз на строку.
-            words = re.findall(r"\b[a-zа-яё][\w-]{4,}\b", line)
+            # Old entries without tags. A word counts once in a line.
+            words = re.findall(r"\b[^\W\d_][\w-]{4,}\b", line)
             keywords = set(words) - SKIP
             tools = {word for word in keywords if re.search("[a-z]", word)}
             topics.update(sorted(tools or keywords))
     top = [f"{topic} ×{n}" for topic, n in topics.most_common(5) if n >= 2]
     counts = ", ".join(f"[x{n}] ×{count}" for n, count in sorted(markers.items()))
     return [
-        f"- Архив — меток [xN] {sum(markers.values())} ({counts or 'нет'}), строк [общение] {communication}.",
-        f"- Повторы за последние 60 строк для автопроверки или архива — {', '.join(top) or 'нет'}.",
+        f"- Archive: [xN] marks {sum(markers.values())} ({counts or 'none'}), [communication] lines {communication}.",
+        f"- Repeated in the last 60 lines, for an automatic check or the archive: {', '.join(top) or 'none'}.",
     ]
 
 
@@ -47,21 +47,21 @@ def validate(raw: bytes, max_lines=40, max_bytes=5120):
     lines = raw.decode('utf-8-sig').splitlines()
     errors = []
     if len(lines) > max_lines:
-        errors.append("Превышен лимит строк")
+        errors.append("Too many lines")
     if len(raw) > max_bytes:
-        errors.append("Превышен лимит байтов")
+        errors.append("Too many bytes")
     for number, line in enumerate(lines, 1):
         for pattern in STALE:
             match = re.search(pattern, line, re.I)
             if match:
-                errors.append(f"Строка {number} — устарело {match.group()}")
+                errors.append(f"Line {number}: out of date, {match.group()}")
     return len(lines), errors
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lessons", type=Path, default=RULES / "Lessons.md")
-    parser.add_argument("--archive", type=Path, default=RULES / "Lessons-архив.md")
+    parser.add_argument("--archive", type=Path, default=RULES / "Lessons-archive.md")
     parser.add_argument("--max-lines", type=int, default=40)
     parser.add_argument("--max-bytes", type=int, default=5120)
     parser.add_argument("--strict", action="store_true")
@@ -71,12 +71,12 @@ def main():
         count, errors = validate(raw, args.max_lines, args.max_bytes)
         summary = archive_summary(args.archive) if args.archive.exists() else []
     except (OSError, UnicodeError) as exc:
-        print(f"Ошибка чтения — {exc}", file=sys.stderr)
+        print(f"Cannot read: {exc}", file=sys.stderr)
         return 2
 
-    print("### Проверка Lessons.md")
-    print(f"- Строк {count}/{args.max_lines}, байт {len(raw)}/{args.max_bytes}.")
-    for message in errors or ["Нарушений нет"]:
+    print("### Check of Lessons.md")
+    print(f"- Lines {count}/{args.max_lines}, bytes {len(raw)}/{args.max_bytes}.")
+    for message in errors or ["Nothing wrong"]:
         print(f"- {message}.")
     print(*summary, sep="\n")
     return int(args.strict and bool(errors))

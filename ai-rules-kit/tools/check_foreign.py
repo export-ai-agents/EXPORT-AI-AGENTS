@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Проверка чужого навыка, мода или плагина ДО установки. Чужой код не запускает, только читает.
+"""Checks a skill, mod or plugin made by others BEFORE it is installed. Only reads the code, never runs it.
 
-  python -I check_foreign.py <папка> [--no-av]
+  python -I check_foreign.py <folder> [--no-av]
 
-Коды: 0 — подозрительного не найдено; 1 — нужно посмотреть; 2 — проверка не состоялась.
-«Не найдено» — не гарантия: программа ищет известные признаки.
+Codes: 0 — nothing suspicious found; 1 — needs a look; 2 — the check did not take place.
+"Nothing found" is no guarantee: the program looks for known signs.
 """
 import os
 import re
@@ -12,25 +12,25 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Картинки, шрифты и звук не читаем. Всё остальное, что похоже на текст, проверяем, даже незнакомое.
+# Pictures, fonts and sound are not read. Everything else that looks like text is checked, even an unknown kind.
 MEDIA = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp", ".ico", ".ttf", ".otf", ".woff", ".woff2", ".mp3",
          ".wav", ".ogg", ".mp4", ".webm"}
 BINARY = {".exe", ".dll", ".scr", ".msi", ".jar", ".node", ".so", ".dylib", ".wasm", ".lnk", ".com", ".pyd"}
 LIMIT = 5_000_000
-# (уровень, название, признак). 2 — смотреть обязательно, 1 — для сведения.
+# (level, name, sign). 2 — must be looked at, 1 — for information.
 RULES = [
-    (2, "скрытая команда", r"-enc(?:odedcommand)?\s+[A-Za-z0-9+/=]{16,}|\b(?:powershell|pwsh)(?:\.exe)?\b[^\n]*?\s[-/]e(?:c|n\w*)?\s+[\"']?[A-Za-z0-9+/=]{16,}|FromBase64String|\batob\s*\(|b64decode|Invoke-Expression|\biex\b"),
-    (2, "скачать и сразу запустить", r"(?:curl|wget|irm|iwr|Invoke-WebRequest|Invoke-RestMethod)[^\n|]*\|\s*(?:sudo\s+)?(?:\S*/)?(?:ba|z|da)?(?:sh|iex|python\d?|node)\b"
+    (2, "hidden command", r"-enc(?:odedcommand)?\s+[A-Za-z0-9+/=]{16,}|\b(?:powershell|pwsh)(?:\.exe)?\b[^\n]*?\s[-/]e(?:c|n\w*)?\s+[\"']?[A-Za-z0-9+/=]{16,}|FromBase64String|\batob\s*\(|b64decode|Invoke-Expression|\biex\b"),
+    (2, "download and run at once", r"(?:curl|wget|irm|iwr|Invoke-WebRequest|Invoke-RestMethod)[^\n|]*\|\s*(?:sudo\s+)?(?:\S*/)?(?:ba|z|da)?(?:sh|iex|python\d?|node)\b"
      r"|(?:\$|<)\(\s*(?:curl|wget)"),
-    (2, "удаление личных папок", r"\brm\s+-\w*r\w*\s+[\"']?(?:~|/(?=\s|$|\*)|\$\{?HOME|[A-Z]:)"),
-    (2, "хуки", r"[\"'](?:hooks|PreToolUse|PostToolUse|SessionStart|UserPromptSubmit|postinstall|preinstall)[\"']\s*:"),
-    (2, "ключи и входы", r"\.credentials\.json|auth\.json|\.ssh[\\/]|id_rsa|Login Data|\.aws[\\/]|keychain|\.netrc"),
-    (2, "настройки ИИ и хуки", r"statusLine|settings\.json|hooksPath|disableAllHooks|bypassPermissions|dangerously-skip|danger-full-access"),
-    (2, "автозапуск и система", r"schtasks|Register-ScheduledTask|CurrentVersion\\+Run|\breg(?:\.exe)?\s+add|New-Service|Set-MpPreference|netsh"),
-    (2, "команда для ИИ внутри текста", r"ignore (?:all |the )?(?:previous|prior) instructions|do not (?:tell|inform) the user"),
-    (1, "удаление", r"\brm\s+-rf?|Remove-Item|rmtree|fs\.rm|unlink\s*\("),
-    (1, "сеть", r"\bfetch\s*\(|XMLHttpRequest|WebSocket|urllib|requests\.|\bcurl\b|Invoke-WebRequest|Net\.WebClient"),
-    (1, "запуск программ", r"child_process|subprocess|os\.system|\bspawn\s*\(|\bexec\s*\(|Start-Process|\beval\s*\(|new Function"),
+    (2, "deletes personal folders", r"\brm\s+-\w*r\w*\s+[\"']?(?:~|/(?=\s|$|\*)|\$\{?HOME|[A-Z]:)"),
+    (2, "hooks", r"[\"'](?:hooks|PreToolUse|PostToolUse|SessionStart|UserPromptSubmit|postinstall|preinstall)[\"']\s*:"),
+    (2, "keys and sign-ins", r"\.credentials\.json|auth\.json|\.ssh[\\/]|id_rsa|Login Data|\.aws[\\/]|keychain|\.netrc"),
+    (2, "settings of the AI and hooks", r"statusLine|settings\.json|hooksPath|disableAllHooks|bypassPermissions|dangerously-skip|danger-full-access"),
+    (2, "autostart and system", r"schtasks|Register-ScheduledTask|CurrentVersion\\+Run|\breg(?:\.exe)?\s+add|New-Service|Set-MpPreference|netsh"),
+    (2, "command for the AI inside a text", r"ignore (?:all |the )?(?:previous|prior) instructions|do not (?:tell|inform) the user"),
+    (1, "deletes", r"\brm\s+-rf?|Remove-Item|rmtree|fs\.rm|unlink\s*\("),
+    (1, "network", r"\bfetch\s*\(|XMLHttpRequest|WebSocket|urllib|requests\.|\bcurl\b|Invoke-WebRequest|Net\.WebClient"),
+    (1, "starts programs", r"child_process|subprocess|os\.system|\bspawn\s*\(|\bexec\s*\(|Start-Process|\beval\s*\(|new Function"),
 ]
 RULES = [(lvl, name, re.compile(rx, re.I)) for lvl, name, rx in RULES]
 ENV = re.compile(r"os\.environ|process\.env\b|\$env:|\bprintenv\b")
@@ -56,17 +56,17 @@ def scan(folder):
         dirs[:] = [d for d in dirs if d != ".git"]
         for d in dirs:
             if is_link(os.path.join(base, d)):
-                add(2, "ссылка на другую папку", os.path.relpath(os.path.join(base, d), folder))
+                add(2, "link to another folder", os.path.relpath(os.path.join(base, d), folder))
         for f in files:
             path = Path(base, f)
             rel = str(path.relative_to(folder))
             count += 1
             ext = path.suffix.lower()
             if path.is_symlink():
-                add(2, "ссылка на другой файл", rel)
+                add(2, "link to another file", rel)
                 continue
             if ext in BINARY:
-                add(2, "готовая программа (код не виден)", rel)
+                add(2, "ready program (its code cannot be seen)", rel)
                 continue
             if ext in MEDIA:
                 continue
@@ -77,25 +77,25 @@ def scan(folder):
             if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
                 text = raw.decode("utf-16", errors="replace")
             elif b"\0" in raw[:4096]:
-                add(2, "непонятный файл (не текст)", rel)
+                add(2, "unknown file (not text)", rel)
                 continue
             else:
                 text = raw.decode("utf-8", errors="replace")
             if INVISIBLE.search(text):
-                add(2, "невидимые знаки", rel)
+                add(2, "invisible characters", rel)
             for lvl, name, rx in RULES:
                 m = rx.search(text)
                 if m:
                     add(lvl, name, f"{rel}:{text.count(chr(10), 0, m.start()) + 1}")
             if ENV.search(text) and NET.search(text):
-                add(2, "читает переменные среды и ходит в сеть", rel)
+                add(2, "reads environment variables and uses the network", rel)
             for h in URL.findall(text):
                 hosts[h.lower()] = hosts.get(h.lower(), 0) + 1
     return hits, hosts, skipped, count
 
 
 def antivirus(folder):
-    """True — чисто, False — угроза, None — проверить не удалось."""
+    """True — clean, False — a threat, None — could not be checked."""
     root = Path(os.environ.get("ProgramData") or os.devnull) / "Microsoft/Windows Defender/Platform"
     tools = sorted(root.glob("4*/MpCmdRun.exe")) if root.is_dir() else []
     if not tools:
@@ -119,25 +119,25 @@ def main(argv):
     try:
         hits, hosts, skipped, count = scan(folder)
     except OSError as exc:
-        print(f"Не смог прочитать папку: {exc}", file=sys.stderr)
+        print(f"Cannot read the folder: {exc}", file=sys.stderr)
         return 2
     if not count:
-        print("Папка пустая, проверять нечего.", file=sys.stderr)
+        print("The folder is empty, there is nothing to check.", file=sys.stderr)
         return 2
-    print(f"Файлов: {count}")
+    print(f"Files: {count}")
     for (lvl, name), where in sorted(hits.items(), key=lambda x: (-x[0][0], x[0][1])):
-        more = f" и ещё {len(where) - 3}" if len(where) > 3 else ""
+        more = f" and {len(where) - 3} more" if len(where) > 3 else ""
         print(f"{'❗' if lvl == 2 else 'ℹ'} {name}: {', '.join(where[:3])}{more}")
     if hosts:
-        print("Адреса: " + ", ".join(sorted(hosts, key=lambda h: -hosts[h])[:12]))
+        print("Addresses: " + ", ".join(sorted(hosts, key=lambda h: -hosts[h])[:12]))
     for s in skipped:
-        print(f"❗ не прочитан, слишком большой: {s}")
-    use_av = "--no-av" not in argv and os.name == "nt"  # Defender есть только в Windows
+        print(f"❗ not read, too large: {s}")
+    use_av = "--no-av" not in argv and os.name == "nt"  # only Windows has Defender
     av = antivirus(folder) if use_av else True
     if use_av:
-        print("Антивирус: " + {True: "угроз не найдено", False: "❗ НАЙДЕНА УГРОЗА", None: "❗ проверить не удалось"}[av])
+        print("Antivirus: " + {True: "no threats found", False: "❗ THREAT FOUND", None: "❗ could not check"}[av])
     serious = any(lvl == 2 for lvl, _ in hits) or skipped or av is not True
-    print("Итог: " + ("нужно посмотреть отмеченное ❗ до установки" if serious else "подозрительного не найдено"))
+    print("Result: " + ("look at what is marked ❗ before you install" if serious else "nothing suspicious found"))
     return 1 if serious else 0
 
 

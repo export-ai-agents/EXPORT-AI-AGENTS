@@ -1,15 +1,24 @@
-"""PreToolUse — запрет встроенного кода Python, принудительного git push и закрытия программ по имени."""
+"""PreToolUse — stops inline Python code, a forced git push, closing programs by name, closing tabs of Orca where work is going on, a helper in the main copy."""
 import json
+import os
+from pathlib import Path
 import re
+import subprocess
 import sys
 
 
-PYTHON_REASON = "Запуск Python через -c или - запрещён. Запиши код в файл .py и запусти этот файл."
-GIT_REASON = "Принудительный git push запрещён. Не переписывай историю без явного согласия пользователя."
-PROCESS_REASON = ("Закрывать программы по имени нельзя: закроются и чужие окна с тем же именем. "
-                  "Найди номер своего процесса и закрой его по номеру (-Id, /PID).")
+PYTHON_REASON = "Running Python with -c or - is not allowed. Write the code to a .py file and run that file."
+GIT_REASON = "A forced git push is not allowed. Do not rewrite history without the clear consent of the person."
+PROCESS_REASON = ("Do not close programs by name: other windows with the same name would close too. "
+                  "Find the number of your own process and close it by the number (-Id, /PID).")
+TAB_REASON = ("Do not close tabs of Orca by command: work may be going on in them. The person closes a tab by hand or writes /clpages.")
+HELPER_REASON = "Only the main chat may run /clpages, and only when the person wrote it. A helper agent may not."
+ORCA_LOOK = Path(__file__).resolve().parents[2] / "modules" / "orca-look" / "orca_look.py"
+COPY_HINT = f'A helper gets a copy of its own: python -I "{ORCA_LOOK.as_posix()}" task "<project>" <number> --agent <agent> --prompt "<text>".'
+MAIN_REASON = "This is the main copy of a project, only the chat that leads works there. " + COPY_HINT
+PLACE_REASON = 'It cannot be checked where this agent would work. Name the full path of a copy: --worktree "path:<full path>". ' + COPY_HINT
 
-# Не разбиваем пути Windows по обратной косой черте и команды по знакам в кавычках.
+# Windows paths are not split at a backslash, nor commands at signs inside quotes.
 TOKEN = re.compile(r""""(?:\\.|\x60.|[^"\\\x60])*"|'[^']*'|[;&|()\n]|[^\s;&|()'"]+|['"]""")
 MAX_DEPTH = 3
 SHELLS = {"bash", "sh", "dash", "zsh", "cmd", "powershell", "pwsh"}
@@ -25,7 +34,7 @@ def inline_python(args):
         if arg == "--":
             return next(args, None) == "-"
         if not arg.startswith("-") or arg.startswith("-m") or arg in ("-V", "--version"):
-            return False  # Далее идут аргументы файла или модуля.
+            return False  # What follows are the arguments of the file or module.
         if arg in ("-X", "-W", "--check-hash-based-pycs"):
             next(args, None)
         elif re.match(r"^-[bBdEiIOPqRsSuvx]+c", arg):
@@ -60,7 +69,7 @@ def check_wrapper(shell, args, depth):
             execute = re.fullmatch(r"-[a-zA-Z]*c[a-zA-Z]*", arg)
         if execute:
             if depth >= MAX_DEPTH:
-                return "Превышена глубина проверки вложенных команд."
+                return "The commands are nested too deeply to be checked."
             return check_command(" ".join(args), depth + 1)
     return None
 
@@ -69,13 +78,21 @@ WRAPPERS = {"sudo", "nohup", "command", "exec", "call", "time", "timeout", "env"
 
 
 def command_name(words):
-    """Имя программы в начале команды и её аргументы строчными буквами."""
+    """The name of the program at the start of a command and its arguments in small letters."""
     words = [str(word).lower() for word in words]
+    if words and re.match(r"\$[\w:]+(?:=|$)", words[0]):  # PowerShell: $r = program, $r=program
+        rest = words[0].partition("=")[2]
+        if "=" in words[0]:
+            words = [rest, *words[1:]] if rest else words[1:]
+        elif words[1:2] and words[1].startswith("="):
+            words = [words[1][1:], *words[2:]] if words[1] != "=" else words[2:]
+    while words and re.fullmatch(r"\w+=.*", words[0], re.S):  # A=1 program
+        words = words[1:]
     while words and words[0] in WRAPPERS:
-        if words[:2] == ["command", "-v"]:  # command -v только ищет программу
+        if words[:2] == ["command", "-v"]:  # command -v only looks for a program
             return "", []
         words = words[1:]
-        while words and re.fullmatch(r"-.*|\d+[smhd]?|\w+=.*", words[0]):  # ключи и время обёртки
+        while words and re.fullmatch(r"-.*|\d+[smhd]?|\w+=.*", words[0]):  # keys and time of the wrapper
             words = words[1:]
     return (words[0].replace("\\", "/").rsplit("/", 1)[-1].removesuffix(".exe"), words[1:]) if words else ("", [])
 
@@ -91,10 +108,70 @@ def closes_by_name(words):
     return name in ("stop-process", "spps") and any(re.match(r"-(?:n(?:a(?:me?)?)?|pr[a-z]*)(?::|$)", arg) for arg in args)
 
 
+# orca, orca.exe, a full path, $ORCA_CLI_COMMAND, ${ORCA_CLI_COMMAND:-orca}, $env:…, %…%, !…!
+ORCA = re.compile(r"[$%!]?\{?(?:env:)?orca(?:[-_]\w+)*(?::?[-=?+][^}]*)?\}?[%!]?(?:\.(?:cmd|bat|ps1))?")
+
+
+def verbs(args):
+    """The two words that name a command of Orca. Keys may stand before them: orca --json terminal close."""
+    found = []
+    for n, arg in enumerate(args):
+        value = n and args[n - 1].startswith("-") and "=" not in args[n - 1] and arg not in ("terminal", "worktree", "agent", "close", "rm", "launch")
+        if not arg.startswith("-") and not value:
+            found.append(arg)
+    return found[:2]
+
+
+def worktree_of(words):
+    """The value of --worktree as it was written."""
+    words = list(map(str, words))
+    return next((w.partition("=")[2] or "".join(words[n + 1:n + 2]) for n, w in enumerate(words) if re.match(r"--worktree(?:=|$)", w, re.I)), "")
+
+
+def launches_in_main(words):
+    """Orca: an agent started in the main copy of a project. A copy for a task holds a file .git, the main one a folder."""
+    name, args = command_name(words)
+    if not ORCA.fullmatch(name) or "--help" in args or verbs(args) != ["agent", "launch"] or not ORCA_LOOK.is_file():
+        return None
+    found = re.fullmatch(r"(?:path:|id:.*?::)(.+)", worktree_of(words), re.I | re.S)
+    path = found[1].strip() if found else ""
+    if os.name == "nt":  # /c/projects of Git Bash
+        path = re.sub(r"^/([a-z])(?:/|$)", r"\1:/", path, flags=re.I)
+    try:
+        if not path or not Path(path).is_absolute() or not Path(path).is_dir():
+            return PLACE_REASON
+        here = Path(path).resolve()
+        mark = next((folder / ".git" for folder in (here, *here.parents) if (folder / ".git").exists()), None)
+        return MAIN_REASON if mark and mark.is_dir() else None  # no Git: such a folder has no copies
+    except (OSError, ValueError):
+        return PLACE_REASON
+
+
+def closes_tabs(words):
+    """Orca: closing a terminal tab, removing a workspace where a protected tab is open."""
+    name, args = command_name(words)
+    if not ORCA.fullmatch(name) or "--help" in args:
+        return None
+    if verbs(args) == ["terminal", "close"]:
+        return TAB_REASON
+    if verbs(args) != ["worktree", "rm"] or not ORCA_LOOK.is_file():  # without the module nobody knows the state of the tabs
+        return None
+    try:
+        done = subprocess.run([sys.executable, "-I", str(ORCA_LOOK), "may-remove", "--worktree=" + worktree_of(words)], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=20, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        why = done.stderr.strip()[-300:] if done.returncode else ""
+    except (OSError, subprocess.TimeoutExpired):
+        why = "Orca did not answer"
+    return f"This workspace of Orca may not be removed now. {why}. The person closes the tab by hand." if why else None
+
+
 def check_words(words, depth=0):
     words = list(words)
     if closes_by_name(words):
         return PROCESS_REASON
+    reason = closes_tabs(words) or launches_in_main(words)
+    if reason:
+        return reason
     args = iter(words)
     for word in args:
         name = word.replace("\\", "/").rsplit("/", 1)[-1]
@@ -110,9 +187,10 @@ def check_words(words, depth=0):
 
 def check_command(command, depth=0):
     words = []
-    by_name = False  # слева в этом же конвейере — Get-Process без номера
+    by_name = False  # on the left in the same pipeline: Get-Process without a number
     end = -1
     command = re.sub(r"[\\`]\r?\n", "", command)
+    command = re.sub(r"=`([^\s`]*orca[^`]*)`", r"=\n\1\n", command, flags=re.I)  # Bash: r=`orca …`. Backquotes elsewhere are mostly text
     for match in TOKEN.finditer(command):
         token = match.group()
         if token in (";", "&", "|", "(", ")", "\n"):
@@ -125,14 +203,14 @@ def check_command(command, depth=0):
             if name in ("get-process", "gps"):
                 by_name = not any(arg.startswith("-id") for arg in options)
             if words and token != "|" or not words and token == "|" and command[match.start() - 1:match.start()] == "|":
-                by_name = False  # конвейер кончился: другой знак или «||»
+                by_name = False  # the pipeline has ended: another sign or "||"
             words = []
         else:
             part = token[1:-1] if token[0] in "'\"" else token
             if token.startswith('"'):
                 part = re.sub(r'[\\\x60]"', '"', part)
             if words and match.start() == end:
-                words[-1] += part  # Например, git -c user.name="A B" push -f.
+                words[-1] += part  # For example, git -c user.name="A B" push -f.
             else:
                 words.append(part)
             end = match.end()
@@ -160,9 +238,13 @@ def main():
     agy = isinstance(call, dict)
     fields = call.get("args") if agy else data.get("tool_input")
     reason = None
+    helper = data.get("agent_id") or data.get("rootConversationId") not in (None, "", data.get("conversationId"))
     if isinstance(fields, dict):
         for key in ("command", "cmd", "CommandLine"):
             command = fields.get(key)
+            if helper and re.search(r"orca_look\.py\W+close-ready", " ".join(map(str, command)) if isinstance(command, list) else str(command or "")):
+                reason = HELPER_REASON
+                break
             if isinstance(command, list):
                 reason = check_words(map(str, command))
                 if not reason:

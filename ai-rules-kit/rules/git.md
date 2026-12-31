@@ -20,11 +20,12 @@ The command is `python -I "{{WORKSPACE_ROOT}}/ai-rules/tools/git_point.py"`, fol
 - Do not touch unsaved changes made by others and do not include them in your commit.
 
 ## Uniform titles
-Only if the profile has `commit_titles: ask`. Every Git record looks like `SITE/P1/140 · what was done · Opus 5.6`: project, stage, task, result, model.
+Only if the profile has `commit_titles: ask`. Every Git record looks like `SITE-A042 · P1/140 · what was done · Opus 5.6`: code of the record, stage and task, result, model.
+The program gives the codes: A001 … A999, then B001. Do not write a code yourself. Two computers may give the same code to two records: then look at the date too.
 The command is `python -I "{{WORKSPACE_ROOT}}/ai-rules/tools/commit_title.py"`, followed by:
 - `install --repo "<project folder>"` — shows what will change and writes nothing. Explain to the person: the titles change for all new records of the project, the person's own included. After a "yes" repeat with `--consent`. A project code of your own — `--code SITE`.
 - The program mentioned an address on the internet — everyone who can see the project will see the task numbers and the model. A separate "yes" is needed, then `--published`.
-- Write short messages: `git commit -m "140: what was done"`. The task is closed — `140 ✔: …`. The number exists in two stages — `P2/140: …`. No Co-Authored-By line — add the model at the end: ` · gpt-5.2`.
+- Write short messages: `git commit -m "140: what was done"`. The task is closed — `140 ✔: …`. The number exists in two stages — `P2/140: …`. A round of fixes — `140-2: …` (one digit). Tasks from 979 to 993 — `979-993: …`. No Co-Authored-By line — add the model at the end: ` · gpt-5.2`.
 - `pipelines --repo "<folder>"` — after a new folder with tasks: the stage gets a number in `PIPELINES.md`.
-- `find 140 --repo "<folder>"` — the records of a task, a stage (`P1`) or the project.
+- `find 140 --repo "<folder>"` — the records of a task, a stage (`P1`) or the project. `find SITE-A042` — one record. Titles of the former look are found too.
 - `uninstall --repo "<folder>"` — turn it off. Earlier records do not change. If it was refused because the project has a check of its own, do not get around it.

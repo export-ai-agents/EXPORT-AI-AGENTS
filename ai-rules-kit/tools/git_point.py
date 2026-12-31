@@ -1,17 +1,17 @@
-"""Точки возврата через Git: сохранить проект целиком перед крупной правкой и вернуть, как было.
+"""Points to go back to, through Git: save the whole project before a large change and bring it back as it was.
 
-  python -I git_point.py save "<перед чем>" --repo "<папка>"          сохранить точку
-  python -I git_point.py list --repo "<папка>"                        какие точки есть
-  python -I git_point.py diff <точка> --repo "<папка>"                что изменилось после неё
-  python -I git_point.py back <точка> [--file "<путь>"] --consent --repo "<папка>"   вернуть файлы, только после «да»
-  python -I git_point.py start --consent --repo "<папка>"             включить Git в папке, только после «да»
+  python -I git_point.py save "<before what>" --repo "<folder>"       save a point
+  python -I git_point.py list --repo "<folder>"                       which points there are
+  python -I git_point.py diff <point> --repo "<folder>"               what has changed since it
+  python -I git_point.py back <point> [--file "<path>"] --consent --repo "<folder>"   bring files back, only after a "yes"
+  python -I git_point.py start --consent --repo "<folder>"            turn Git on in the folder, only after a "yes"
 
-Коды: 0 — сделано, 1 — нельзя или не вышло, 3 — на компьютере нет Git.
-Точка видит и несохранённые в Git, и новые файлы. Ветку, коммиты и подготовленное к коммиту не меняет, в интернет ничего не отправляет.
-Возврат сначала сохраняет, как есть сейчас. Файлы, которых в точке не было, остаются на месте.
-На месте возврата лежит то, что сохранить нельзя (файл из .gitignore, ключ) — возврат отказывает и ничего не меняет.
---repo — папка, где включён Git, а не папка внутри неё.
-Файлы с ключами (.env, *.pem и подобные) в точки не попадают и при возврате не меняются.
+Codes: 0 — done, 1 — not allowed or failed, 3 — there is no Git on the computer.
+A point sees files not saved in Git and new files too. It does not change the branch, the commits or what is staged, and sends nothing to the internet.
+Going back first saves everything as it is now. Files that were not in the point stay where they are.
+If something that cannot be saved is in the way (a file from .gitignore, a key), going back refuses and changes nothing.
+--repo is the folder where Git is on, not a folder inside it.
+Files with keys (.env, *.pem and the like) do not get into points and are not changed by going back.
 """
 import argparse
 from datetime import datetime
@@ -24,19 +24,19 @@ import subprocess
 import sys
 import tempfile
 
-REFS = "refs/kit-points/"  # не ветки и не метки: обычный push их не отправляет
+REFS = "refs/kit-points/"  # neither branches nor tags: an ordinary push does not send them
 SECRET = (".env", ".env.*", "*.env", ".envrc", ".npmrc", ".pypirc", ".netrc", "_netrc", ".git-credentials", "*.pem", "*.key", "*.pfx", "*.p12", "*.ppk", "*.jks", "*.keystore", "*.kdbx",
           "id_rsa*", "id_dsa*", "id_ecdsa*", "id_ed25519*", "credentials*.json", "client_secret*.json", "service-account*.json", "service_account*.json", "auth.json", "token.json", "tokens.json",
           "secrets.json", "secrets.toml", "secrets.yaml", "secrets.yml")
-SAMPLE = (".env.example", ".env.sample", ".env.template", ".env.dist")  # образцы без ключей
-LIMIT = 500_000_000  # новые файлы тяжелее этого в точку не кладём молча
-IGNORE = "# Ключи и пароли\n" + "\n".join(SECRET) + "\n" + "\n".join("!" + name for name in SAMPLE) + "\n\n# Временное\n__pycache__/\nnode_modules/\n.venv/\n*.tmp\n.DS_Store\nThumbs.db\n"
-WAIT = 300  # секунд на одну команду Git
+SAMPLE = (".env.example", ".env.sample", ".env.template", ".env.dist")  # samples without keys
+LIMIT = 500_000_000  # new files heavier than this are not put into a point silently
+IGNORE = "# Keys and passwords\n" + "\n".join(SECRET) + "\n" + "\n".join("!" + name for name in SAMPLE) + "\n\n# Temporary\n__pycache__/\nnode_modules/\n.venv/\n*.tmp\n.DS_Store\nThumbs.db\n"
+WAIT = 300  # seconds for one Git command
 SITE = "https://git-scm.com/downloads"
 
 
 class Refused(Exception):
-    """Понятная человеку причина."""
+    """A reason the person can understand."""
 
 
 class NoGit(Refused):
@@ -44,7 +44,7 @@ class NoGit(Refused):
 
 
 def find_git():
-    """Только полный путь из PATH: программу из текущей папки не берём."""
+    """Only a full path from PATH: a program from the current folder is not taken."""
     here = Path.cwd().resolve()
     for place in os.environ.get("PATH", "").split(os.pathsep):
         folder = Path(place.strip('"'))
@@ -56,7 +56,7 @@ def find_git():
                 return str(found)
         except OSError:
             continue
-    raise NoGit(f"На компьютере нет Git. Официальная страница: {SITE}. В Windows: winget install --id Git.Git -e --source winget. Ставь только после «да»")
+    raise NoGit(f"There is no Git on the computer. Official page: {SITE}. In Windows: winget install --id Git.Git -e --source winget. Install only after a \"yes\"")
 
 
 def is_sample(name):
@@ -72,7 +72,7 @@ def under(name, folders):
 
 
 def is_junction(path):
-    """Ссылка Windows на другую папку. Для Python до 3.12 она выглядит обычной папкой."""
+    """A Windows link to another folder. To Python before 3.12 it looks like an ordinary folder."""
     try:
         return getattr(os.lstat(path), "st_reparse_tag", 0) == 0xA0000003
     except OSError:
@@ -87,7 +87,7 @@ class Repo:
     def __init__(self, folder):
         self.git, self.top = find_git(), Path(folder).resolve()
         if not self.top.is_dir():
-            raise Refused(f"Нет такой папки: {folder}")
+            raise Refused(f"No such folder: {folder}")
         found = self.run("rev-parse", "--show-toplevel", check=False)
         self.ready = found.returncode == 0
         if self.ready:
@@ -95,9 +95,9 @@ class Repo:
         elif b"not a git repository" not in found.stderr:
             raise Refused("Git: " + found.stderr.decode("utf-8", "replace").strip()[:400])
         if self.top == Path.home().resolve() or self.top == Path(self.top.anchor):
-            raise Refused(f"{self.top} — слишком большая папка для точек. Укажи папку проекта")
+            raise Refused(f"{self.top} is too big a folder for points. Give the folder of the project")
         if self.ready and not os.path.samefile(self.top, folder):
-            raise Refused(f"Git включён не здесь, а в папке выше: {self.top}. Точка сохранит и вернёт её целиком. Спроси человека; согласен — повтори с --repo \"{self.top}\"")
+            raise Refused(f"Git is on not here but in a folder above: {self.top}. A point saves and brings back all of it. Ask the person; if they agree, repeat with --repo \"{self.top}\"")
 
     def run(self, *args, index=None, data=None, attributes=None, check=True):
         env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
@@ -106,13 +106,13 @@ class Repo:
             env["GIT_INDEX_FILE"] = str(index)
         if attributes:
             env["GIT_ATTR_SOURCE"] = attributes
-        # Байты как есть: без замены концов строк, без чужих программ из настроек папки.
+        # Bytes as they are: line endings are not replaced, no outside programs from the settings of the folder are run.
         try:
             done = subprocess.run([self.git, "-c", "core.autocrlf=false", "-c", "core.safecrlf=false", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false",
                                    "-c", "core.hooksPath=" + os.devnull, "-c", "core.attributesFile=" + os.devnull, "-C", str(self.top), *args],
                                   input=data if data is not None else b"", capture_output=True, env=env, timeout=None if args[0] == "checkout-index" else WAIT)
         except subprocess.TimeoutExpired:
-            raise Refused(f"Git не ответил за {WAIT // 60} мин: папка слишком большая. Файлы не изменены") from None
+            raise Refused(f"Git did not answer in {WAIT // 60} min: the folder is too big. The files were not changed") from None
         if check and done.returncode:
             raise Refused("Git: " + done.stderr.decode("utf-8", "replace").strip()[:400])
         return done
@@ -126,24 +126,24 @@ class Repo:
 
     def need(self):
         if not self.ready:
-            raise Refused(f"В папке {self.top} Git ещё не включён. Объясни человеку зачем и после «да»: start --consent")
+            raise Refused(f"Git is not on in the folder {self.top} yet. Explain to the person what it is for and after a \"yes\": start --consent")
 
     def plain_bytes(self):
-        """Git старше 2.41 не умеет не замечать .gitattributes и поменял бы концы строк."""
+        """Git older than 2.41 cannot ignore .gitattributes and would change the line endings."""
         version = re.search(r"(\d+)\.(\d+)", self.text("version"))
         if version and (int(version[1]), int(version[2])) < (2, 41) and self.run("ls-files", "-c", "-o", "--exclude-standard", "-z", "--", ":(glob)**/.gitattributes").stdout:
-            raise Refused(f"Git {version[0]} старый, а в проекте есть .gitattributes: файлы вернулись бы изменёнными. Нужен Git 2.41 или новее: {SITE}")
+            raise Refused(f"Git {version[0]} is old and the project has .gitattributes: the files would come back changed. Git 2.41 or newer is needed: {SITE}")
 
     def tree(self, place):
-        """Снимок папки в отдельном списке файлов: настоящий список Git не трогаем. -> (снимок, что не вошло)."""
+        """A snapshot of the folder in a separate list of files: the real list of Git is not touched. -> (snapshot, what was left out)."""
         self.plain_bytes()
         if self.text("config", "--type=bool", "core.sparseCheckout", check=False) == "true":
-            raise Refused("В проекте включён sparse-checkout: Git видит не все файлы, точка вышла бы неполной")
+            raise Refused("The project uses sparse-checkout: Git does not see all files, the point would not be complete")
         new = names_of(self.run("ls-files", "-o", "--exclude-standard", "-z").stdout)
-        own = [name.rstrip("/") for name in new if name.endswith("/")]  # папки со своим Git
+        own = [name.rstrip("/") for name in new if name.endswith("/")]  # folders with a Git of their own
         sizes = sorted(((path.stat().st_size, name) for name in new if not is_secret(name) for path in [self.top / name] if path.is_file()), reverse=True)
         if sum(size for size, _ in sizes) > LIMIT:
-            raise Refused("Новые файлы слишком тяжёлые для точки: " + ", ".join(f"{name} ({size // 1_000_000} МБ)" for size, name in sizes[:3]) + ". Спроси человека: добавить их в .gitignore?")
+            raise Refused("The new files are too heavy for a point: " + ", ".join(f"{name} ({size // 1_000_000} MB)" for size, name in sizes[:3]) + ". Ask the person: add them to .gitignore?")
         index, self.empty = Path(place) / "index", self.text("mktree")
         if self.head():
             self.run("read-tree", "HEAD", index=index)
@@ -164,14 +164,14 @@ class Repo:
 
     def point(self, name):
         if not re.fullmatch(r"\d{8}-\d{6}(-\d+)?", name) or name not in dict(self.points()):
-            raise Refused(f"Нет точки {name[:40]!r}. Список — команда list")
+            raise Refused(f"No point {name[:40]!r}. The command list shows them")
         return REFS + name
 
     def save(self, what, place):
         tree, secret, nested = self.tree(place)
         what = " ".join(what.split())[:200]
         if not what:
-            raise Refused("Напиши, перед чем точка")
+            raise Refused("Write what the point comes before")
         head = self.head()
         commit = self.text("commit-tree", tree, *(["-p", head] if head else []), "-m", what)
         stamp = name = f"{datetime.now():%Y%m%d-%H%M%S}"
@@ -182,11 +182,11 @@ class Repo:
         return name, tree, secret, nested
 
     def files(self, tree):
-        """Что лежит в снимке: имя -> отпечаток содержимого."""
+        """What the snapshot holds: name -> fingerprint of the content."""
         return {name: row.split()[2] for row, _, name in (line.partition("\t") for line in names_of(self.run("ls-tree", "-r", "-z", tree).stdout))}
 
     def kept(self, path, saved, mark=""):
-        """Лежит ли это в точке таким, как на диске. Содержимое сверяем само: Git мог файл пропустить или сохранить изменённым."""
+        """Is it in the point just as it is on the disk? The content itself is compared: Git may have skipped the file or saved it changed."""
         name = path.relative_to(self.top).as_posix()
         if path.is_symlink():
             return name in saved
@@ -196,17 +196,17 @@ class Repo:
         prints = {make(b"blob %d\0" % len(data) + data).hexdigest() for make in (hashlib.sha1, hashlib.sha256)}
         if mark in prints or saved.get(name) in prints:
             return True
-        # Тот же файл, в имени поменялись большие и малые буквы.
+        # The same file, only capital and small letters of the name have changed.
         return any(other.casefold() == name.casefold() and saved[other] in prints and os.path.lexists(self.top / other) and os.path.samefile(self.top / other, path) for other in saved)
 
     def unsaved(self, name, mark, saved):
-        """Что пропадёт, если записать файл name: лежит на его месте, а в точку не вошло."""
+        """What would be lost by writing the file name: it is in its place but did not get into the point."""
         path = self.top / name
         shown = lambda item: item.relative_to(self.top).as_posix()
         for folder in reversed(list(path.relative_to(self.top).parents)[:-1]):
             above = self.top / folder
             if is_junction(above):
-                return [shown(above)]  # ссылка на чужую папку: запись ушла бы туда
+                return [shown(above)]  # a link to another folder: the file would be written there
             if os.path.lexists(above) and (above.is_symlink() or not above.is_dir()):
                 return [] if self.kept(above, saved) else [shown(above)]
         if not os.path.lexists(path):
@@ -226,47 +226,47 @@ class Repo:
 
 def tell(secret, nested):
     if secret:
-        print("Файлы с ключами в точку не вошли: " + ", ".join(secret[:5]))
+        print("Files with keys were left out of the point: " + ", ".join(secret[:5]))
     if nested:
-        print("Вложенные папки со своим Git и подмодули не вошли, им нужны свои точки или копии: " + ", ".join(nested[:5]))
+        print("Folders inside with a Git of their own and submodules were left out, they need points or copies of their own: " + ", ".join(nested[:5]))
 
 
 def start(repo, consent):
     if repo.ready:
-        print(f"Git здесь уже включён: {repo.top}")
+        print(f"Git is already on here: {repo.top}")
         return
     if not consent:
-        raise Refused("Нужно «да» человека: ключ --consent")
+        raise Refused("The \"yes\" of the person is needed: the key --consent")
     repo.run("init", "-q")
     ignore = repo.top / ".gitignore"
     if not ignore.exists():
         ignore.write_text(IGNORE, encoding="utf-8")
-    print(f"Git включён в папке {repo.top}. Всё хранится только на этом компьютере.")
+    print(f"Git is on in the folder {repo.top}. Everything stays on this computer only.")
 
 
 def back(repo, name, only, consent, place):
     ref = repo.point(name)
     if not consent:
-        raise Refused("Возврат меняет файлы, нужно «да» человека: ключ --consent. Сначала покажи ему diff")
+        raise Refused("Going back changes files, the \"yes\" of the person is needed: the key --consent. Show them the diff first")
     want, there = None, repo.files(ref)
     if only is not None:
         if not only.strip():
-            raise Refused("Пустой --file. Нужен путь к файлу или папке проекта")
+            raise Refused("Empty --file. A path to a file or folder of the project is needed")
         path = Path(os.path.abspath(repo.top / only))
         try:
             want = path.relative_to(repo.top).as_posix()
         except ValueError:
-            raise Refused("Файл не из этого проекта") from None
+            raise Refused("The file is not from this project") from None
     fits = lambda item: want in (None, ".") or under(item, [want])
     if want and not any(map(fits, there)):
-        raise Refused(f"В точке {name} нет такого пути: {want}. Большие и малые буквы должны совпадать")
-    safe, now, secret, nested = repo.save(f"перед возвратом к {name}", place)
-    print(f"Как было сейчас — сохранено: точка {safe}.")
+        raise Refused(f"The point {name} has no such path: {want}. Capital and small letters must match")
+    safe, now, secret, nested = repo.save(f"before going back to {name}", place)
+    print(f"Everything as it was a moment ago is saved: point {safe}.")
     names = [item for item in repo.between(now, ref, "AMT") if fits(item) and not is_secret(item) and not under(item, nested)]
     saved = repo.files(now)
     lost = sorted({thing for item in names for thing in repo.unsaved(item, there[item], saved)})
     if lost:
-        raise Refused(f"Возврат стёр бы то, чего нет ни в одной точке ({len(lost)}): " + ", ".join(lost[:5]) + ". Файлы не изменены. Спроси человека: переименовать их и повторить или вернуть остальное по одному через --file")
+        raise Refused(f"Going back would wipe what is in no point ({len(lost)}): " + ", ".join(lost[:5]) + ". The files were not changed. Ask the person: rename them and repeat, or bring the rest back one by one with --file")
     if names:
         index = Path(place) / "back"
         repo.run("read-tree", ref, index=index)
@@ -274,13 +274,13 @@ def back(repo, name, only, consent, place):
     gone = [item for item in repo.between(now, ref, "D") if fits(item)]
     extra = [item for item in gone if os.path.lexists(repo.top / item) and ((repo.top / item).is_symlink() or not (repo.top / item).is_dir())]
     replaced = [item for item in gone if item not in extra and not under(item, nested)]
-    print(f"Возвращено файлов: {len(names)}." if names else "Возвращать нечего: файлы такие же.")
+    print(f"Files brought back: {len(names)}." if names else "Nothing to bring back: the files are the same.")
     if extra:
-        print(f"Появились после точки и остались на месте ({len(extra)}): " + ", ".join(extra[:5]))
-    if replaced:  # папка стояла на месте файла или наоборот
-        print(f"Уступили место файлам из точки, их копия — в точке {safe} ({len(replaced)}): " + ", ".join(replaced[:5]))
+        print(f"Appeared after the point and stayed where they are ({len(extra)}): " + ", ".join(extra[:5]))
+    if replaced:  # a folder stood in the place of a file or the other way round
+        print(f"Gave way to files from the point, their copy is in point {safe} ({len(replaced)}): " + ", ".join(replaced[:5]))
     tell(secret, nested)
-    print(f"Передумали: back {safe}")
+    print(f"Changed your mind: back {safe}")
 
 
 def main(argv=None):
@@ -307,20 +307,20 @@ def main(argv=None):
         with tempfile.TemporaryDirectory(prefix="kit-point-") as place:
             if args.command == "save":
                 name, _, secret, nested = repo.save(args.what, place)
-                print(f"Точка {name} сохранена: {repo.top}")
+                print(f"Point {name} is saved: {repo.top}")
                 tell(secret, nested)
             elif args.command == "list":
-                print("\n".join(f"{name}  {what}" for name, what in repo.points()) or "Точек пока нет")
+                print("\n".join(f"{name}  {what}" for name, what in repo.points()) or "No points yet")
             elif args.command == "diff":
                 ref = repo.point(args.point)
-                print(repo.text("diff", "--stat", "--no-renames", ref, repo.tree(place)[0]) or "Ничего не изменилось")
+                print(repo.text("diff", "--stat", "--no-renames", ref, repo.tree(place)[0]) or "Nothing has changed")
             else:
                 back(repo, args.point, args.file, args.consent, place)
     except NoGit as exc:
         print(exc, file=sys.stderr)
         return 3
     except (Refused, OSError) as exc:
-        print(f"Не сделано: {exc}", file=sys.stderr)
+        print(f"Not done: {exc}", file=sys.stderr)
         return 1
     return 0
 

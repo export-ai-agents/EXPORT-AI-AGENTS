@@ -1,5 +1,5 @@
 # Every push is checked on three systems. A tag eaia1.0.1 (before it v1.0.0 and vt1.0.0.0) becomes a release only after all of them pass.
-name: Проверка и выпуск
+name: Check and release
 on:
   push:
     branches: [main]
@@ -18,12 +18,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Установка, отзыв, обновление, возврат
+      - name: Install, review, update, undo
         shell: bash
         run: |
           python=$(command -v python3 || command -v python)
           "$python" -I ci/check_kit.py dist/Export-AI-Agents.zip dist/release.json
-      - name: Модуль VPN на выдуманных командах
+      - name: VPN module on invented commands
         if: runner.os == 'Windows'
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File ai-rules-kit/modules/vpn-guard/tests/test_guard.ps1
@@ -49,7 +49,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Выпуск
+      - name: Release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}

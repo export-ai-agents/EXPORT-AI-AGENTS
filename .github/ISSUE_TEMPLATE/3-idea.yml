@@ -1,17 +1,18 @@
-name: Идея
-description: Чего не хватает
-title: "Идея: "
-labels: ["идея"]
+name: Idea
+description: What is missing
+title: "Idea: "
+labels: ["enhancement"]
 body:
   - type: textarea
     id: task
     attributes:
-      label: Какую задачу вы решали
+      label: What task were you solving
+      description: Any language is fine.
     validations:
       required: true
   - type: textarea
     id: want
     attributes:
-      label: Что должно было случиться
+      label: What should have happened
     validations:
       required: true

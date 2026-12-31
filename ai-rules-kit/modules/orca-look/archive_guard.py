@@ -1,14 +1,14 @@
-"""Сторож удаления пространства Orca (scripts.archive в orca.yaml основной копии).
+"""Guards the removal of an Orca workspace (scripts.archive in orca.yaml of the main copy).
 
-Orca запускает его перед удалением пространства (worktree). Код 1 — Orca не удаляет.
-Блокирует, если в пространстве есть несохранённые в Git файлы, если это основная копия проекта, если путь не Git.
-Коммиты, которых нет в основной ветке, не мешают: сторож ставит на них метку saved/<ветка>-<коммит>, и они остаются
-в Git даже без ветки. Метку не поставить — удалять нельзя. Каждое решение — строка в журнале.
-Вернуть пространство: git worktree add <папка> <ветка или метка>.
+Orca runs it before it removes a workspace (worktree). Code 1 — Orca does not remove it.
+Stops the removal if the workspace has files not saved in Git, if it is the main copy of the project, if the path is not Git.
+Commits missing from the main branch do not stop it: the guard puts the tag saved/<branch>-<commit> on them, and they stay
+in Git even without the branch. No tag, no removal. Every decision is a line in the log.
+To bring a workspace back: git worktree add <folder> <branch or tag>.
 
-Запуск (Orca): python -I archive_guard.py   (берёт ORCA_WORKTREE_PATH, ORCA_ROOT_PATH; иначе текущая папка)
-Ручная проверка: python -I archive_guard.py --worktree <путь> [--root <основная копия>] [--log <файл>]
-Код выхода: 0 — можно удалять, 1 — нельзя.
+Run by Orca: python -I archive_guard.py   (takes ORCA_WORKTREE_PATH, ORCA_ROOT_PATH; otherwise the current folder)
+By hand: python -I archive_guard.py --worktree <path> [--root <main copy>] [--log <file>]
+Exit code: 0 — may be removed, 1 — may not.
 """
 import argparse
 import os
@@ -21,7 +21,7 @@ from pathlib import Path
 DEFAULT_LOG = Path.home() / ".ai-rules-kit" / "orca-look" / "guard.log"
 GIT_TIMEOUT = 60
 CACHE_DIRS = {"__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", "node_modules"}
-SYSTEM_FILES = {".ds_store", "thumbs.db", "desktop.ini"}  # их создаёт сама система, работы в них нет
+SYSTEM_FILES = {".ds_store", "thumbs.db", "desktop.ini"}  # made by the system itself, there is no work in them
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -29,7 +29,7 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 class Decision:
     allow: bool = True
     reasons: list = field(default_factory=list)
-    unmerged: str = ""  # коммит, которого нет в основной ветке: перед удалением нужна метка
+    unmerged: str = ""  # a commit missing from the main branch: it needs a tag before the removal
 
     def block(self, why):
         self.allow = False
@@ -69,61 +69,61 @@ def decide(worktree, root) -> Decision:
     worktree, root = Path(worktree), Path(root)
     code, top = git(worktree, "rev-parse", "--show-toplevel")
     if code != 0 or not top:
-        d.block(f"не Git-папка: {worktree}")
+        d.block(f"not a Git folder: {worktree}")
         return d
     if same(top, root):
-        d.block("это основная копия проекта, а не дочернее пространство")
+        d.block("this is the main copy of the project, not a workspace made from it")
         return d
     code, status = git(worktree, "-c", "core.quotepath=false", "status", "--porcelain",
                        "--untracked-files=all", "--ignored=matching", "--ignore-submodules=none")
     if code != 0:
-        d.block("git status не сработал")
+        d.block("git status failed")
     else:
         lines = status.splitlines()
         n = sum(not (x.startswith("!!") or x.startswith("??") and is_system(x[3:].strip('"'))) for x in lines)
         if n:
-            d.block(f"несохранённые в Git файлы: {n} (сначала коммит)")
+            d.block(f"files not saved in Git: {n} (commit first)")
         hidden = [p for p in (x[3:].strip('"') for x in lines if x.startswith("!!")) if not is_cache(p)]
         if hidden:
-            d.block(f"файлы, скрытые от Git (.gitignore): {len(hidden)}, например {hidden[0]} (сначала скопируй нужное)")
+            d.block(f"files hidden from Git (.gitignore): {len(hidden)}, for example {hidden[0]} (copy what is needed first)")
     code, files = git(worktree, "ls-files", "-v")
     flagged = [x[2:] for x in files.splitlines() if x[:1].islower() or x[:1] == "S"]
     if code != 0:
-        d.block("git ls-files не сработал")
+        d.block("git ls-files failed")
     elif flagged:
-        d.block(f"файлы, правки которых Git не показывает: {len(flagged)}, например {flagged[0]}")
+        d.block(f"files whose changes Git does not show: {len(flagged)}, for example {flagged[0]}")
     code, index = git(worktree, "-c", "core.quotepath=false", "ls-files", "-s")
     links = [x.split("\t", 1)[1] for x in index.splitlines() if x.startswith("160000 ")]
     live = [p for p in links if (Path(top) / p).is_dir() and any((Path(top) / p).iterdir())]
     if code != 0:
-        d.block("git ls-files -s не сработал")
+        d.block("git ls-files -s failed")
     elif live:
-        d.block(f"вложенный Git-репозиторий: {live[0]} (проверь его вручную)")
+        d.block(f"a Git repository inside: {live[0]} (check it by hand)")
     base = main_branch(root)
     if not base:
-        d.block("нет ветки main или master, не с чем сравнить")
+        d.block("no main or master branch, nothing to compare with")
         return d
     code, ahead = git(worktree, "rev-list", "--count", f"refs/heads/{base}..HEAD")
     if code != 0:
-        d.block(f"не удалось сравнить с веткой {base}")
+        d.block(f"could not compare with the branch {base}")
     elif ahead != "0":
         code, d.unmerged = git(worktree, "rev-parse", "--verify", "HEAD")
         if code != 0 or not d.unmerged:
-            d.block("не удалось прочитать последний коммит")
+            d.block("could not read the last commit")
     return d
 
 
 def keep_commits(worktree, d):
-    """Метка на невлитые коммиты; возвращает её имя."""
+    """Puts a tag on the unmerged commits and returns its name."""
     code, branch = git(worktree, "symbolic-ref", "--short", "-q", "HEAD")
-    if code != 0 or not branch:  # HEAD вне ветки: у ветки могут быть коммиты новее, их метка не сохранит
-        d.block("пространство стоит не на ветке (незаконченный rebase или checkout), проверь вручную")
+    if code != 0 or not branch:  # HEAD is off the branch: the branch may have newer commits, the tag would not keep them
+        d.block("the workspace is not on a branch (an unfinished rebase or checkout), check by hand")
         return ""
     tag = f"saved/{branch}-{d.unmerged[:10]}"
-    git(worktree, "tag", tag, d.unmerged)  # повторный запуск: метка уже есть, решает проверка ниже
+    git(worktree, "tag", tag, d.unmerged)  # a second run: the tag is there already, the check below decides
     code, target = git(worktree, "rev-parse", "--verify", "-q", f"refs/tags/{tag}^{{commit}}")
     if code != 0 or target != d.unmerged:
-        d.block(f"невлитые коммиты не удалось сохранить меткой {tag}")
+        d.block(f"could not keep the unmerged commits with the tag {tag}")
     return tag
 
 
@@ -132,7 +132,7 @@ def write_log(log, worktree, d, note=""):
         log.parent.mkdir(parents=True, exist_ok=True)
         with open(log, "a", encoding="utf-8") as f:
             verdict = "ALLOW" if d.allow else "BLOCK"
-            f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {verdict} {worktree} | {'; '.join(d.reasons) or note or 'чисто'}\n")
+            f.write(f"{datetime.now():%Y-%m-%d %H:%M:%S} {verdict} {worktree} | {'; '.join(d.reasons) or note or 'clean'}\n")
     except OSError:
         pass
 
@@ -152,17 +152,17 @@ def main(argv=None):
             root = str(Path(common).parent) if code == 0 and common else wt
         d = decide(wt, root)
         if d.allow and d.unmerged:
-            note = f"невлитые коммиты сохранены: {keep_commits(wt, d)}"
+            note = f"unmerged commits kept: {keep_commits(wt, d)}"
     except Exception as e:  # any surprise = do not delete
         d = Decision()
-        d.block(f"ошибка сторожа: {type(e).__name__}: {e}")
+        d.block(f"error in the guard: {type(e).__name__}: {e}")
     write_log(Path(a.log), wt, d, note)
     if not d.allow:
         try:
             sys.stderr.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
-        print("Сторож Orca: удаление пространства остановлено — " + "; ".join(d.reasons), file=sys.stderr)
+        print("Orca guard: the removal of the workspace is stopped: " + "; ".join(d.reasons), file=sys.stderr)
         return 1
     return 0
 

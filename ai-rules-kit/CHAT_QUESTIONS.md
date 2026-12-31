@@ -14,7 +14,8 @@ The person sent the ready message from the page: do not ask anything again.
 - At the end show all the answers as a list and ask what to correct. The answers do not replace the "yes" to the installation.
 
 ## The person already uses the kit
-Do not go through the questions again and do not reset the earlier answers.
+- They want a new version: first the one question from `START_HERE.md`, section "An earlier kit is installed". "Anew" — go through the questions below, the earlier answers are not carried over. "Update" — do not ask them again.
+- They only want to look at the settings or change them: do not go through the questions again and do not reset the earlier answers.
 - You have access to files: `tools/update_kit.py --settings` from the installed folder `ai-rules`. The program shows what is set and opens a page that is filled in.
 - You have no access: list the settings you see in your instructions, and ask whether they are right and what to change. At the end give one message with all the settings, old and new.
 
@@ -114,7 +115,41 @@ These need HTML display and a program from the kit: "Short table", "Diagram", "D
   - d) Diagram `board` — “Before” and “after” bars: ≈95 tokens
   - e) Detailed table `full` — Also importance, rounds, planned time, changes
 
-## 9. Style the tables your way
+## 9. How should AI finish a report?
+After a job AI says what is done and what it needs from you. A short answer to a question has no such ending.
+Show how the headings look, in the person's language: `### ⚠️ Defects and risks`, `### 🟢 Done`, `### ❌ Not done`, `### 🔔 Needed from you`.
+The defects and the request to the person cannot be hidden. The signs are a detail: name the usual ones and ask once whether to change them.
+- **Ending** → `report_end`
+  - a) Headings with signs `headings` — You find your part at a glance. Empty sections are left out — **default**
+  - b) Three short lines `lines` — Done, not done, needed from you
+  - c) No fixed ending `none` — In plain text, the request comes last
+- **Sections** (only if "Headings with signs") → `report_look.parts`
+  - a) All four `all` — **default**
+  - b) Without “Done” `no_done`
+  - c) Without “Not done” `no_undone`
+  - d) Only defects and requests `needed`
+- **Sign: defects and risks** (only if "Headings with signs") → `report_look.problems`
+  - a) ⚠️ `⚠️` — **default**
+  - b) 🔴 `🔴`
+  - c) 🚩 `🚩`
+  - d) No sign `none`
+- **Sign: done** (only if "All four" or "Without “Not done”") → `report_look.done`
+  - a) 🟢 `🟢` — **default**
+  - b) ✅ `✅`
+  - c) 👍 `👍`
+  - d) No sign `none`
+- **Sign: not done** (only if "All four" or "Without “Done”") → `report_look.undone`
+  - a) ❌ `❌` — **default**
+  - b) ⚪ `⚪`
+  - c) ⏸️ `⏸️`
+  - d) No sign `none`
+- **Sign: needed from you** (only if "Headings with signs") → `report_look.needed`
+  - a) 🔔 `🔔` — **default**
+  - b) 👉 `👉`
+  - c) 🙋 `🙋`
+  - d) No sign `none`
+
+## 10. Style the tables your way
 Pick a table and style it. It applies where AI draws the table as a picture or a web page.
 Ask only about the ones that are switched on: "Comparison table", "Dashboard", "Pipeline". Nothing is switched on: skip the step.
 First ask: one look for all tables or a separate one for each.
@@ -169,7 +204,7 @@ One look: the names are below. A separate one: add the section `table_look.wide.
   - a) Show `on` — **default**
   - b) Hide `off`
 
-## 10. Orca setup (only if the person works in Orca)
+## 11. Orca setup (only if the person works in Orca)
 The app itself does not change, only tab names and the way of working. You can go back to the usual look at any time.
 What a name looks like: `003 · ⭐⏳ Website`. The sign of the main tab comes first, the state after it. Only Claude has the signs of work and of a question.
 Warn: the installation only copies files. The person switches the module on later, in an Orca chat, and only after a "yes".
@@ -208,8 +243,8 @@ Warn: the installation only copies files. The person switches the module on late
   - c) ⚫ `⚫`
   - d) 💤 `💤`
 
-## 11. Need protection when the VPN drops? (only for a program on the computer)
-A Kill Switch stops apps from going online outside the VPN. The kit has no VPN itself. Module 1.4.1, Windows only. Based on the VPN project of the kit's authors, version 3.7.1, 25.12.2026.
+## 12. Need protection when the VPN drops? (only for a program on the computer)
+A Kill Switch stops apps from going online outside the VPN. The kit has no VPN itself. Module 1.5.0, Windows only. Based on the VPN project of the kit's authors, version 3.7.1, 25.12.2026.
 First ask whether there is a VPN. If not, the answer is `no`, go on. Do not ask for a VPN link, a proxy or passwords in the chat.
 Warn: the installation does not change the network, the person switches the protection on and off themselves. The look `look.ps1` shows the programs after the installation.
 - **VPN and Kill Switch** → `vpn_module`
@@ -217,7 +252,7 @@ Warn: the installation does not change the network, the person switches the prot
   - b) Kill Switch for apps `guard` — Your VPN already works. AI finds browsers, Claude, ChatGPT, Discord and others, you tick the ones you need
   - c) Kill Switch and your own profile `profile` — You have a vless:// link, a proxy is optional. You type them into a window yourself, AI doesn't see them
 
-## 12. What would you like to add? (only for a program on the computer)
+## 13. What would you like to add? (only for a program on the computer)
 AI deletes nothing: it moves what is not needed to the “TO DELETE” folder, and only you delete. This protection and the protection of keys are always installed.
 - **Skills: ready-made instructions AI uses when you ask** (may be skipped, pick any) → `skills`
   - a) Plan first `lplan` — AI agrees the decisions with you, then does the work
@@ -239,7 +274,7 @@ AI deletes nothing: it moves what is not needed to the “TO DELETE” folder, a
   - b) Add `yes` — Windows only. You type the password into a window on your computer, AI uses it without seeing it in the chat
 - **Git records by number** → `commit_titles`
   - a) As usual `no` — **default**
-  - b) With the task number `ask` — AI asks in each project: “SITE/P1/140 · result · model”
+  - b) With the task number `ask` — AI asks in each project: “SITE-A042 · P1/140 · result · model”
 - **Stop AI when Orca closes** (only if "Through Orca")
   - a) Not needed — **default**
   - b) Add — Windows only. Stops agents after the window is closed

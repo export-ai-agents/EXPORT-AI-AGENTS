@@ -1,4 +1,4 @@
-"""«Мои настройки»: what the person chose, what the person changed by hand and what was never asked.
+""""My settings": what the person chose, what the person changed by hand and what was never asked.
 
 install_kit.py --settings uses it. Works with files on this computer, sends nothing. state() writes nothing;
 change() writes only what the chosen settings need, after the consent, with a journal for the way back.
@@ -18,10 +18,11 @@ import compare_rules
 import table_theme
 
 CHOSEN, HAND, OWN, NEW, UNCLEAR = "chosen", "hand", "own", "new", "unclear"
-SAID = {CHOSEN: "как выбрано", HAND: "изменено вами", OWN: "есть ваше правило", NEW: "ещё не спрашивали", UNCLEAR: "непонятно"}
+SAID = {CHOSEN: "as chosen", HAND: "changed by the person", OWN: "the person has an own rule", NEW: "not asked yet", UNCLEAR: "unclear"}
 SETUP = "const SETUP = "
-NO_NAME = "владелец компьютера"
-PROBE_NAME = "Имяпримерное"
+NO_NAME = "the computer owner"
+NO_NAMES = (NO_NAME, "владелец компьютера")  # the second is in profiles made by the kits up to 1.2.0
+PROBE_NAME = "Samplenamehere"
 WINDOWS_ONLY = ("vpn_module", "password_module")
 # Read in their own places, not by comparing the options.
 SPECIAL = ("clients", "harness", "user_name", "typical_tasks", "skills")
@@ -44,7 +45,7 @@ def questions(kit_dir):
     for line in (kit_dir / "START.html").read_text(encoding="utf-8").splitlines():
         if line.startswith(SETUP):
             return json.loads(line[len(SETUP):].rstrip().rstrip(";"))
-    raise ValueError("В START.html этого набора нет списка вопросов")
+    raise ValueError("START.html of this kit has no list of questions")
 
 
 def get(data, path):
@@ -67,7 +68,7 @@ def to_profile(path, value):
 def to_page(path, value):
     if path == "password_module":
         return {True: "yes", False: "no"}.get(value)
-    return "" if path == "user_name" and (value == NO_NAME or "{{" in str(value)) else value
+    return "" if path == "user_name" and (value in NO_NAMES or "{{" in str(value)) else value
 
 
 def sentences(text):
@@ -121,10 +122,10 @@ def standing(kit, profile, home):
             text = kit._normalize_lf(kit._read_text(path, root=root)) if path.is_file() else ""
             span = kit._find_marker_span(text)
         except (OSError, ValueError) as exc:
-            problems.append(f"{path}: не читается ({type(exc).__name__})")
+            problems.append(f"{path}: cannot be read ({type(exc).__name__})")
             continue
         if span is None:
-            problems.append(f"{path}: нет блока набора")
+            problems.append(f"{path}: no block of the kit")
         else:
             found[client] = text[span[0] + len(kit.MARKER_START):span[1] - len(kit.MARKER_END)].strip()
     return found, problems
@@ -201,7 +202,7 @@ def _asked(profile, f, path):
     source = profile.get("answers_from") if isinstance(profile.get("answers_from"), dict) else {}
     source, saved = source.get(path.split(".")[0]), to_page(path, get(profile, path))
     fresh = get(profile, path) in (None, "") or isinstance(source, dict) and source.get("from") == "default"
-    fresh = fresh and not path.startswith(("table_look.", "orca_marks.")) and not f.get("optional")
+    fresh = fresh and not path.startswith(("table_look.", "report_look.", "orca_marks.")) and not f.get("optional")
     if path == "harness" and fresh and profile.get("orca_look") == "kit":
         return "orca", False  # a profile older than this question, but the look of Orca was chosen
     return saved, fresh
@@ -232,7 +233,7 @@ def new_questions(kit, kit_dir, profile):
 def _json_file(path):
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict):
-        raise ValueError("не набор настроек")
+        raise ValueError("not a set of settings")
     return data
 
 
@@ -242,7 +243,7 @@ def real_look(rules_dir, problems):
     try:
         return table_theme.check(_json_file(path))
     except (OSError, ValueError) as exc:
-        problems.append(f"{path}: {'нет файла' if isinstance(exc, FileNotFoundError) else 'не читается'}")
+        problems.append(f"{path}: {'no such file' if isinstance(exc, FileNotFoundError) else 'cannot be read'}")
 
 
 def real_marks(rules_dir, home, problems):
@@ -253,11 +254,11 @@ def real_marks(rules_dir, home, problems):
             data = _json_file(path)
             data = data if inside is None else data.get(inside, {})
             if not isinstance(data, dict) or not all(isinstance(v, str) and len(v) <= 16 for v in data.values()):
-                raise ValueError("не знаки")
+                raise ValueError("not signs")
         except FileNotFoundError:
             continue
         except (OSError, ValueError):
-            problems.append(f"{path}: не читается")
+            problems.append(f"{path}: cannot be read")
             return None
         marks.update({key: value or "none" for key, value in data.items()})
     return marks
@@ -318,7 +319,7 @@ def state(kit, kit_dir, profile, home, setup=None):
         try:
             planned = {} if silent else rendered(kit, kit_dir, profile, home)
         except (OSError, ValueError) as exc:
-            raise ValueError(f"Профиль не подходит к набору: {exc}") from exc
+            raise ValueError(f"The profile does not fit the kit: {exc}") from exc
         same = set(blocks) == set(profile["clients"]) and all(blocks[c] == planned[c].strip() for c in blocks)
         real = {client: set(sentences(text)) for client, text in blocks.items()}
 
@@ -359,6 +360,10 @@ def state(kit, kit_dir, profile, home, setup=None):
             elif path.startswith("orca_marks."):
                 saved = saved or f["default"]
                 value, sure = (marks.get(path.split(".")[1], f["default"]), True) if marks is not None else (None, False)
+            elif path.startswith("report_look."):
+                saved = saved or f["default"]
+                value, sure = from_block(f, path) if visible(f) and not (silent or same) else (saved, True)
+                value = value or (f["default"] if sure else None)
             elif silent or same or path in ("clients", "harness"):
                 pass
             elif path in ("profession", "typical_tasks", "skills"):
@@ -387,7 +392,7 @@ def state(kit, kit_dir, profile, home, setup=None):
 
 def _title(f, value):
     if value in (None, "", []):
-        return "нет ответа"
+        return "no answer"
     names = {o["value"]: o["title"] for o in f.get("options", [])}
     return ", ".join(names.get(v, str(v)) for v in (value if isinstance(value, list) else [value]))
 
@@ -399,7 +404,7 @@ def named(kit_dir, names):
         name = "role" if name == "profession" else name
         found = [f["key"] for f in fields if f["key"] != "clients" and f.get("profile", f["key"] if f["key"] == "role" else None) and (f["key"] == name or (f.get("profile", "") + ".").startswith(name + "."))]
         if not found:
-            raise ValueError(f"Нет такой настройки: {name[:40]}. Имена — в квадратных скобках в списке --settings")
+            raise ValueError(f"No such setting: {name[:40]}. The names are in square brackets in the list of --settings")
         out += [key for key in found if key not in out]
     return out
 
@@ -409,13 +414,13 @@ def options(kit_dir, found, keys):
     rows, out = {row["key"]: row for row in found["settings"]}, []
     for f in (f for step in questions(kit_dir)["steps"] for f in step["fields"] if f["key"] in keys):
         path, row = "profession" if f["key"] == "role" else f["profile"], rows.get(f["key"])
-        out.append(f"{f['label']} [{path}]. " + (f"Сейчас: {row['title']}, {SAID[row['state']]}" if row else "Сейчас не задаётся: зависит от другого ответа"))
+        out.append(f"{f['label']} [{path}]. " + (f"Now: {row['title']}, {SAID[row['state']]}" if row else "Not asked now: it depends on another answer"))
         if f["key"] == "role":
-            out.append("  любой текст, одна строка")
+            out.append("  any text, one line")
         elif f.get("options"):
-            out += [f"  {path}={o['value']} — {o['title']}" for o in f["options"]] + ([f"  {path}=#4f46e5 — свой цвет"] if f.get("look") == "palette" else []) + (["  можно несколько через запятую"] if f["type"] == "many" else [])
+            out += [f"  {path}={o['value']} — {o['title']}" for o in f["options"]] + ([f"  {path}=#4f46e5 — a colour of one's own"] if f.get("look") == "palette" else []) + (["  several are possible, with commas"] if f["type"] == "many" else [])
         else:
-            out.append("  любой текст, одна строка")
+            out.append("  any text, one line")
     return "\n".join(out)
 
 
@@ -436,7 +441,7 @@ def page_data(kit, kit_dir, found, asked, command):
 
 def report(found):
     """Text for the assistant: what stands now. Own rules only as a file and a line."""
-    out = ["Мои настройки. Ничего не записано."]
+    out = ["My settings. Nothing was written."]
     for verdict in (NEW, HAND, OWN, UNCLEAR, CHOSEN):
         rows = [r for r in found["settings"] if r["state"] == verdict]
         if not rows:
@@ -445,14 +450,14 @@ def report(found):
         for r in rows:
             line = f"- {r['step']} · {r['label']}: {r['title']} [{r['profile']}]"
             if verdict == HAND:
-                line += f" — в профиле: {r['saved_title']}"
+                line += f" — in the profile: {r['saved_title']}"
             if verdict == UNCLEAR:
-                line += " — так записано в профиле, но в файлах иначе. Спроси человека"
-            out.append(line + "".join(f"\n  своё правило: {o['file']}, строка {o['line']}" for o in r.get("own", [])))
-    names = {"off": "выключена", "gone": "убрана"}
+                line += " — this is in the profile, but the files say something else. Ask the person"
+            out.append(line + "".join(f"\n  own rule: {o['file']}, line {o['line']}" for o in r.get("own", [])))
+    names = {"off": "is turned off", "gone": "is removed"}
     for client, rows in found["checks"].items():
-        out += [f"❗ {client}: проверки перед командами не читаются"] if rows is None else [f"❗ {client}: проверка {name} {names[how]}" for name, how in rows.items() if how != "on"]
-    out += [f"❗ Не прочитано: {p}" for p in found["problems"]]
+        out += [f"❗ {client}: the checks before commands cannot be read"] if rows is None else [f"❗ {client}: the check {name} {names[how]}" for name, how in rows.items() if how != "on"]
+    out += [f"❗ Not read: {p}" for p in found["problems"]]
     return "\n".join(out)
 
 
@@ -572,7 +577,7 @@ def put_block(kit, path, root, make):
     raw = kit._ensure_safe_path(path, root=root).read_bytes().decode("utf-8")
     start, end = kit._find_marker_span(raw) or (None, None)
     if start is None:
-        raise ValueError(f"В файле нет блока набора: {path}. Сначала обновите или поставьте набор заново")
+        raise ValueError(f"The file has no block of the kit: {path}. First update the kit or install it again")
     inside = raw[start + len(kit.MARKER_START):end - len(kit.MARKER_END)]
     text, lost = make(kit._normalize_lf(inside).strip())
     line = "\r\n" if "\r\n" in inside else "\n"
@@ -587,8 +592,8 @@ def flatten(answers):
             for name, inner in value.items():
                 out.update({f"table_look.{name}.{k}": v for k, v in inner.items()} if isinstance(inner, dict)
                            else {f"table_look.{kind}.{name}": inner for kind in table_theme.KINDS if name in table_theme.keys(kind)})
-        elif key == "orca_marks":
-            out.update({f"orca_marks.{name}": inner for name, inner in value.items()})
+        elif key in ("orca_marks", "report_look"):
+            out.update({f"{key}.{name}": inner for name, inner in value.items()})
         else:
             out[key] = value
     return out
@@ -616,17 +621,17 @@ def _comparable(value):
 
 
 def prepare(kit, kit_dir, profile, home, asked, was):
-    """What the choice changes: rows «было → стало», files, the new profile. Nothing is written."""
+    """What the choice changes: rows "before → after", files, the new profile. Nothing is written."""
     found, setup = state(kit, kit_dir, profile, home), questions(kit_dir)
     rows = {row["profile"]: row for row in found["settings"]}
     fields = {"profession" if f["key"] == "role" else f.get("profile"): f for step in setup["steps"] for f in step["fields"]}
     wanted, before = flatten(asked), flatten(was)
     if "clients" in wanted:
-        raise ValueError("Новую программу добавляет обычная установка: START_HERE.md. Здесь список программ не меняется")
+        raise ValueError("A new program is added by the usual installation: START_HERE.md. The list of programs is not changed here")
     moved = [path for path, value in before.items() if path in wanted and path in rows and _comparable(rows[path]["value"]) != _comparable(value)]
     if moved:
-        raise Stop("\n".join(["Пока страница была открыта, эти настройки изменились. Ничего не записано, спроси человека:"]
-                             + [f"- {rows[p]['label']} [{p}]: сейчас {rows[p]['title']}" for p in moved]))
+        raise Stop("\n".join(["These settings changed while the page was open. Nothing was written, ask the person:"]
+                             + [f"- {rows[p]['label']} [{p}]: now {rows[p]['title']}" for p in moved]))
     wanted = {path: value for path, value in wanted.items()
               if path not in rows or rows[path]["state"] in (NEW, UNCLEAR) or _comparable(rows[path]["value"]) != _comparable(value)}
     out = {"changes": [], "files": {}, "away": [], "notes": [], "profile": None, "wanted": wanted}
@@ -637,9 +642,9 @@ def prepare(kit, kit_dir, profile, home, asked, was):
     for path, value in wanted.items():
         goal = put(goal, path, NO_NAME if path == "user_name" and not value else value)
         old = rows.get(path)
-        out["changes"].append((fields[path]["label"] if path in fields else path, old["title"] if old and old["state"] != NEW else "не спрашивали", _title(fields.get(path, {}), to_page(path, value))))
+        out["changes"].append((fields[path]["label"] if path in fields else path, old["title"] if old and old["state"] != NEW else "not asked", _title(fields.get(path, {}), to_page(path, value))))
         for own in (old or {}).get("own", []):
-            out["notes"].append(f"Ваше правило может спорить с этим выбором, набор его не меняет: {own['file']}, строка {own['line']}")
+            out["notes"].append(f"A rule of the person may contradict this choice, the kit does not change it: {own['file']}, line {own['line']}")
     errors = kit.validate_profile(goal)
     if errors:
         raise ValueError("; ".join(errors))
@@ -659,7 +664,7 @@ def prepare(kit, kit_dir, profile, home, asked, was):
         if old == text or path in then["user_files"] and path.exists():
             continue
         if path.exists() and not ours(path, old, text):
-            out["notes"].append(f"Файл изменён не набором, оставлен как есть: {path}")
+            out["notes"].append(f"The file was changed by someone else than the kit and is left as it is: {path}")
         elif not path.exists() or path.read_bytes() != text.encode("utf-8"):
             out["files"][path] = (root, text)
     for path, prefix in ((look, "table_look."), (signs, "orca_marks.")):
@@ -678,7 +683,7 @@ def prepare(kit, kit_dir, profile, home, asked, was):
         except (OSError, ValueError):
             louder = {}
         for key in [p.split(".")[1] for p in wanted if p.startswith("orca_marks.") and p.split(".")[1] in louder]:
-            out["notes"].append(f"Этот знак раньше задан командой, она сильнее. После записи выполни: orca_look.py marks --{key} \"{'' if wanted['orca_marks.' + key] == 'none' else wanted['orca_marks.' + key]}\"")
+            out["notes"].append(f"This sign was set by a command before, and the command is stronger. After writing run: orca_look.py marks --{key} \"{'' if wanted['orca_marks.' + key] == 'none' else wanted['orca_marks.' + key]}\"")
             out.setdefault("louder", []).append("orca_marks." + key)
     out["away"] = [p for p in sorted(then["retired_files"]) if p.is_file() and ours(p, now["agent_files"].get(p, (None, None))[1])]
     unclear = [p for p in wanted if p in rows and rows[p]["state"] == UNCLEAR and not p.startswith(("table_look.", "orca_marks."))]
@@ -689,10 +694,10 @@ def prepare(kit, kit_dir, profile, home, asked, was):
             continue
         text, lost = put_block(kit, path, root, lambda mine: merge(old.strip(), mine, fresh.strip(), True))
         out["files"][path] = (root, text)
-        out["notes"] += [f"Ваша правка уступит новому выбору, {path.name}: «{compare_rules.quote(line)}»" for line in lost]
-    for path, name in (("vpn_module", "VPN"), ("password_module", "паролей")):
+        out["notes"] += [f"A change by hand gives way to the new choice, {path.name}: \"{compare_rules.quote(line)}\"" for line in lost]
+    for path, name in (("vpn_module", "VPN"), ("password_module", "passwords")):
         if path in wanted and to_page(path, wanted[path]) == "no" and to_page(path, get(base, path)) not in ("no", None):
-            out["notes"].append(f"Файлы модуля {name} останутся на месте, включённую защиту выключает человек")
+            out["notes"].append(f"The files of the module {name} stay where they are, the person turns off a protection that is on")
     title = str(json.loads((kit_dir / "manifest.json").read_text(encoding="utf-8")).get("title", ""))
     source = goal.get("answers_from") if isinstance(goal.get("answers_from"), dict) else {}
     source = {**source, **{p.split(".")[0]: {"from": "hand", "kit": title} for p in hand}, **{p.split(".")[0]: {"from": "page" if was else "chat", "kit": title} for p in wanted}}
@@ -741,9 +746,9 @@ def starting_points(kit, kit_dir, base, home, fields, wanted, unclear):
 
 def describe(plan):
     if not plan["wanted"]:
-        return "Новых ответов нет: ничего не изменится."
-    out = ["Было → стало:"] + [f"- {label}: {old} → {new}" for label, old, new in plan["changes"]]
-    out += ["Файлы:"] + [f"- {path}" for path in plan["files"]] + [f"- уйдёт в папку копий: {path}" for path in plan["away"]] + ["- profile.json — запись ваших ответов"]
+        return "No new answers: nothing will change."
+    out = ["Before → after:"] + [f"- {label}: {old} → {new}" for label, old, new in plan["changes"]]
+    out += ["Files:"] + [f"- {path}" for path in plan["files"]] + [f"- goes to the folder of copies: {path}" for path in plan["away"]] + ["- profile.json — the record of the answers"]
     return "\n".join(out + [f"❗ {note}" for note in dict.fromkeys(plan["notes"])])
 
 
@@ -771,7 +776,7 @@ def change(kit, kit_dir, profile_path, profile, home, plan):
         wrong = [path for path, value in plan["wanted"].items() if path in seen and path not in plan.get("louder", ())
                  and (seen[path]["state"] == UNCLEAR or _comparable(seen[path]["value"]) != _comparable(value))]
         if wrong:
-            raise ValueError("Выбор не подействовал: " + ", ".join(wrong) + ". Файлы возвращены")
+            raise ValueError("The choice had no effect: " + ", ".join(wrong) + ". The files are put back")
         (journal_of / "settings").touch()
         (journal_of / "completed").touch(exist_ok=False)
         done = True

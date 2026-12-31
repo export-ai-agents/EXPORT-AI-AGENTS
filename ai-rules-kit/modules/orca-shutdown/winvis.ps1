@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
-# Видимые окна верхнего уровня по процессам (Win32 EnumWindows).
-# «Окно открыто» = любое видимое окно процесса (в т.ч. свёрнутое, диалог, служебное). Закрытие крестиком (для тестов) — только главным окнам.
+# Visible top windows by process (Win32 EnumWindows).
+# "A window is open" = any visible window of the process (also a minimized one, a dialog, a service one). Closing with the cross (for tests) only for the main windows.
 if (-not ('WinVis' -as [type])) {
     Add-Type -TypeDefinition @'
 using System;
@@ -28,8 +28,8 @@ public static class WinVis {
         }, IntPtr.Zero);
         return res;
     }
-    // Любое видимое окно процесса (включая диалоги и служебные окна) — значит, приложение открыто.
-    // Проверено 20.12.2026: у Claude и ChatGPT в фоне видимых окон нет совсем.
+    // Any visible window of the process (with dialogs and service windows) means the app is open.
+    // Checked 20.12.2026: Claude and ChatGPT have no visible windows at all in the background.
     public static int[] VisiblePids(int[] ids) {
         var set = new HashSet<uint>(); foreach (var i in ids) set.Add((uint)i);
         var outp = new HashSet<int>();
@@ -50,6 +50,6 @@ public static class WinVis {
 }
 function Get-VisibleWindowPids([int[]]$Ids) {
     if (-not $Ids -or $Ids.Count -eq 0) { return @() }
-    # Без запятой: пустой результат должен давать @() у вызывающего, а не массив из одного пустого массива.
+    # Without a comma: an empty result has to give the caller @(), not an array of one empty array.
     [WinVis]::VisiblePids($Ids)
 }

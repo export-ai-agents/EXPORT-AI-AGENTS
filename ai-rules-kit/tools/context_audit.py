@@ -12,6 +12,10 @@ import re
 import sys
 from typing import Any, Dict, List, Optional, Tuple
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the folder of the script out of the path
+import table_words  # noqa: E402  words in the language of the person
+from table_words import say  # noqa: E402
+
 CONTEXT_WINDOW = 200_000
 MCP_TOKENS_PER_SERVER = 350
 LARGE_RULE_LINE_THRESHOLD = 60
@@ -537,7 +541,9 @@ def compute_comparison(
     tests: Optional[Dict[str, Any]] = None,
     phase2: Optional[Dict[str, Any]] = None,
     middle: Optional[Dict[str, Any]] = None,
+    lang: str = "",
 ) -> Dict[str, Any]:
+    lang = lang or table_words.language()
     tb = before["totals"]
     ta = after["totals"]
     tok_b = int(tb["startup_tokens"])
@@ -570,12 +576,14 @@ def compute_comparison(
     tok_delta, tok_tone = _delta_str(tok_b, tok_a, lower_is_better=True)
     lines_diff = int(ta["rules_lines"]) - int(tb["rules_lines"])
     rtok_diff = int(ta["rules_tokens"]) - int(tb["rules_tokens"])
-    rules_delta = f"{'+' if lines_diff > 0 else ('−' if lines_diff < 0 else '')}{abs(lines_diff)} стр. / {'+' if rtok_diff > 0 else ('−' if rtok_diff < 0 else '')}{_fmt_int(abs(rtok_diff))} ток."
+    rules_delta = f"{'+' if lines_diff > 0 else ('−' if lines_diff < 0 else '')}{abs(lines_diff)}|{'+' if rtok_diff > 0 else ('−' if rtok_diff < 0 else '')}{_fmt_int(abs(rtok_diff))}"
+    rules_delta = say(lang, "{} lines / {} tok.", *rules_delta.split("|"))
     rules_tone = "good" if rtok_diff < 0 else ("bad" if rtok_diff > 0 else "neutral")
 
     auto_diff = int(ta["auto_skills_count"]) - int(tb["auto_skills_count"])
     man_diff = int(ta["manual_skills_count"]) - int(tb["manual_skills_count"])
-    skills_delta = f"{'+' if auto_diff > 0 else ('−' if auto_diff < 0 else '')}{abs(auto_diff)} авто / {'+' if man_diff > 0 else ('−' if man_diff < 0 else '')}{abs(man_diff)} ручных"
+    skills_delta = f"{'+' if auto_diff > 0 else ('−' if auto_diff < 0 else '')}{abs(auto_diff)}|{'+' if man_diff > 0 else ('−' if man_diff < 0 else '')}{abs(man_diff)}"
+    skills_delta = say(lang, "{} by themselves / {} by hand", *skills_delta.split("|"))
     skills_tone = "good" if auto_diff < 0 else ("neutral" if auto_diff == 0 else "bad")
 
     hooks_delta, hooks_tone = _delta_str(int(tb["hooks_count"]), int(ta["hooks_count"]), lower_is_better=False)
@@ -584,42 +592,42 @@ def compute_comparison(
 
     metrics_table = [
         {
-            "metric": "Стартовые токены нового чата",
+            "metric": say(lang, "Tokens at the start of a new chat"),
             "before": _fmt_int(tok_b),
             "after": _fmt_int(tok_a),
             "delta": tok_delta,
             "tone": tok_tone,
         },
         {
-            "metric": "Правила (строки / токены)",
+            "metric": say(lang, "Rules (lines / tokens)"),
             "before": f"{_fmt_int(tb['rules_lines'])} / {_fmt_int(tb['rules_tokens'])}",
             "after": f"{_fmt_int(ta['rules_lines'])} / {_fmt_int(ta['rules_tokens'])}",
             "delta": rules_delta,
             "tone": rules_tone,
         },
         {
-            "metric": "Авто-скиллы / ручные скиллы",
+            "metric": say(lang, "Skills: by themselves / by hand"),
             "before": f"{tb['auto_skills_count']} / {tb['manual_skills_count']}",
             "after": f"{ta['auto_skills_count']} / {ta['manual_skills_count']}",
             "delta": skills_delta,
             "tone": skills_tone,
         },
         {
-            "metric": "Активные хуки безопасности",
+            "metric": say(lang, "Safety checks (hooks) on"),
             "before": str(tb["hooks_count"]),
             "after": str(ta["hooks_count"]),
             "delta": hooks_delta,
             "tone": hooks_tone,
         },
         {
-            "metric": "Общие агенты проверки",
+            "metric": say(lang, "Helpers for review"),
             "before": str(tb["agents_count"]),
             "after": str(ta["agents_count"]),
             "delta": agents_delta,
             "tone": agents_tone,
         },
         {
-            "metric": "MCP-серверы (кол-во / ≈ ток.)",
+            "metric": say(lang, "MCP servers (number / ≈ tok.)"),
             "before": f"{tb['mcp_servers_count']} / {_fmt_int(tb['mcp_est_tokens'])}",
             "after": f"{ta['mcp_servers_count']} / {_fmt_int(ta['mcp_est_tokens'])}",
             "delta": mcp_delta,
@@ -631,25 +639,25 @@ def compute_comparison(
         passed = int(tests.get("passed", 0))
         failed = int(tests.get("failed", 0))
         status = tests.get("status") or ("passed" if failed == 0 and passed > 0 else ("failed" if failed > 0 else "skipped"))
-        summary = tests.get("summary") or f"{passed}/{passed + failed} тестов пройдено"
+        summary = tests.get("summary") or say(lang, "{} of {} checks passed", passed, passed + failed)
         tests_block = {"status": status, "passed": passed, "failed": failed, "summary": summary}
     else:
-        tests_block = {"status": "skipped", "passed": 0, "failed": 0, "summary": "Тесты не переданы"}
+        tests_block = {"status": "skipped", "passed": 0, "failed": 0, "summary": say(lang, "the checks were not given")}
 
     p2_block = {
         "mode": (phase2 or {}).get("mode", "preserved"),
-        "kept": list((phase2 or {}).get("kept", ["Существующие доменные функции и скрипты сохранены"])),
+        "kept": list((phase2 or {}).get("kept", [say(lang, "Your own scripts and functions are kept")])),
         "optimized": list((phase2 or {}).get("optimized", [])),
         "declined": list((phase2 or {}).get("declined", [])),
     }
 
     domain_note = (phase2 or {}).get(
         "domain_note",
-        "Существующие доменные настройки не сломаны и полностью доступны.",
+        say(lang, "Your own settings are not broken and work as before."),
     )
     domain_status = {
         "status": "preserved",
-        "badge": "Домен сохранён на 100%",
+        "badge": say(lang, "Your own rules are kept in full"),
         "note": domain_note,
     }
 
@@ -669,7 +677,8 @@ def compute_comparison(
         }
 
     result = {
-        "title": "Аудит стартового контекста: Было → Стало",
+        "lang": lang,
+        "title": say(lang, "Start of a chat: before → after"),
         "before_label": before.get("label", "before"),
         "after_label": after.get("label", "after"),
         "before_timestamp": before.get("timestamp", ""),
@@ -696,9 +705,9 @@ def render_inventory_markdown(snap: Dict[str, Any]) -> str:
     t = snap["totals"]
     inv = snap["existing_inventory"]
     lines = [
-        f"# Аудит контекста ({snap['label']}) — {snap['timestamp']}",
+        f"# Audit of the context ({snap['label']}) — {snap['timestamp']}",
         "",
-        "| Клиент | Правила (стр. / ток.) | Авто / ручные скиллы | Хуки | Агенты | MCP | Старт (ток.) |",
+        "| Program | Rules (lines / tok.) | Skills by themselves / by hand | Hooks | Agents | MCP | Start (tok.) |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for ckey in snap["clients"]:
@@ -712,12 +721,12 @@ def render_inventory_markdown(snap: Dict[str, Any]) -> str:
         )
     lines += [
         "",
-        f"Итого старт по найденным клиентам: **{t['startup_tokens']} ток.** "
-        f"(крупных файлов правил >{LARGE_RULE_LINE_THRESHOLD} стр.: {len(inv['large_rule_files'])}, "
-        f"авто-скиллов: {len(inv['auto_skills'])}, MCP-серверов: {inv['mcp_total_count']}).",
+        f"The start of all programs found: **{t['startup_tokens']} tok.** "
+        f"(large files of rules, >{LARGE_RULE_LINE_THRESHOLD} lines: {len(inv['large_rule_files'])}, "
+        f"skills loaded by themselves: {len(inv['auto_skills'])}, MCP servers: {inv['mcp_total_count']}).",
     ]
     if inv["optimization_candidates"]:
-        lines += ["", "## Кандидаты для Фазы 2 (только чтение)", ""]
+        lines += ["", "## Candidates for phase 2 (read only)", ""]
         for cand in inv["optimization_candidates"]:
             lines.append(f"- **[{cand['category']}]** `{cand['item']}`: {cand['reason']}. {cand['suggestion']}")
     return "\n".join(lines) + "\n"

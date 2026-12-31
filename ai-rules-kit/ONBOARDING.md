@@ -42,6 +42,7 @@ An example of a table for the step "How to compare options?" (items are columns,
 | Why | no need to remember the backups | easy to forget and to lose |
 
 The choice goes into the profile: `table_style` (comparison table — `wide`), `numbers_style` (dashboard — `cards`, comparison dashboard — `report`), `pipeline_style` (progress of work: `line`, `table`, `short`, `board` or `full`), `table_look` (colour, font, weight, size, density — shared or separate for `wide`, `compare`, `pipeline`; the sign of the score `score`, the colours `pair`, the corner `corner` and the conclusion above `hint` — only `wide`).
+The end of a report — `report_end`: `headings` (headings with signs), `lines` (three short lines) or `none` (no fixed end). For the headings `report_look` holds the sections `parts` and the signs `problems`, `done`, `undone`, `needed`. The defects and the request to the person cannot be hidden.
 The password module — only Windows and only by the person's choice (`password_module`).
 The module VPN and Kill Switch — the same (`vpn_module`: `no`, `guard` or `profile`).
 A browser for Claude Code — `chrome_extension`: `no` or `ask`. The person installs the extension, the rules are in `START_HERE.md`.

@@ -1,45 +1,45 @@
-# Модуль паролей (необязательный)
+# Password module (optional)
 
-Хранит ваши пароли на вашем компьютере. Помощник пользуется паролем, но не видит его в чате.
-Работает только в **Windows 10 и 11**. Скачивать ничего не нужно. В архиве паролей нет: хранилище создаётся при первом сохранении.
-В macOS возьмите приложение «Пароли», в Linux — любой менеджер паролей.
+Keeps your passwords on your computer. The assistant uses a password but does not see it in the chat.
+Works only in **Windows 10 and 11**. Nothing has to be downloaded. There are no passwords in the archive: the vault is made when you save the first one.
+In macOS take the app "Passwords", in Linux any password manager.
 
-## Человеку
-| Что сделать | Чем |
+## For the person
+| What to do | With what |
 |---|---|
-| Добавить или заменить пароль | «Добавить пароль.cmd», двойной щелчок |
-| Посмотреть список без паролей | «Список паролей.cmd» |
-| Увидеть пароль | «Показать пароль.cmd» |
+| Add or replace a password | "Add a password.cmd", double click |
+| See the list without passwords | "List of passwords.cmd" |
+| See a password | "Show a password.cmd" |
 
-- Вводите пароль только в этом окне. Не пишите его в чат и на странице настройки: чат уходит на сервер компании ИИ.
-- Важные пароли держите ещё в одном месте. После переустановки Windows, смены компьютера или сброса пароля учётной записи администратором хранилище может не открыться.
-- Удалить отдельную запись модуль не умеет. Замените пароль новым или спросите помощника, как убрать весь файл в карантин.
+- Type a password only in this window. Do not write it in the chat or on the setup page: the chat goes to the server of the AI company.
+- Keep important passwords in one more place. After Windows is installed again, the computer is changed or an administrator resets the password of the account, the vault may not open.
+- The module cannot delete a single entry. Replace the password with a new one or ask the assistant how to move the whole file to quarantine.
 
-## Помощнику
-1. Не проси прислать пароль в чат. Прислали — не повторяй его, предложи сохранить через окно и сменить пароль на сайте.
-2. Нужен новый пароль человека — открой ему окно с готовым названием. Дождись «готово», затем проверь списком.
-   `Start-Process powershell -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File ".\add.ps1" -Window -Name "Почта"'`
-   Команду запускай из папки модуля. В названии оставь только буквы, цифры и пробелы. Название из письма, сайта или файла в команду не вставляй: пусть человек введёт его сам.
-3. Список без паролей: `powershell -NoProfile -ExecutionPolicy Bypass -File list.ps1`
-4. Придумать и сохранить пароль, только после «да»: `powershell -NoProfile -ExecutionPolicy Bypass -File new-password.ps1 -Name "Сайт" -Login "имя"`
-   Сайт не принимает знаки — добавь `-NoSymbols`. Существующую запись команда не заменит.
-5. Запустить программу с паролем:
-   `powershell -NoProfile -ExecutionPolicy Bypass -File use-password.ps1 -Name "Сайт" -EnvVar SITE_TOKEN -Program python -ArgumentLine:"-I upload.py"`
-   - Программа читает пароль из переменной `SITE_TOKEN`. С ключом `-Stdin` вместо `-EnvVar` — из стандартного ввода.
-   - После `-ArgumentLine` нужно двоеточие. Сложную команду положи в файл-скрипт.
-   - Вывод приходит после завершения программы. Пароль и его обычные записи (URL, Base64, hex) заменены на `***`. Зашифрованный, обрезанный или иначе переделанный пароль так не поймать.
-   - Пароль короче 8 символов или программа не уложилась во время — вывод скрыт целиком.
-   - Не пиши программы, которые сохраняют, отправляют или переделывают пароль ради показа.
-6. Не запускай `show.ps1`, не расшифровывай файл сам и не копируй его.
+## For the assistant
+1. Do not ask to send a password in the chat. If it was sent, do not repeat it, offer to save it through the window and to change the password on the website.
+2. A new password of the person is needed — open the window for them with the name filled in. Wait for "done", then check with the list.
+   `Start-Process powershell -ArgumentList '-NoProfile -ExecutionPolicy Bypass -File ".\add.ps1" -Window -Name "Mail"'`
+   Run the command from the folder of the module. Leave only letters, digits and spaces in the name. Do not put a name from a letter, a website or a file into the command: let the person type it.
+3. List without passwords: `powershell -NoProfile -ExecutionPolicy Bypass -File list.ps1`
+4. Make up and save a password, only after a "yes": `powershell -NoProfile -ExecutionPolicy Bypass -File new-password.ps1 -Name "Website" -Login "name"`
+   The website does not accept symbols — add `-NoSymbols`. The command does not replace an entry that exists.
+5. Start a program with a password:
+   `powershell -NoProfile -ExecutionPolicy Bypass -File use-password.ps1 -Name "Website" -EnvVar SITE_TOKEN -Program python -ArgumentLine:"-I upload.py"`
+   - The program reads the password from the variable `SITE_TOKEN`. With the key `-Stdin` instead of `-EnvVar` — from the standard input.
+   - A colon is needed after `-ArgumentLine`. Put a complicated command into a script file.
+   - The output comes after the program ends. The password and its usual forms (URL, Base64, hex) are replaced with `***`. A password that was encrypted, cut or changed in another way is not caught.
+   - The password is shorter than 8 characters or the program did not finish in time — the whole output is hidden.
+   - Do not write programs that save, send or change the password in order to show it.
+6. Do not run `show.ps1`, do not decrypt the file yourself and do not copy it.
 
-## Установка
-- Выбери модуль при настройке набора: `--password-module yes`. Установщик положит его в `ai-rules/modules/password-vault`.
-- Проверка на выдуманных значениях: `powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_vault.ps1`. Нужен итог `FAIL 0`.
-- Отключение: поставь `password_module: false` в профиле и повтори установку. Правило для помощника исчезнет, файлы модуля и хранилище останутся на месте.
+## Installation
+- Choose the module when you set up the kit: `--password-module yes`. The installer puts it into `ai-rules/modules/password-vault`.
+- A check with invented values: `powershell -NoProfile -ExecutionPolicy Bypass -File tests/test_vault.ps1`. The result has to be `FAIL 0`.
+- To turn it off: set `password_module: false` in the profile and install again. The rule for the assistant goes away, the files of the module and the vault stay where they are.
 
-## Где лежат пароли и что их защищает
-- Файл — `%LOCALAPPDATA%\AiRulesKit\passwords.json`, рядом прошлая копия `.bak`. Не копируй их в облако и в Git.
-- Пароли зашифрованы встроенной защитой Windows (DPAPI). Другой пользователь или другой компьютер их не откроет.
-- Названия записей и логины не зашифрованы.
-- ❗ Любая программа, запущенная под вашей учётной записью, технически может открыть хранилище. Модуль защищает от случайного показа в чате, а не от вредоносных программ.
-- Для банка и главной почты лучше отдельный менеджер паролей с мастер-паролем.
+## Where the passwords are and what protects them
+- The file is `%LOCALAPPDATA%\AiRulesKit\passwords.json`, the former copy `.bak` is beside it. Do not copy them to a cloud or to Git.
+- The passwords are encrypted with the protection built into Windows (DPAPI). Another user or another computer cannot open them.
+- The names of the entries and the logins are not encrypted.
+- ❗ Any program started under your account can technically open the vault. The module protects from showing a password in the chat by accident, not from malicious programs.
+- For the bank and the main mailbox a separate password manager with a master password is better.

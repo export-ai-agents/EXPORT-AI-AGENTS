@@ -1,16 +1,16 @@
-"""Кто ведёт проект: один проект — один ведущий чат.
+"""Who leads a project: one project, one leading chat.
 
-  python -I lead.py take <папка проекта> --next "<шаг>"    взять проект
-  python -I lead.py update <папка проекта> --next "<шаг>"  записать следующий шаг
-  python -I lead.py release <папка проекта>                освободить
-  python -I lead.py show                                   кто что ведёт
+  python -I lead.py take <project folder> --next "<step>"    take the project
+  python -I lead.py update <project folder> --next "<step>"  write down the next step
+  python -I lead.py release <project folder>                 set it free
+  python -I lead.py show                                     who leads what
 
-Код 1 — проект ведёт другой чат или запись не прочитана: ничего не изменено.
-Код 3 — программа не узнала чат: повтори с ключом --me <имя>.
-Проект — это папка Git целиком, её копии (worktree) тоже. Без Git — та папка, которую указали.
-take --separate — в одной большой папке лежит несколько проектов, и человек сказал, что этот отдельный. Программа это запомнит.
-take --force — только когда человек прямо попросил этот чат вести проект.
-Записи лежат рядом с правилами, в папке ai-rules-leads. В сеть программа не ходит.
+Code 1 — another chat leads the project or the record cannot be read: nothing was changed.
+Code 3 — the program does not know this chat: repeat with the key --me <name>.
+A project is a whole Git folder, its copies (worktree) too. Without Git it is the folder that was named.
+take --separate — one big folder holds several projects, and the person said that this one is separate. The program remembers it.
+take --force — only when the person plainly asked this chat to lead the project.
+The records are beside the rules, in the folder ai-rules-leads. The program does not use the network.
 """
 import argparse
 import contextlib
@@ -46,7 +46,7 @@ def store(value):
         return Path(value)
     rules = Path(__file__).resolve().parents[1]
     if rules.name != "ai-rules":
-        raise Refused("Набор не установлен: запусти программу из папки ai-rules/tools или укажи --dir.")
+        raise Refused("The kit is not installed: run the program from the folder ai-rules/tools or give --dir.")
     return rules.parent / "ai-rules-leads"
 
 
@@ -54,7 +54,7 @@ def place(value):
     """(folder, top of its Git or None). A folder of a Git worktree becomes the same folder of the main copy."""
     start = Path(value).resolve()
     if not start.is_dir():
-        raise Refused(f"Нет такой папки: {value}")
+        raise Refused(f"No such folder: {value}")
     top = next((d for d in (start, *start.parents) if (d / ".git").exists()), None)
     if top is None or top == Path.home().resolve():  # some people keep their settings in a Git of the home folder
         return start, None
@@ -83,9 +83,9 @@ def load(path):
     except FileNotFoundError:
         return None
     except (OSError, ValueError) as exc:
-        raise Refused(f"Запись {path.name} не читается: {exc}. Покажи человеку.") from None
+        raise Refused(f"The record {path.name} cannot be read: {exc}. Show the person.") from None
     if not isinstance(data, dict) or not isinstance(data.get("chat"), (str, type(None))):
-        raise Refused(f"Запись {path.name} испорчена. Покажи человеку.")
+        raise Refused(f"The record {path.name} is broken. Show the person.")
     return data
 
 
@@ -116,7 +116,7 @@ def locked(path, wait=10):
                 break
             except OSError:
                 if time.monotonic() > end:
-                    raise Refused("Запись занята другим чатом. Повтори через минуту.") from None
+                    raise Refused("Another chat is using the record. Try again in a minute.") from None
                 time.sleep(0.05)
         try:
             yield
@@ -135,8 +135,8 @@ def quiet(data):
 
 
 def line(data):
-    owner = f"ведёт чат {data['chat']}" if data.get("chat") else "свободен"
-    return f"{data.get('project')} · {owner} · дальше: {data.get('next') or '—'} · новости: {data.get('news')}"
+    owner = f"led by chat {data['chat']}" if data.get("chat") else "free"
+    return f"{data.get('project')} · {owner} · next: {data.get('next') or '—'} · news: {data.get('news')}"
 
 
 def show(folder):
@@ -147,15 +147,15 @@ def show(folder):
         except Refused as exc:
             code = 1
             lines.append(str(exc))
-    print("\n".join(lines) or "Записей нет: проекты свободны.")
+    print("\n".join(lines) or "No records: the projects are free.")
     return code
 
 
 def change(args, folder):
     chat = args.me or next((os.environ[name] for name in CHAT_IDS if os.environ.get(name)), None)
     if not chat:
-        raise Unknown("Не знаю, какой это чат. Придумай ему новое короткое имя и повтори команду с ключом --me <имя>. "
-                      "Имя из старых записей не бери: это другой чат.")
+        raise Unknown("I do not know which chat this is. Give it a new short name and repeat the command with the key --me <name>. "
+                      "Do not take a name from old records: that is another chat.")
     start, top = place(args.project)
     project = start
     if args.command != "take" or not args.separate:
@@ -183,13 +183,13 @@ def change(args, folder):
         owner = (data or {}).get("chat")
         if owner and owner != chat and not force:
             hours = quiet(data)
-            old = f" Новостей нет {hours} ч: возможно, тот чат закончил." if hours >= QUIET_HOURS else ""
+            old = f" No news for {hours} h: that chat may have finished." if hours >= QUIET_HOURS else ""
             part = "" if project not in start.parents else (
-                f"\nПапка «{start.name}» лежит внутри него. Человек скажет, что это отдельный проект, — take --separate.")
-            raise Refused(f"Проект ведёт другой чат. {line(data)}.{old}\n"
-                          f"Не веди его. Спроси человека, кто должен вести; попросит этот чат — take --force.{part}")
+                f"\nThe folder \"{start.name}\" is inside it. If the person says it is a separate project: take --separate.")
+            raise Refused(f"Another chat leads the project. {line(data)}.{old}\n"
+                          f"Do not lead it. Ask the person who should; if they ask this chat: take --force.{part}")
         if args.command != "take" and not owner:
-            raise Refused("Проект никто не ведёт. Сначала take.")
+            raise Refused("Nobody leads the project. First: take.")
         data = {"project": str(project), "chat": chat, "next": (data or {}).get("next"),
                 "separate": bool((data or {}).get("separate") or args.command == "take" and args.separate),
                 "previous": owner if owner != chat else data.get("previous"), "news": now()}
@@ -198,24 +198,24 @@ def change(args, folder):
         if args.next is not None:
             data["next"] = args.next
         save(path, data)
-    print({"take": "Проект взят.", "update": "Записано.", "release": "Проект освобождён."}[args.command], line(data))
+    print({"take": "Project taken.", "update": "Written down.", "release": "Project is free."}[args.command], line(data))
     return 0
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--dir", help="папка записей, если набор не установлен")
-    parser.add_argument("--me", help="имя этого чата, если программа его не узнала")
+    parser.add_argument("--dir", help="folder of the records if the kit is not installed")
+    parser.add_argument("--me", help="name of this chat if the program does not know it")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("show")
     for name in ("take", "update", "release"):
         command = commands.add_parser(name)
         command.add_argument("project")
         command.add_argument("--me", default=argparse.SUPPRESS, help=argparse.SUPPRESS)  # the key works in any place
-        command.add_argument("--next", help="следующий шаг, одной строкой, без личных данных")
+        command.add_argument("--next", help="the next step, in one line, without personal data")
         if name == "take":
-            command.add_argument("--force", action="store_true", help="человек попросил этот чат вести проект")
-            command.add_argument("--separate", action="store_true", help="человек сказал: это отдельный проект внутри большой папки")
+            command.add_argument("--force", action="store_true", help="the person asked this chat to lead the project")
+            command.add_argument("--separate", action="store_true", help="the person said: this is a separate project inside a big folder")
     args = parser.parse_args()
     try:
         folder = store(args.dir)

@@ -1,40 +1,40 @@
-name: Сломалось
-description: Установка, обновление, страница, модуль
-title: "Сломалось: "
-labels: ["ошибка"]
+name: Something broke
+description: Installation, update, page, module
+title: "Problem: "
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: "❗ Без паролей, ключей, ссылок `vless://`, `profile.json` и текстов ваших правил."
+      value: "❗ No passwords, keys, `vless://` links, `profile.json` or texts of your rules. Any language is fine."
   - type: input
     id: version
     attributes:
-      label: Версия набора
-      description: Внизу первой страницы, например EAIA 1.0.1
+      label: Version of the kit
+      description: At the bottom of the first page, for example EAIA 1.0.1
     validations:
       required: true
   - type: dropdown
     id: place
     attributes:
-      label: Где сломалось
-      options: [Страница настройки, Установка, Обновление или возврат, Ответы ИИ, Таблицы, Пароли, VPN и Kill Switch, Другое]
+      label: Where it broke
+      options: [Setup page, Installation, Update or undo, Answers of the AI, Tables, Passwords, VPN and Kill Switch, Other]
     validations:
       required: true
   - type: dropdown
     id: system
     attributes:
-      label: Компьютер
-      options: [Windows, macOS, Linux, Телефон]
+      label: Computer
+      options: [Windows, macOS, Linux, Phone]
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: Что делали, чего ждали и что вышло
-      description: Текст ошибки скопируйте целиком. Имя пользователя в путях замените на «я».
+      label: What you did, what you expected and what happened
+      description: Copy the whole text of the error. Replace your user name in paths with "me".
     validations:
       required: true
   - type: textarea
     id: file
     attributes:
-      label: Файл отзыва, если получилось собрать
+      label: Feedback file, if you managed to make one

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Сравнение контекста: Было → Стало</title>
+<title>Start of a chat: before → after</title>
 <style>
 :root{
   --tk-bg:#ffffff;
@@ -97,18 +97,18 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute
   <p class="meta" id="meta"></p>
   <h2 id="title"></h2>
   <div class="cards" id="summary-cards"></div>
-  <div id="three-point-wrap" hidden><h3>Шкала в 3 точках</h3><div class="card" id="three-point"></div></div>
-  <h3>Шкала стартовых токенов по клиентам (Было → Стало)</h3>
+  <div id="three-point-wrap" hidden><h3>Three measurements</h3><div class="card" id="three-point"></div></div>
+  <h3>Tokens at the start by program (before → after)</h3>
   <div class="bars-grid" id="client-bars"></div>
-  <h3>Сводная таблица</h3>
-  <div class="tbl-wrap"><table id="cmp-table"><thead><tr><th>Показатель</th><th>Было</th><th>Стало</th><th>Изменение</th></tr></thead><tbody></tbody></table></div>
-  <h3>Фаза 2: оптимизация и сохранность домена</h3>
+  <h3>All in one table</h3>
+  <div class="tbl-wrap"><table id="cmp-table"><thead><tr><th>Measure</th><th>Before</th><th>After</th><th>Change</th></tr></thead><tbody></tbody></table></div>
+  <h3>Phase 2: savings, your own rules are kept</h3>
   <div class="p2-grid" id="phase2"></div>
   <p class="note" id="note"></p>
 </div>
 <script id="audit-data" type="application/json">
 {
-  "title": "Аудит стартового контекста: Было → Стало",
+  "title": "Start of a chat: before → after",
   "before_timestamp": "2026-01-15T10:00:00Z",
   "after_timestamp": "2026-01-15T10:20:00Z",
   "context_window": 200000,
@@ -118,25 +118,21 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute
     "saved_tokens": 2550,
     "saved_pct": 60.71
   },
-  "tests": {"status": "passed", "passed": 12, "failed": 0, "summary": "12/12 тестов пройдено"},
-  "domain_status": {"status": "preserved", "badge": "Домен сохранён на 100%", "note": "Существующие рабочие процессы не повреждены и доступны по запросу."},
+  "tests": {"status": "passed", "passed": 12, "failed": 0, "summary": "12 of 12 checks passed"},
+  "domain_status": {"status": "preserved", "badge": "Your own rules are kept in full", "note": "Your own settings are not broken and work as before."},
   "clients": [
     {"key": "claude", "label": "Claude", "before": 3100, "after": 1150, "saved": 1950, "saved_pct": 62.9, "auto_skills_before": 8, "auto_skills_after": 2},
     {"key": "codex", "label": "Codex", "before": 600, "after": 280, "saved": 320, "saved_pct": 53.33, "auto_skills_before": 2, "auto_skills_after": 1},
     {"key": "gemini", "label": "Gemini", "before": 500, "after": 220, "saved": 280, "saved_pct": 56.0, "auto_skills_before": 2, "auto_skills_after": 1}
   ],
   "metrics_table": [
-    {"metric": "Стартовые токены нового чата", "before": "4 200", "after": "1 650", "delta": "−2 550 (−60.7%)", "tone": "good"},
-    {"metric": "Правила (строки / токены)", "before": "180 / 2 100", "after": "48 / 620", "delta": "−132 / −1 480", "tone": "good"},
-    {"metric": "Авто-скиллы / ручные скиллы", "before": "8 / 0", "after": "2 / 6", "delta": "−6 авто / +6 ручных", "tone": "good"},
-    {"metric": "Активные хуки безопасности", "before": "0", "after": "3", "delta": "+3", "tone": "good"},
-    {"metric": "Общие агенты проверки", "before": "0", "after": "6", "delta": "+6", "tone": "good"},
-    {"metric": "MCP-серверы (кол-во / ≈ ток.)", "before": "1 / 350", "after": "1 / 350", "delta": "0", "tone": "neutral"}
+    {"metric": "Tokens at the start of a new chat", "before": "4 200", "after": "1 650", "delta": "−2 550 (−60.7%)", "tone": "good"},
+    {"metric": "Rules (lines / tokens)", "before": "180 / 2 100", "after": "48 / 620", "delta": "−132 / −1 480", "tone": "good"}
   ],
   "phase2": {
     "mode": "approved",
-    "kept": ["Профильные скрипты и доменные инструменты"],
-    "optimized": ["Тяжёлые доменные скиллы переведены на ручной запуск (disable-model-invocation: true)"],
+    "kept": ["Your own scripts and functions are kept"],
+    "optimized": ["Heavy skills start by hand (disable-model-invocation: true)"],
     "declined": []
   }
 }
@@ -144,32 +140,35 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute
 <script>
 (function(){
   const D=JSON.parse(document.getElementById('audit-data').textContent);
+  const WORDS=D.words||{};
+  // Words come from the program in the language of the person; without them the page is in English.
+  const t=(k,...v)=>{let s=Object.prototype.hasOwnProperty.call(WORDS,k)?WORDS[k]:k.replace(/ \((will be|report|step)\)$/,'');v.forEach(x=>{s=s.replace('{}',()=>x);});return s;};
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   const num=n=>{const v=Number(n);return Number.isFinite(v)?v:0;};
-  const pct=(base,s,p)=>num(base)?`${s}${Math.abs(num(p)).toFixed(1)}%`:'н/д';
-  const fmt=n=>num(n).toLocaleString('ru-RU');
-  document.title=D.title||'Аудит контекста: Было → Стало';
-  document.getElementById('title').textContent=D.title||'Аудит контекста: Было → Стало';
-  document.getElementById('meta').textContent=`До: ${D.before_timestamp||'—'} · После: ${D.after_timestamp||'—'} · Окно модели: ${fmt(D.context_window||200000)} ток.`;
+  const pct=(base,s,p)=>num(base)?`${s}${Math.abs(num(p)).toFixed(1)}%`:t('n/a');
+  const fmt=n=>num(n).toLocaleString(D.lang&&D.lang!=='en'?D.lang:'en-US');
+  document.title=D.title||t('Start of a chat: before → after');
+  document.getElementById('title').textContent=D.title||t('Start of a chat: before → after');
+  document.getElementById('meta').textContent=t('Before: {} · After: {} · Context of the model: {} tok.',D.before_timestamp||'—',D.after_timestamp||'—',fmt(D.context_window||200000));
 
   const T=D.totals||{};
   const saved=Number(T.saved_tokens||0);
   const savedSign=saved>0?'−':(saved<0?'+':'');
   const savedCls=saved>0?'delta-good':(saved<0?'delta-bad':'delta-neutral');
-  const tests=D.tests||{status:'skipped',passed:0,failed:0,summary:'Тесты не запускались'};
+  const tests=D.tests||{status:'skipped',passed:0,failed:0,summary:t('the checks were not run')};
   const tCls=tests.status==='passed'?'b-ok':(tests.status==='failed'?'b-err':'b-warn');
-  const dom=D.domain_status||{status:'preserved',badge:'Домен сохранён',note:''};
+  const dom=D.domain_status||{status:'preserved',badge:t('Your own rules are kept'),note:''};
   const dCls=dom.status==='preserved'?'b-ok':'b-info';
 
   document.getElementById('summary-cards').innerHTML=[
-    `<div class="card"><div class="k">Стартовые токены (новый чат)</div><div class="v">${fmt(T.startup_tokens_before)} → ${fmt(T.startup_tokens_after)}</div><div class="s"><span class="${savedCls}">${savedSign}${fmt(Math.abs(saved))} ток. (${pct(T.startup_tokens_before,savedSign,T.saved_pct)})</span></div></div>`,
-    `<div class="card"><div class="k">Статус проверочных тестов</div><div class="v"><span class="badge ${tCls}">${esc(tests.summary||tests.status)}</span></div><div class="s">Пройдено: ${fmt(tests.passed)} · Ошибок: ${fmt(tests.failed)}</div></div>`,
-    `<div class="card"><div class="k">Существующие доменные настройки</div><div class="v"><span class="badge ${dCls}">${esc(dom.badge)}</span></div><div class="s">${esc(dom.note)}</div></div>`
+    `<div class="card"><div class="k">${esc(t('Tokens at the start (new chat)'))}</div><div class="v">${fmt(T.startup_tokens_before)} → ${fmt(T.startup_tokens_after)}</div><div class="s"><span class="${savedCls}">${savedSign}${fmt(Math.abs(saved))} ${esc(t('tok.'))} (${pct(T.startup_tokens_before,savedSign,T.saved_pct)})</span></div></div>`,
+    `<div class="card"><div class="k">${esc(t('Checks'))}</div><div class="v"><span class="badge ${tCls}">${esc(tests.summary||tests.status)}</span></div><div class="s">${esc(t('Passed: {} · Failed: {}',fmt(tests.passed),fmt(tests.failed)))}</div></div>`,
+    `<div class="card"><div class="k">${esc(t('Your own settings'))}</div><div class="v"><span class="badge ${dCls}">${esc(dom.badge)}</span></div><div class="s">${esc(dom.note)}</div></div>`
   ].join('');
 
   const TP=D.three_point;
   if(TP&&typeof TP==='object'){
-    const pts=[['До пакета',num(TP.baseline),'old'],['После этапа 1',num(TP.phase1),'old'],['После этапа 2',num(TP.phase2),'new']];
+    const pts=[[t('Before the kit'),num(TP.baseline),'old'],[t('After phase 1'),num(TP.phase1),'old'],[t('After phase 2'),num(TP.phase2),'new']];
     const mx=Math.max(1,...pts.map(p=>p[1]));
     const sg=v=>v>0?'+':(v<0?'−':'');
     const kc=num(TP.kit_cost), ke=num(TP.phase2_effect);
@@ -178,8 +177,8 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute
       const w=Math.max(1,Math.min(100,Math.round(p[1]/mx*100)));
       return `<div class="brow" style="grid-template-columns:110px 1fr 84px"><span class="lab">${esc(p[0])}</span><div class="track"><div class="bar ${p[2]}" style="width:${w}%"></div></div><span class="val">${fmt(p[1])}</span></div>`;
     }).join('')+
-      `<div class="s">Цена пакета: <span class="${cc(kc)}">${sg(kc)}${fmt(Math.abs(kc))} ток. (${pct(TP.baseline,sg(kc),TP.kit_cost_pct)})</span></div>`+
-      `<div class="s">Эффект этапа 2: <span class="${cc(ke)}">${sg(ke)}${fmt(Math.abs(ke))} ток. (${pct(TP.phase1,sg(ke),TP.phase2_effect_pct)})</span></div>`;
+      `<div class="s">${esc(t('Price of the kit'))}: <span class="${cc(kc)}">${sg(kc)}${fmt(Math.abs(kc))} ${esc(t('tok.'))} (${pct(TP.baseline,sg(kc),TP.kit_cost_pct)})</span></div>`+
+      `<div class="s">${esc(t('Effect of phase 2'))}: <span class="${cc(ke)}">${sg(ke)}${fmt(Math.abs(ke))} ${esc(t('tok.'))} (${pct(TP.phase1,sg(ke),TP.phase2_effect_pct)})</span></div>`;
     document.getElementById('three-point-wrap').hidden=false;
   }
 
@@ -191,11 +190,11 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute
     const sv=num(c.saved);
     const sSign=sv>0?'−':(sv<0?'+':'');
     const sCls=sv>0?'delta-good':(sv<0?'delta-bad':'delta-neutral');
-    return `<div class="card"><div class="k"><b>${esc(c.label)}</b> · авто-скиллов: ${fmt(num(c.auto_skills_before))} → ${fmt(num(c.auto_skills_after))}</div>`+
-      `<div class="brow"><span class="lab">Было</span><div class="track"><div class="bar old" style="width:${wb}%"></div></div><span class="val">${fmt(c.before)}</span></div>`+
-      `<div class="brow"><span class="lab">Стало</span><div class="track"><div class="bar new" style="width:${wa}%"></div></div><span class="val">${fmt(c.after)}</span></div>`+
-      `<div class="s"><span class="${sCls}">${sSign}${fmt(Math.abs(sv))} ток. (${pct(c.before,sSign,c.saved_pct)})</span></div></div>`;
-  }).join(''):'<div class="card"><div class="s">Клиенты не обнаружены.</div></div>';
+    return `<div class="card"><div class="k"><b>${esc(c.label)}</b> · ${esc(t('skills loaded by themselves'))}: ${fmt(num(c.auto_skills_before))} → ${fmt(num(c.auto_skills_after))}</div>`+
+      `<div class="brow"><span class="lab">${esc(t('Before'))}</span><div class="track"><div class="bar old" style="width:${wb}%"></div></div><span class="val">${fmt(c.before)}</span></div>`+
+      `<div class="brow"><span class="lab">${esc(t('After'))}</span><div class="track"><div class="bar new" style="width:${wa}%"></div></div><span class="val">${fmt(c.after)}</span></div>`+
+      `<div class="s"><span class="${sCls}">${sSign}${fmt(Math.abs(sv))} ${esc(t('tok.'))} (${pct(c.before,sSign,c.saved_pct)})</span></div></div>`;
+  }).join(''):`<div class="card"><div class="s">${esc(t('No programs found.'))}</div></div>`;
 
   const tbody=document.querySelector('#cmp-table tbody');
   tbody.innerHTML=(D.metrics_table||[]).map(r=>{
@@ -204,14 +203,14 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.03em;color:var(--mute
   }).join('');
 
   const p2=D.phase2||{};
-  const renderList=arr=>(arr&&arr.length)?'<ul class="p2-list">'+arr.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':'<div class="s">Нет пунктов</div>';
+  const renderList=arr=>(arr&&arr.length)?'<ul class="p2-list">'+arr.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':`<div class="s">${esc(t('Nothing here'))}</div>`;
   document.getElementById('phase2').innerHTML=[
-    `<div class="card"><div class="k"><span class="badge b-ok">Оставлено без изменений</span></div>${renderList(p2.kept)}</div>`,
-    `<div class="card"><div class="k"><span class="badge b-info">Оптимизировано</span></div>${renderList(p2.optimized)}</div>`,
-    `<div class="card"><div class="k"><span class="badge b-warn">Отклонено пользователем</span></div>${renderList(p2.declined)}</div>`
+    `<div class="card"><div class="k"><span class="badge b-ok">${esc(t('Left as it was'))}</span></div>${renderList(p2.kept)}</div>`,
+    `<div class="card"><div class="k"><span class="badge b-info">${esc(t('Made lighter'))}</span></div>${renderList(p2.optimized)}</div>`,
+    `<div class="card"><div class="k"><span class="badge b-warn">${esc(t('Declined by the person'))}</span></div>${renderList(p2.declined)}</div>`
   ].join('');
 
-  document.getElementById('note').textContent='Оценка токенов: кириллица ÷ 2.2, латиница и прочие символы ÷ 4.0. Секреты и значения переменных окружения не читаются и не сохраняются.';
+  document.getElementById('note').textContent=t('Tokens are an estimate: Cyrillic letters ÷ 2.2, Latin and other signs ÷ 4.0. Secrets and values of environment variables are not read and not saved.');
 })();
 </script>
 </body>

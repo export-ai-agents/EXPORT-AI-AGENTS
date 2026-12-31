@@ -1,11 +1,11 @@
-"""Проверка config.toml: разбирается ли файл и выключена ли телеметрия Codex.
-Запуск: python -I check_toml.py <путь> [expect_off|expect_default]
-Печатает OK/FAIL и выходит с кодом 0/1."""
+"""Checks config.toml: can the file be read and is the telemetry of Codex off Codex.
+Start: python -I check_toml.py <path> [expect_off|expect_default]
+Prints OK/FAIL and goes out with the code 0/1."""
 import sys
 try:
     import tomllib
 except ImportError:
-    print("FAIL не проверено: нужен Python 3.11 или новее")
+    print("FAIL not checked: Python 3.11 or newer is needed")
     sys.exit(1)
 
 path, mode = sys.argv[1], sys.argv[2]

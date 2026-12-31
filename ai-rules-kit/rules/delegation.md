@@ -17,6 +17,7 @@ A limit of the task stands in the way of the goal — the executor says so in th
 This is for a background executor. In a chat the owner reads, use instead of the last sentence
 `Reply to the owner in their language.`
 Several executors at the same time work in separate copies of the project, each in its own.
+The main copy is for the chat that leads. In Orca every helper of any AI, one that only reads too, gets a child workspace: the command `task` of the module "Look of Orca".
 
 Limit the output of commands before it gets into the chat. Keep the total, the exit code and the text of errors.
 Read large files in parts. Between unrelated tasks update `work_state.md` and start a new chat.

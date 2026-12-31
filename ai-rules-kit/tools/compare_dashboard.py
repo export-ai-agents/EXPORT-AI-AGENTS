@@ -1,48 +1,47 @@
-"""Карточки «было → стало» (сравнение в цифрах) -> HTML для чата Orca, артефакта или браузера.
+"""Cards "before → after" (a comparison in numbers) -> HTML for the Orca chat, an artifact or a browser.
 
-Вид — карточки с полосами «было / стало»,
-столбики «из чего состоит», серии (по числу ходов и т. п.), разовые экономии, примечание. Цвета тёмные и
-контрастные: «было» — светло-серый, «стало» — насыщенно-синий, «сейчас» (третье замеренное состояние) — янтарный;
-части столбика — 5 разных цветов, у каждого контраст ≥ 3:1 к фону карточки и к соседу (проверяет тест).
-Тёмная тема — по умолчанию и при prefers-color-scheme:dark; светлая включается только при prefers-color-scheme:light.
-Все таблицы «не про цифры» по-прежнему делает wide_table.py. Здесь — только подробное сравнение в цифрах.
+The look: cards with bars "before / after", stacks "what it consists of", series (by number of turns and so on),
+single savings, a note. The colours are dark and strong: "before" light grey, "after" deep blue, "now" (a third
+measured state) amber; the parts of a stack have 5 colours, each with a contrast ≥ 3:1 to the card and to its neighbour (a test checks it).
+The dark theme is the default and follows prefers-color-scheme:dark; the light one needs prefers-color-scheme:light.
+Tables that are not about numbers are made by wide_table.py. Here is only a detailed comparison in numbers.
 
-Запуск (один вызов; данные — JSON-файл или «-» = прямо из команды):
-  Bash:        python -I compare_dashboard.py [--open] [--out копия.html] - <<'EOF'
+Start (one call; the data is a JSON file or "-" = right from the command):
+  Bash:        python -I compare_dashboard.py [--open] [--out copy.html] - <<'EOF'
                { …JSON… }
                EOF
   PowerShell:  $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); @'
                { …JSON… }
                '@ | python -I compare_dashboard.py -
-  Файл:        python -I compare_dashboard.py данные.json
-Пишет HTML в ORCA_CHAT_SCRATCH_DIR (иначе в папку out рядом) и печатает строку ::orca-visual — её вставить в ответ
-без правок (тот же механизм, что у wide_table.py: wide_table.publish). --open — открыть в браузере,
---out <файл> — ещё и сохранить копию, --text — ещё и текст в Orca.
-Вне Orca печатает markdown-таблицу для ответа. Цвет, шрифт и жирность — table_theme.py.
+  A file:      python -I compare_dashboard.py data.json
+It writes the HTML to ORCA_CHAT_SCRATCH_DIR (or the folder out next to it) and prints the line ::orca-visual: put it into the answer
+unchanged (as with wide_table.py: wide_table.publish). --open opens the browser,
+--out <file> saves a copy too, --text prints the text in Orca too.
+Outside Orca it prints a markdown table for the answer. Colour, font and weight: table_theme.py.
 
-Формат JSON (UTF-8, BOM можно). Нет значения (null или ключа нет) — в клетке «—», полоса не рисуется.
+The JSON (UTF-8, a BOM is fine). No value (null or no key): "—" in the cell and no bar.
 {
-  "title": "Заголовок", "subtitle": "необязательно: когда замеряли, что за окно",
-  "labels": ["было", "стало", "сейчас"],   # необязательно; по умолчанию «было», «стало» (+«сейчас», если где-то есть "now")
-  "better": "lower",                       # "lower" (меньше — лучше, по умолчанию) или "higher": цвет разницы
-  "cards": {"heading": "…", "scale": "shared|own", "items": [          # или просто список карточек
-      {"name": "Claude", "unit": "ток.",
-       "before": 8247, "after": 3035, "now": 3326,                      # или "values": [8247, 3035, 3326]
-       "big": "необязательно: свой крупный текст вместо последнего значения",
-       "delta": false,                                                 # false — не показывать разницу
-       "extra": ["строка под цифрой, `код` и **жирное** понимаются"],
-       "labels": ["до", "после"]}]},                                   # необязательно: свои состояния у одной карточки
-  "stacks": {"heading": "…", "items": [                                # «из чего состоит»
-      {"name": "Claude", "unit": "ток.",
-       "before": [{"label": "Правила", "value": 2342}, {"label": "Скиллы", "value": 2748, "c": 2}],
-       "after":  [{"label": "Правила", "value": 2450}],                # "now" — третья строка; либо "rows": [{"label", "parts"}]
-       "table_extra": [{"label": "Хук, каждый ход", "values": [185, 153]}]}]},   # только в таблице под столбиком
-  "series": [{"heading": "Длинный чат", "unit": "ток.", "cards": [
-      {"name": "15 ходов", "big": "−400 320 ток.", "caption": "все три ИИ вместе",
-       "groups": [{"name": "Claude", "note": "−78 660 ток.", "before": 126480, "after": 47820}]}]}],
-  "oneoffs": {"heading": "Разовые экономии", "items": [ …как cards, полосы у каждой карточки свой масштаб… ]},
-  "sections": [{"heading": "…", "items": [ …ещё разделы карточек, как cards… ]}],
-  "footnote": "как считали (строка или список строк)"
+  "title": "Title", "subtitle": "optional: when it was measured",
+  "labels": ["before", "after", "now"],    # optional; by default in the language of the data (+"now" if there is a "now" anywhere)
+  "better": "lower",                       # "lower" (less is better, the default) or "higher": the colour of the difference
+  "cards": {"heading": "…", "scale": "shared|own", "items": [          # or just a list of cards
+      {"name": "Claude", "unit": "tok.",
+       "before": 8247, "after": 3035, "now": 3326,                      # or "values": [8247, 3035, 3326]
+       "big": "optional: a large text of your own instead of the last value",
+       "delta": false,                                                 # false — do not show the difference
+       "extra": ["a line under the number, `code` and **bold** work"],
+       "labels": ["sample", "result"]}]},                              # optional: states of this one card
+  "stacks": {"heading": "…", "items": [                                # "what it consists of"
+      {"name": "Claude", "unit": "tok.",
+       "before": [{"label": "Rules", "value": 2342}, {"label": "Skills", "value": 2748, "c": 2}],
+       "after":  [{"label": "Rules", "value": 2450}],                  # "now" is a third row; or "rows": [{"label", "parts"}]
+       "table_extra": [{"label": "Hook, every turn", "values": [185, 153]}]}]},   # only in the table under the stack
+  "series": [{"heading": "A long chat", "unit": "tok.", "cards": [
+      {"name": "15 turns", "big": "−400 320 tok.", "caption": "all three AIs together",
+       "groups": [{"name": "Claude", "note": "−78 660 tok.", "before": 126480, "after": 47820}]}]}],
+  "oneoffs": {"heading": "Single savings", "items": [ …like cards, every card has a scale of its own… ]},
+  "sections": [{"heading": "…", "items": [ …more sections of cards, like cards… ]}],
+  "footnote": "how it was counted (a line or a list of lines)"
 }
 """
 
@@ -54,20 +53,22 @@ import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # под python -I папка скрипта не в пути
-import wide_table  # noqa: E402  (publish: сохранение в ORCA_CHAT_SCRATCH_DIR и строка ::orca-visual)
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the folder of the script out of the path
+import table_words  # noqa: E402  words in the language of the person
+import wide_table  # noqa: E402  (publish: saves to ORCA_CHAT_SCRATCH_DIR and prints ::orca-visual)
+from table_words import say  # noqa: E402
 try:
     import table_theme
 except ImportError:
     table_theme = None
 
-DEFAULT_LABELS = ["было", "стало", "сейчас"]
+DEFAULT_LABELS = ["was", "after", "now"]
 DASH = "—"
 MINUS = "−"
 
-# Палитра. Проверка контраста — test_compare_dashboard.py (WCAG: (L1+0,05)/(L2+0,05)).
-#   card/bg — фон, old/new/now — полосы «было / стало / сейчас», c — 5 частей столбика по порядку:
-#   тёмный/светлый цвет чередуются, поэтому соседние части различаются и по яркости (≥ 3:1), и по тону.
+# The palette. A test checks the contrast (WCAG: (L1+0.05)/(L2+0.05)).
+#   card/bg — background, old/new/now — bars "before / after / now", c — 5 parts of a stack in order:
+#   dark and light take turns, so neighbours differ in brightness (≥ 3:1) and in tone.
 PALETTE = {
     "dark": {
         "bg": "#141414", "card": "#1f1f1f", "fg": "#f2f2f2", "muted": "#b4b4b4", "border": "#3d3d3d",
@@ -112,12 +113,12 @@ CSS = (
 .cmp .big,.cmp .delta,.cmp td{white-space:nowrap}
 .cmp .track{height:12px;position:relative}
 .cmp .bar{height:12px;border-radius:0 4px 4px 0;min-width:2px}
-/* Узкая карточка: полоса на всю ширину под подписью, иначе разницу не видно */
+/* A narrow card: the bar takes the whole width under the label, otherwise the difference is not seen */
 @container (max-width:320px){.cmp .card .row{grid-template-columns:1fr auto;gap:3px 8px}.cmp .card .row>:nth-child(2){grid-column:1/-1;grid-row:2}}
 .cmp .v0{background:var(--v0)}
 .cmp .v1{background:var(--v1)}
 .cmp .v2{background:var(--v2)}
-.cmp .stack{display:flex;height:16px;gap:2px;background:var(--card)}  /* зазор 2px цвета карточки между частями */
+.cmp .stack{display:flex;height:16px;gap:2px;background:var(--card)}  /* a gap of 2px in the colour of the card between the parts */
 .cmp .stack span{display:block;height:16px;min-width:2px}
 .cmp .stack span:last-child{border-radius:0 4px 4px 0}
 .cmp .s1{background:var(--c1)}
@@ -139,35 +140,35 @@ CSS = (
 )
 
 
-# --- Мелочи ---------------------------------------------------------------------
+# --- Small things ---------------------------------------------------------------------
 
 def esc(s):
     return html.escape(str(s), quote=True)
 
 
 def rich(s):
-    """Экранировать и понять `код` и **жирное** (после экранирования — вставить чужой HTML нельзя)."""
+    """Escapes and understands `code` and **bold** (after the escaping, so foreign HTML cannot get in)."""
     t = esc(s)
     t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
     return re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", t)
 
 
 def num(v):
-    """Число или None (None, текст, true/false — не числа)."""
+    """A number or None (None, a text and true/false are not numbers)."""
     if isinstance(v, bool) or not isinstance(v, (int, float)):
         return None
     return v
 
 
 def fmt(v):
-    """12345 -> «12 345», 4.5 -> «4,5», нет значения -> «—»; текст — как есть."""
+    """12345 -> "12 345", 4.5 -> "4,5", no value -> "—"; a text stays as it is."""
     if v is None or v == "":
         return DASH
     n = num(v)
     if n is None:
         return str(v)
     if isinstance(n, float) and not n.is_integer():
-        a = abs(n)  # мелкие числа — три значащие цифры, иначе 0,004 стало бы нулём
+        a = abs(n)  # small numbers keep three significant digits, otherwise 0.004 would become zero
         digits = 2 if a >= 0.1 else min(12, 2 - math.floor(math.log10(a)))
         s = f"{a:,.{digits}f}".rstrip("0").rstrip(".").replace(",", " ").replace(".", ",")
     else:
@@ -176,7 +177,7 @@ def fmt(v):
 
 
 def section(x, default_heading=""):
-    """Раздел — список элементов или объект {"heading", "items"/"cards", ...} -> (заголовок, элементы, настройки)."""
+    """A section is a list of items or an object {"heading", "items"/"cards", ...} -> (heading, items, settings)."""
     if isinstance(x, list):
         return default_heading, x, {}
     if isinstance(x, dict):
@@ -201,26 +202,30 @@ def labels_of(spec):
     given = spec.get("labels")
     if valid_labels(given):
         return given
-    return DEFAULT_LABELS[:3 if has_key(spec, "now") or has_three(spec) else 2]
+    return [say(language_of(spec), label) for label in DEFAULT_LABELS[:3 if has_key(spec, "now") or has_three(spec) else 2]]
+
+
+def language_of(spec):
+    return spec.get("lang") or table_words.language(table_words.texts(spec))
 
 
 def has_three(obj):
-    """Есть ли "values" с тремя значениями у карточки без своих подписей."""
+    """Is there a "values" with three values in a card without labels of its own."""
     if isinstance(obj, dict):
         vals = obj.get("values")
         if isinstance(vals, list) and len(vals) > 2 and not valid_labels(obj.get("labels")):
             return True
-        return any(has_three(v) for k, v in obj.items() if k != "table_extra")  # там значения по столбикам
+        return any(has_three(v) for k, v in obj.items() if k != "table_extra")  # its values go by stacks
     return isinstance(obj, list) and any(has_three(v) for v in obj)
 
 
 def values_of(item, n):
-    """Значения карточки по состояниям: "values": [...] или before/after/now. Нехватка -> None."""
+    """The values of a card by state: "values": [...] or before/after/now. A missing one -> None."""
     raw = item.get("values")
     if not isinstance(raw, list):
         raw = [item.get("before"), item.get("after"), item.get("now")]
     elif len(raw) > n:
-        raise ValueError(f"у «{item.get('name', '')}» значений {len(raw)}, а подписей {n}: добавьте подписи в labels, больше трёх нельзя")
+        raise ValueError(f"\"{item.get('name', '')}\" has {len(raw)} values and {n} labels: add labels, three at most")
     raw = list(raw)[:n]
     return raw + [None] * (n - len(raw))
 
@@ -230,7 +235,7 @@ def pct(d, base):
 
 
 def delta_text(a, b, unit, better):
-    """Разница a -> b: («−5 212 ток. (−63,2%)», класс good/bad/''). Нет чисел — None."""
+    """The difference a -> b: ("−5 212 tok. (−63,2%)", class good/bad/''). No numbers — None."""
     na, nb = num(a), num(b)
     if na is None or nb is None:
         return None
@@ -247,7 +252,7 @@ def delta_text(a, b, unit, better):
     return text, cls
 
 
-# --- Блоки ----------------------------------------------------------------------
+# --- Blocks ----------------------------------------------------------------------
 
 def bar_rows(labels, vals, scale, unit):
     out = []
@@ -283,7 +288,7 @@ def delta_lines(labels, vals, unit, better):
 
 def card(item, labels, scale, better):
     unit = item.get("unit", "")
-    if valid_labels(item.get("labels")):  # у карточки свои состояния (например «до» / «после»)
+    if valid_labels(item.get("labels")):  # the card has states of its own (for example "sample" / "result")
         labels = item["labels"]
     vals = values_of(item, len(labels))
     last = next((v for v in reversed(vals) if v is not None), None)
@@ -313,7 +318,7 @@ def cards_html(sec, labels, better):
 
 
 def stack_rows(item, labels):
-    """[(подпись, [части])] из "rows" или из before/after/now."""
+    """[(label, [parts])] from "rows" or from before/after/now."""
     if isinstance(item.get("rows"), list):
         return [(str(r.get("label", "")), [p for p in r.get("parts", []) if isinstance(p, dict)])
                 for r in item["rows"] if isinstance(r, dict)]
@@ -324,10 +329,10 @@ def stack_rows(item, labels):
     return rows
 
 
-def stack_card(item, labels):
+def stack_card(item, labels, lang="en"):
     unit = item.get("unit", "")
     rows = stack_rows(item, labels)
-    order = []  # метки частей по первому появлению -> номер цвета
+    order = []  # labels of the parts as they first appear -> number of the colour
     for _, parts in rows:
         for p in parts:
             if p.get("label") not in order:
@@ -361,17 +366,17 @@ def stack_card(item, labels):
             vals = list(ex.get("values") or [])[:len(rows)]
             vals += [None] * (len(rows) - len(vals))
             body.append(f"<tr><td>{esc(ex.get('label', ''))}</td>{''.join(f'<td>{esc(fmt(v))}</td>' for v in vals)}</tr>")
-    out.append(f"<details><summary>Таблица</summary><table><tr><th>Часть</th>{head}</tr>{''.join(body)}</table></details></div>")
+    out.append(f"<details><summary>{esc(say(lang, "Table"))}</summary><table><tr><th>{esc(say(lang, "Part"))}</th>{head}</tr>{''.join(body)}</table></details></div>")
     return "".join(out)
 
 
-def stacks_html(sec, labels):
+def stacks_html(sec, labels, lang="en"):
     heading, items, _ = section(sec)
     items = [i for i in items if isinstance(i, dict)]
     if not items:
         return ""
     return (f"<h3>{esc(heading)}</h3>" if heading else "") + '<div class="grid">' + \
-        "".join(stack_card(i, labels) for i in items) + "</div>"
+        "".join(stack_card(i, labels, lang) for i in items) + "</div>"
 
 
 def series_html(sec, labels, better):
@@ -404,11 +409,11 @@ def series_html(sec, labels, better):
 
 def render(spec):
     if not isinstance(spec, dict) or not str(spec.get("title", "")).strip():
-        raise ValueError("нужен JSON-объект с полем title")
-    labels = labels_of(spec)
+        raise ValueError("a JSON object with the field title is needed")
+    labels, lang = labels_of(spec), language_of(spec)
     better = "higher" if spec.get("better") == "higher" else "lower"
     parts = [
-        '<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+        f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         f'<meta name="color-scheme" content="dark light"><title>{esc(spec["title"])}</title><style>{CSS}{table_theme.current_css("compare") if table_theme else ""}</style></head>'
         '<body style="margin:0"><div class="cmp">',
@@ -419,7 +424,7 @@ def render(spec):
     if spec.get("cards"):
         parts.append(cards_html(spec["cards"], labels, better))
     if spec.get("stacks"):
-        parts.append(stacks_html(spec["stacks"], labels))
+        parts.append(stacks_html(spec["stacks"], labels, lang))
     if spec.get("series"):
         parts.append(series_html(spec["series"], labels, better))
     if spec.get("oneoffs"):
@@ -427,7 +432,7 @@ def render(spec):
         if isinstance(sec, list):
             sec = {"items": sec}
         parts.append(cards_html({**sec, "scale": "own"}, labels, better))
-    for extra in spec.get("sections") or []:  # любые ещё разделы карточек (свои заголовок и состояния)
+    for extra in spec.get("sections") or []:  # any more sections of cards (a heading and states of their own)
         if isinstance(extra, dict):
             parts.append(cards_html(extra, labels, better))
     foot = spec.get("footnote")
@@ -439,8 +444,8 @@ def render(spec):
 
 
 def to_text(spec):
-    """Те же числа markdown-таблицами: для чата без картинок."""
-    labels = labels_of(spec)
+    """The same numbers as markdown tables: for a chat without pictures."""
+    labels, lang = labels_of(spec), language_of(spec)
     better = "higher" if spec.get("better") == "higher" else "lower"
     plain = lambda s: str(s).replace("|", "\\|").replace("\n", " ")
     out = [f"### {plain(spec['title'])}"]
@@ -448,10 +453,10 @@ def to_text(spec):
         out.append(plain(spec["subtitle"]))
 
     def table(heading, rows):
-        """rows: (название, единица, состояния, значения, своя разница или None). Свои состояния — отдельной таблицей."""
+        """rows: (name, unit, states, values, its own difference or None). States of its own make a separate table."""
         for names in dict.fromkeys(tuple(r[2]) for r in rows):
             out.extend(["", f"**{plain(heading)}**", ""] if heading else [""])
-            out.append("| Показатель | " + " | ".join(plain(n) for n in names) + " | Разница |")
+            out.append(f"| {say(lang, 'Measure')} | " + " | ".join(plain(n) for n in names) + f" | {say(lang, 'Difference')} |")
             out.append("|---" * (len(names) + 2) + "|")
             for name, unit, _, vals, own in (r for r in rows if tuple(r[2]) == names):
                 known = [v for v in vals if num(v) is not None]
@@ -511,25 +516,25 @@ def to_text(spec):
 
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="Дашборд «было → стало» для чата Orca")
-    ap.add_argument("source", help="JSON-файл или «-» (данные из команды)")
-    ap.add_argument("--open", action="store_true", help="открыть в браузере")
-    ap.add_argument("--text", action="store_true", help="напечатать и текст для ответа")
-    ap.add_argument("--out", metavar="FILE", help="сохранить ещё и копию HTML сюда")
+    ap = argparse.ArgumentParser(description="Dashboard \"before → after\" for the Orca chat")
+    ap.add_argument("source", help="a JSON file or \"-\" (the data of the command)")
+    ap.add_argument("--open", action="store_true", help="open in the browser")
+    ap.add_argument("--text", action="store_true", help="print the text for the answer too")
+    ap.add_argument("--out", metavar="FILE", help="save a copy of the HTML here")
     args = ap.parse_args(argv)
     try:
         if args.source == "-":
             if sys.stdin is None or sys.stdin.isatty():
-                raise SystemExit("Ошибка: после «-» нужны данные из команды (<<'EOF' … EOF)")
+                raise SystemExit("Error: \"-\" needs data from the command (<<'EOF' … EOF)")
             raw = sys.stdin.buffer.read()
         else:
             raw = Path(args.source).read_bytes()
         spec = json.loads(raw.decode("utf-8-sig"))
         page = render(spec)
     except FileNotFoundError:
-        raise SystemExit(f"Ошибка: нет файла {args.source}")
-    except (OSError, UnicodeDecodeError, ValueError) as e:  # ValueError — и json.JSONDecodeError
-        raise SystemExit(f"Ошибка: {e}")
+        raise SystemExit(f"Error: no file {args.source}")
+    except (OSError, UnicodeDecodeError, ValueError) as e:  # ValueError covers json.JSONDecodeError
+        raise SystemExit(f"Error: {e}")
     if args.out:
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -537,7 +542,7 @@ def main(argv=None):
         print(f"copy: {out}")
     scratch = wide_table.publish(page, str(spec["title"]), args.open, prefix="compare")
     if not scratch or args.text:
-        print("----- ТЕКСТ ДЛЯ ОТВЕТА -----")
+        print("----- TEXT FOR THE ANSWER -----")
         print(to_text(spec))
     return 0
 

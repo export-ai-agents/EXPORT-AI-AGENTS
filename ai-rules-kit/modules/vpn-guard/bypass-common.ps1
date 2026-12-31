@@ -1,23 +1,23 @@
-﻿# Программы обхода блокировок (zapret, GoodbyeDPI): найти, отключить, вернуть. Сам по себе файл ничего не меняет.
-# Вместе с VPN zapret ломает голос в Discord: подставной пакет уходит в туннель раньше голоса, и разговор не соединяется.
-# Подключается после guard-common.ps1. Меняются только службы, на которые человек ответил «да». Их файлы не трогаем.
+﻿# Programs that get around blocking (zapret, GoodbyeDPI): find, turn off, bring back. The file itself changes nothing.
+# Together with a VPN zapret breaks the voice in Discord: the fake packet goes into the tunnel before the voice, and the call does not connect.
+# Loaded after guard-common.ps1. Only services the person answered "yes" about are changed. Their files are not touched.
 $script:BypassExe = '(^|[\\/"\s])(?<exe>winws2?|goodbyedpi)\.exe'
 $script:BypassVoicePorts = @(@(19294, 19344), @(50000, 50100))
 
 function Get-BypassTitle([string]$Text) { if ($Text -match 'goodbyedpi') { return 'GoodbyeDPI' }; return 'zapret' }
 
-# State: running — работает, stopped — стоит, но выключена, none — нет, unknown — узнать не вышло.
-# Ask: есть о чём спросить — программа работает или сама включится вместе с Windows.
+# State: running — it works, stopped — installed but off, none — not there, unknown — could not find out.
+# Ask: there is something to ask about: the program works or starts by itself with Windows.
 function Get-GuardBypass {
     $out = [pscustomobject]@{ State = 'unknown'; Ask = $false; Items = @() }
     try {
         $services = @(Get-CimInstance -ClassName Win32_Service -ErrorAction Stop)
         $running = @(Get-CimInstance -ClassName Win32_Process -ErrorAction Stop)
     } catch { return $out }
-    if (-not $services -or -not $running) { return $out }  # пустых списков в Windows не бывает: нам их не показали
+    if (-not $services -or -not $running) { return $out }  # Windows never has empty lists: it did not show them to us
     $items = @(); $owners = @()
     foreach ($s in $services) {
-        # У zapret строка запуска длиннее, чем Windows отдаёт в общем списке: путь там пустой, вид запуска «Unknown». Берём из реестра.
+        # The start line of zapret is longer than Windows gives in the common list: the path is empty there, the kind of start is "Unknown". It is taken from the registry.
         $named = "$($s.Name)" -match '^(zapret|goodbyedpi|winws)'
         if (-not $named -and $s.PathName -and "$($s.PathName)" -notmatch $script:BypassExe) { continue }
         try { $set = Get-BypassPath $s.Name } catch { if ($named) { return $out }; continue }
@@ -49,17 +49,17 @@ function Get-BypassNames([object]$Found) { return (@($Found.Items | ForEach-Obje
 function Get-BypassText([object]$Found) {
     $who = Get-BypassNames $Found
     switch ($Found.State) {
-        'none' { return 'не нашёл' }
-        'running' { return "работает $who. Вместе с VPN это может ломать голос в Discord" }
-        'stopped' { return "$who стоит, но выключен$(if ($Found.Ask) { '. Включится сам вместе с Windows' })" }
-        default { return 'Не смог проверить: Windows не показала список служб или программ' }
+        'none' { return 'not found' }
+        'running' { return "$who works. Together with a VPN this can break the voice in Discord" }
+        'stopped' { return "$who is installed but off$(if ($Found.Ask) { '. It starts by itself with Windows' })" }
+        default { return 'Could not check: Windows did not show the list of services or programs' }
     }
 }
 
-# ---------- правило для голоса ----------
+# ---------- the rule for the voice ----------
 
-# Настройка zapret — одна строка из правил, между ними «--new». Правило голоса: порты голоса, вид discord или stun и подставной пакет.
-# Общее правило для игр с широкими портами не трогаем: у него свой список адресов.
+# The setting of zapret is one line of rules with "--new" between them. The voice rule: ports of the voice, the kind discord or stun, and a fake packet.
+# The common rule for games with wide ports is not touched: it has a list of addresses of its own.
 function Split-BypassRules([string]$Line) { return [regex]::Split($Line, '(?=\s--new(?:\s|$))') }
 function Test-BypassVoicePart([string]$Part) {
     if ($Part -notmatch '--filter-l7[=\s]+\S*(discord|stun)' -or $Part -notmatch '--dpi-desync[=\s]+\S*fake') { return $false }
@@ -73,12 +73,12 @@ function Test-BypassVoicePart([string]$Part) {
     return $false
 }
 function Test-BypassVoiceRule([string]$Line) { return [bool]@(Split-BypassRules $Line | Where-Object { Test-BypassVoicePart $_ }) }
-# Само правило остаётся: иначе голос попал бы под следующее, более общее.
+# The rule itself stays: otherwise the voice would fall under the next, more common one.
 function Remove-BypassVoiceRule([string]$Line) {
     return -join @(Split-BypassRules $Line | ForEach-Object { if (Test-BypassVoicePart $_) { $_ -replace '\s+--dpi-desync(?:=|\s+)[^\s-]\S*', '' } else { $_ } })
 }
 
-# ---------- копия настроек ----------
+# ---------- a copy of the settings ----------
 
 function Get-BypassFile { return Join-Path (Get-GuardDataDir) 'bypass.json' }
 function Get-BypassSaved {
@@ -91,14 +91,14 @@ function Save-BypassSaved([object[]]$Entries) {
     [void](Initialize-GuardDataDir)
     $file = Get-BypassFile
     [IO.File]::WriteAllText($file, (ConvertTo-Json -Depth 3 -InputObject @($Entries)), (New-Object Text.UTF8Encoding $false))
-    if (@(Get-BypassSaved).Count -ne @($Entries).Count) { throw 'Копия настроек не записалась. Ничего не изменено.' }
+    if (@(Get-BypassSaved).Count -ne @($Entries).Count) { throw 'The copy of the settings was not written. Nothing is changed.' }
 }
 
-# ---------- служба ----------
+# ---------- the service ----------
 
 function Get-BypassKey([string]$Name, [bool]$Write) {
     $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SYSTEM\CurrentControlSet\Services\$Name", $Write)
-    if (-not $key) { throw "Не открылись настройки службы $Name." }
+    if (-not $key) { throw "The settings of the service did not open: $Name." }
     return $key
 }
 function Get-BypassPath([string]$Name) {
@@ -117,36 +117,36 @@ function Set-BypassPath([string]$Name, [string]$Path, [string]$Kind) {
 }
 function Set-BypassDelayed([string]$Name) {
     & (Join-Path ([Environment]::SystemDirectory) 'sc.exe') config $Name start= delayed-auto | Out-Null
-    if ($LASTEXITCODE) { throw "Не вернулся отложенный запуск службы $Name." }
+    if ($LASTEXITCODE) { throw "The delayed start did not come back for the service $Name." }
 }
 function Set-BypassStart([string]$Name, [string]$Start, [bool]$Delayed) {
     $type = @{ Auto = 'Automatic'; Manual = 'Manual'; Disabled = 'Disabled' }[$Start]
-    if (-not $type) { throw "Незнакомый вид запуска службы ${Name}: $Start" }
+    if (-not $type) { throw "Unknown kind of start of the service ${Name}: $Start" }
     Set-Service -Name $Name -StartupType $type -ErrorAction Stop
     if ($Delayed -and $Start -eq 'Auto') { Set-BypassDelayed $Name }
 }
 function Get-BypassService([string]$Name) { return Get-GuardBypass | ForEach-Object { $_.Items } | Where-Object { $_.Kind -eq 'service' -and $_.Name -eq $Name } | Select-Object -First 1 }
 function Assert-BypassRunning([string]$Name, [bool]$Running) {
-    # zapret с неверной строкой запуска стартует и сразу закрывается, поэтому смотрим не один раз.
+    # zapret with a wrong start line starts and closes at once, so it is looked at more than once.
     Start-Sleep -Seconds 3
     $s = Get-BypassService $Name
-    if (-not $s -or $s.Running -ne $Running) { throw "Служба $Name $(if ($Running) { 'не запускается' } else { 'не останавливается' })." }
+    if (-not $s -or $s.Running -ne $Running) { throw "The service $Name $(if ($Running) { 'does not start' } else { 'does not stop' })." }
 }
 
-# Отключает только названные службы. Возвращает, сколько отключено.
+# Turns off only the named services. Returns how many were turned off.
 function Disable-GuardBypass([string[]]$Names) {
     $done = 0
-    [void](Initialize-GuardDataDir)  # копии из папки, которую создал не администратор, не верим
+    [void](Initialize-GuardDataDir)  # copies from a folder made by someone other than an administrator are not trusted
     $found = Get-GuardBypass
-    if ($found.State -eq 'unknown') { throw "$(Get-BypassText $found). Ничего не изменено." }
+    if ($found.State -eq 'unknown') { throw "$(Get-BypassText $found). Nothing is changed." }
     foreach ($s in @($found.Items | Where-Object { $_.Kind -eq 'service' -and $_.Name -in $Names })) {
         if (-not $s.Running -and $s.Start -ne 'Auto') { continue }
         $path = Get-BypassPath $s.Name
         $saved = @(Get-BypassSaved)
         $entry = $saved | Where-Object { $_.Name -eq $s.Name } | Select-Object -First 1
-        # Первая настройка важнее: наш вариант «без правила голоса» не должен стать «прежним».
+        # The first setting matters more: our variant "without the voice rule" must not become the "former".
         $first = if ($entry -and $path.Path -ceq $entry.NoVoicePath) { $entry.Path } else { $path.Path }
-        # Отключили, запустили руками, отключили снова: «вручную» поставили мы сами, прежний запуск — в копии.
+        # Turned off, started by hand, turned off again: "manual" was set by us, the former start is in the copy.
         $old = if ($entry -and $entry.Active -and $entry.Path -ceq $first -and $s.Start -eq 'Manual') { $entry } else { $s }
         $new = [pscustomobject]@{ Name = $s.Name; Active = $true; Start = $old.Start; Delayed = [bool]$old.Delayed; WasRunning = $s.Running -or ($entry -and $entry.Active -and $entry.WasRunning); Path = $first; Kind = $path.Kind
             NoVoicePath = $(if (Test-BypassVoiceRule $first) { Remove-BypassVoiceRule $first } else { '' }); Date = (Get-Date).ToString('s') }
@@ -157,14 +157,14 @@ function Disable-GuardBypass([string[]]$Names) {
         } catch {
             $why = $_.Exception.Message
             if ($s.Start -eq 'Auto') { Set-BypassStart $s.Name 'Auto' $s.Delayed }
-            throw "$why Прежний запуск службы возвращён."
+            throw "$why The former start of the service is back."
         }
         $done++
     }
     return $done
 }
 
-# Возвращает службы как были. -NoVoice — то же, но без подставного пакета в правиле голоса.
+# Brings the services back as they were. -NoVoice — the same, but without the fake packet in the voice rule.
 function Restore-GuardBypass([switch]$NoVoice) {
     $done = 0; $problems = @()
     [void](Initialize-GuardDataDir)
@@ -172,29 +172,29 @@ function Restore-GuardBypass([switch]$NoVoice) {
     foreach ($e in @($saved | Where-Object { $_.Active })) {
         if ($NoVoice -and -not $e.NoVoicePath) { continue }
         $s = Get-BypassService $e.Name
-        if (-not $s) { $problems += "Службы $($e.Name) больше нет или её не видно."; continue }
+        if (-not $s) { $problems += "The service $($e.Name) is gone or cannot be seen."; continue }
         $now = (Get-BypassPath $e.Name).Path
         $ours = $now -ceq $e.Path -or ($e.NoVoicePath -and $now -ceq $e.NoVoicePath)
-        $want = if (-not $ours) { $now } elseif ($NoVoice) { $e.NoVoicePath } else { $e.Path }  # программу переустановили — её новую строку не затираем
-        if ($NoVoice -and -not $ours) { $problems += "Службу $($e.Name) переустановили. Сначала отключите её заново."; continue }
+        $want = if (-not $ours) { $now } elseif ($NoVoice) { $e.NoVoicePath } else { $e.Path }  # the program was installed again: its new line is not overwritten
+        if ($NoVoice -and -not $ours) { $problems += "The service $($e.Name) was installed again. Turn it off anew first."; continue }
         try {
             if ($now -cne $want) {
                 if ($s.Running) { Stop-Service -Name $e.Name -ErrorAction Stop; Assert-BypassRunning $e.Name $false; $s.Running = $false }
                 Set-BypassPath $e.Name $want $e.Kind
             }
             $run = $e.WasRunning -and -not $s.Running
-            # Службу с запретом запуска Windows не запустит: сначала «вручную», потом прежний запрет.
+            # Windows does not start a service whose start is forbidden: first "manual", then the former ban.
             if ($run -and $e.Start -eq 'Disabled') { Set-BypassStart $e.Name 'Manual' $false } else { Set-BypassStart $e.Name $e.Start ([bool]$e.Delayed) }
             if ($run) { Start-Service -Name $e.Name -ErrorAction Stop; Assert-BypassRunning $e.Name $true }
             if ($run -and $e.Start -eq 'Disabled') { Set-BypassStart $e.Name 'Disabled' $false }
         } catch {
             $problems += "$($_.Exception.Message)"
-            if ($NoVoice) {  # вариант не подошёл: оставляем выключенной с прежней строкой
+            if ($NoVoice) {  # the variant did not suit: it stays off with the former line
                 try { Set-BypassPath $e.Name $e.Path $e.Kind; if ($e.Start -eq 'Auto') { Set-BypassStart $e.Name 'Manual' $false } } catch { $problems += "$($_.Exception.Message)" }
             }
             continue
         }
-        # После варианта «без правила голоса» копия ещё нужна: из неё возвращается первая настройка.
+        # After the variant "without the voice rule" the copy is still needed: the first setting comes back from it.
         if (-not $NoVoice) { $e.Active = $false }
         $done++
     }
@@ -203,9 +203,9 @@ function Restore-GuardBypass([switch]$NoVoice) {
     return $done
 }
 
-# ---------- голос ----------
+# ---------- the voice ----------
 
-# Короткий вопрос «какой у меня адрес» (STUN), с него начинается и разговор в Discord. Ответ не читаем и не показываем.
+# A short question "what is my address" (STUN), a call in Discord begins with it too. The answer is not read and not shown.
 function Invoke-GuardStun([string]$Address, [int]$Port) {
     $udp = New-Object Net.Sockets.UdpClient
     try {
@@ -224,11 +224,11 @@ function Invoke-GuardStun([string]$Address, [int]$Port) {
     } finally { $udp.Close() }
 }
 
-# Один сервер, два порта: обычный и из тех, на которых идёт голос Discord. fine, broken или unknown.
+# One server, two ports: the usual one and one of those the Discord voice uses. fine, broken or unknown.
 $script:GuardVoiceHost = 'stun.l.google.com'
 function Test-GuardVoice([object]$Net) {
     $way = Get-GuardSiteWay $script:GuardVoiceHost $Net
-    if ($way.Past -or -not $way.Address) { return 'unknown' }  # мимо VPN сервер увидел бы обычный адрес
+    if ($way.Past -or -not $way.Address) { return 'unknown' }  # past the VPN the server would see the usual address
     $voice = Invoke-GuardStun $way.Address 19302
     if ($voice) { return 'fine' }
     if (Invoke-GuardStun $way.Address 3478) { return 'broken' }

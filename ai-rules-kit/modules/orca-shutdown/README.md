@@ -1,66 +1,66 @@
-# Модуль «Выключение Claude Orca» (необязательный)
+# Module "Shutdown Claude Orca" (optional)
 
-Нужен только на **Windows** и только тем, кто работает с ИИ через программу **Orca**.
-Остальным модуль не нужен. Без отдельного согласия ничего из этой папки не запускай.
+Needed only on **Windows** and only by those who work with AI through the program **Orca**.
+Others do not need the module. Start nothing from this folder without a separate consent.
 
-## Что делает
-- Закрывает агентов (Claude, Codex, Gemini и их служебные программы), когда окно Orca закрыто дольше 45 с.
-- Полностью выключает приложения Claude, ChatGPT/Codex и Antigravity, если у них не осталось ни одного окна.
-- По желанию отключает телеметрию (отправку статистики) у Claude Code и Codex.
-- По желанию включает три политики приватности Chrome.
+## What it does
+- Closes the agents (Claude, Codex, Gemini and their service programs) when the Orca window has been closed for more than 45 s.
+- Completely turns off the apps Claude, ChatGPT/Codex and Antigravity if they have no window left.
+- If the person wants it, turns off telemetry (sending statistics) in Claude Code and Codex.
+- If the person wants it, turns on three privacy policies of Chrome.
 
-## Почему агенты остаются без модуля
-- Orca держит фоновую службу терминалов `daemon-entry.js`, чтобы сессии продолжились после перезапуска.
-- Агенты — дочерние процессы этой службы, поэтому они остаются работать после закрытия окна.
+## Why the agents stay without the module
+- Orca keeps a background service of terminals, `daemon-entry.js`, so that sessions go on after a restart.
+- The agents are child processes of this service, so they keep working after the window is closed.
 
-## Файлы
-| Файл | Что делает |
+## Files
+| File | What it does |
 |---|---|
-| `watchdog.ps1` | Сторож. Окно Orca закрыто дольше 45 с → закрывает службу и агентов. |
-| `install.ps1` | Ставит задачу планировщика `Claude Orca Shutdown` (при входе в Windows). `-Uninstall` — снять. |
-| `winvis.ps1` | Поиск видимых окон процесса (свёрнутое окно тоже считается открытым). |
-| `privacy.ps1` | Телеметрия выкл. `-Check` — показать, `-Undo` — вернуть как было. |
-| `chrome-policy.ps1` | Политики Chrome: местоположение запрещено, WebRTC без адресов домашней сети, без работы в фоне. `-Check`, `-Undo`. |
-| `status.ps1` | Проверка «всё ли работает». Только чтение. |
-| `tests\` | Тесты на поддельных процессах и копиях настроек. Настоящие Orca и агентов не трогают. |
+| `watchdog.ps1` | The watchdog. The Orca window has been closed for more than 45 s → closes the service and the agents. |
+| `install.ps1` | Sets the scheduler task `Claude Orca Shutdown` (at sign-in to Windows). `-Uninstall` takes it off. |
+| `winvis.ps1` | Finds the visible windows of a process (a minimized window counts as open too). |
+| `privacy.ps1` | Telemetry off. `-Check` shows, `-Undo` brings everything back as it was. |
+| `chrome-policy.ps1` | Policies of Chrome: location forbidden, WebRTC without addresses of the home network, no work in the background. `-Check`, `-Undo`. |
+| `status.ps1` | The check "does everything work". Only reads. |
+| `tests\` | Tests on fake processes and copies of settings. They do not touch the real Orca and agents. |
 
-## Порядок установки (для ИИ-помощника)
-Каждый шаг — отдельное согласие человека. Ответ «нет» на любом шаге — остановись, остальное не делай.
-1. Уточни, что у человека Windows и Orca. Если нет — модуль не нужен, закончи.
-2. Объясни минус: сторож обрывает агентов на полуслове, несохранённая работа агентов пропадает.
-3. Скопируй папку модуля в постоянное место (не во временную папку и не в «Загрузки»).
-4. Спроси про свои фоновые задачи (боты, VPN, резервное копирование), которые нельзя закрывать.
-   Запиши их в `protect.txt` в постоянной папке рядом со скриптами: одно регулярное выражение на строку, `#` — комментарий.
-5. Запусти тесты: `powershell -ExecutionPolicy Bypass -File tests\test_watchdog.ps1`. Нужен итог `FAIL 0`.
-6. С согласия: `powershell -ExecutionPolicy Bypass -File install.ps1`.
-7. По желанию, с отдельным согласием: `privacy.ps1` (меняет переменные пользователя Windows и `config.toml` Codex).
-   Перед этим: `powershell -ExecutionPolicy Bypass -File tests\test_privacy.ps1` (нужен Python 3.11+).
-8. По желанию, с отдельным согласием и правами администратора: `chrome-policy.ps1`.
-9. Проверка: `powershell -ExecutionPolicy Bypass -File status.ps1`. Нужен итог `FAIL 0`.
+## Order of the installation (for the AI assistant)
+Every step is a separate consent of the person. The answer "no" at any step — stop, do not do the rest.
+1. Make sure the person has Windows and Orca. If not, the module is not needed, finish.
+2. Explain the drawback: the watchdog breaks the agents off in the middle of a word, unsaved work of the agents is lost.
+3. Copy the folder of the module to a permanent place (not a temporary folder and not "Downloads").
+4. Ask about background tasks of the person (bots, VPN, backups) that must not be closed.
+   Write them into `protect.txt` in the permanent folder beside the scripts: one regular expression per line, `#` is a comment.
+5. Run the tests: `powershell -ExecutionPolicy Bypass -File tests\test_watchdog.ps1`. The result has to be `FAIL 0`.
+6. With consent: `powershell -ExecutionPolicy Bypass -File install.ps1`.
+7. If the person wants it, with a separate consent: `privacy.ps1` (changes the user variables of Windows and `config.toml` of Codex).
+   Before that: `powershell -ExecutionPolicy Bypass -File tests\test_privacy.ps1` (Python 3.11+ is needed).
+8. If the person wants it, with a separate consent and administrator rights: `chrome-policy.ps1`.
+9. The check: `powershell -ExecutionPolicy Bypass -File status.ps1`. The result has to be `FAIL 0`.
 
-## VPN в журнале
-Если у человека VPN с отдельной сетевой картой, укажи её имя при установке задачи:
-`powershell -ExecutionPolicy Bypass -File install.ps1 -TunnelAlias "<имя карты>"`.
-Имя карты покажет команда `Get-NetAdapter`.
-При повторном запуске `install.ps1` снова укажи `-TunnelAlias`, иначе подписи VPN отключатся.
-Тогда журнал помечает соединения `через туннель VPN` или `❗ МИМО VPN`. Без VPN подписи — `локально` и `напрямую`.
+## VPN in the log
+If the person has a VPN with a network card of its own, give its name when you set the task:
+`powershell -ExecutionPolicy Bypass -File install.ps1 -TunnelAlias "<name of the card>"`.
+The command `Get-NetAdapter` shows the name of the card.
+When you run `install.ps1` again, give `-TunnelAlias` again, otherwise the VPN labels are turned off.
+The log then marks connections with `through the tunnel of the VPN` or `❗ PAST the VPN`. Without a VPN the labels are `local` and `direct (no VPN is given)`.
 
-## Что меняется вне папки и как вернуть
-| Где | Что | Чем вернуть |
+## What changes outside the folder and how to bring it back
+| Where | What | Bring back with |
 |---|---|---|
-| Планировщик Windows | задача `Claude Orca Shutdown` | `install.ps1 -Uninstall` |
-| Переменные пользователя Windows | `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY`, `DO_NOT_TRACK` | `privacy.ps1 -Undo` |
-| `config.toml` Codex (свой и копия Orca) | блок `[analytics]`/`[feedback]`, копии до изменения — в `_backup\` | `privacy.ps1 -Undo` |
-| Реестр `HKCU\Software\Policies\Google\Chrome` | 3 политики | `chrome-policy.ps1 -Undo` (от администратора) |
+| Windows scheduler | the task `Claude Orca Shutdown` | `install.ps1 -Uninstall` |
+| User variables of Windows | `DISABLE_TELEMETRY`, `DISABLE_ERROR_REPORTING`, `CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY`, `DO_NOT_TRACK` | `privacy.ps1 -Undo` |
+| `config.toml` Codex (of the person and the Orca copy) | the block `[analytics]`/`[feedback]`, copies before the change are in `_backup\` | `privacy.ps1 -Undo` |
+| Registry `HKCU\Software\Policies\Google\Chrome` | 3 policies | `chrome-policy.ps1 -Undo` (as an administrator) |
 
-## Ограничения
-- Функция Orca «продолжить сессию после перезапуска» после закрытия окна не работает.
-- Работа приложения только из значка у часов (без окна) дольше 45 с невозможна.
-- Обновления Claude Code не отключаются: в них приходят исправления безопасности.
-- Antigravity — отдельная программа со своими настройками, модуль её настройки не меняет.
+## Limits
+- The Orca function "continue the session after a restart" does not work after the window is closed.
+- An app cannot work only from the icon near the clock (without a window) for more than 45 s.
+- Updates of Claude Code are not turned off: they bring security fixes.
+- Antigravity is a separate program with settings of its own, the module does not change them.
 
-## Источники
-- Политики Chrome — https://chromeenterprise.google/policies/
+## Sources
+- Policies of Chrome — https://chromeenterprise.google/policies/
 - Microsoft: Job Objects — https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects
-- Claude Code, переменные окружения — https://code.claude.com/docs/en/env-vars
-- Codex, настройки `[analytics]` и `[feedback]` — https://developers.openai.com/codex/config-reference
+- Claude Code, environment variables — https://code.claude.com/docs/en/env-vars
+- Codex, settings `[analytics]` and `[feedback]` — https://developers.openai.com/codex/config-reference

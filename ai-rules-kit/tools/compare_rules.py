@@ -17,11 +17,11 @@ SECRET = re.compile(
     r"|(?:парол\w*|password|passwd|token|токен\w*|api[ _-]?key|secret|секрет\w*|ключ\w*|пин-?код|\bpin\b)[^\n]{0,60}?(?:[:=]|\bis\b|\bэто\b|[—–])\s*\S"
     r"|://[^\s/@]{1,200}@", re.I)
 SECRET_WORD = re.compile(r"парол|passw|token|токен|key|secret|секрет|ключ|код\b|\bpin\b", re.I)
-HIDDEN = "[строка похожа на пароль или ключ, текст скрыт]"
+HIDDEN = "[this line looks like a password or a key, the text is hidden]"
 
 SAME, AGAINST, SIMILAR, NEW = "same", "against", "similar", "new"
 
-# «Делай без вопросов». A ban nearby turns the meaning over: «не удаляй без согласия» agrees with the kit.
+# "Do it without asking". A ban nearby turns the meaning over: «не удаляй без согласия» agrees with the kit.
 _BAN = r"\b(?:не|нельзя|никогда|запрещ\w*|do not|don['’]t|never|must not|cannot)\b"
 _FREE = r"без (?:вопрос|спрос|подтвержд|согласи|разреш)\w*|не спрашива\w*|сразу удаля\w*|without (?:asking|confirmation|permission|approval)|(?:don['’]t|do not|never) ask|no confirmation"
 FREE_ACTION = re.compile(rf"^(?!.*{_BAN}[^.;]*\b(?:без|without)\b).*(?:{_FREE})", re.I)
@@ -186,13 +186,13 @@ def _read(path, roots):
     """(text, None) or (None, why not). A file outside the agreed folders is never opened."""
     resolved = path.resolve()
     if _linked(path) or not any(resolved.is_relative_to(root) for root in roots):
-        return None, "ссылка или файл вне согласованных папок"
+        return None, "a link or a file outside the agreed folders"
     try:
         if resolved.stat().st_size > FILE_LIMIT:
-            return None, "файл больше 1 МБ"
+            return None, "the file is larger than 1 MB"
         return resolved.read_text(encoding="utf-8-sig").replace("\r\n", "\n").replace("\r", "\n"), None
     except (OSError, UnicodeDecodeError) as exc:
-        return None, f"не читается: {type(exc).__name__}"
+        return None, f"cannot be read: {type(exc).__name__}"
 
 
 def places(client, home, workspace):
@@ -219,7 +219,7 @@ def read_rules(client, home, workspace, block=None):
         path = Path(os.path.abspath(path))
         if not any(path.is_relative_to(root) for root in (*roots, home, workspace)):
             # Not even a look: a network address in the text would call somebody else's computer.
-            unread.append({"file": str(path), "why": "вне согласованных папок"})
+            unread.append({"file": str(path), "why": "outside the agreed folders"})
             return
         if not path.exists() or path.resolve() in seen:
             return

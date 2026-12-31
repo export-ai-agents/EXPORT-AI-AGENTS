@@ -1,37 +1,37 @@
-"""«Дашборд-сравнение» (до → после) -> HTML для чата Orca. Общий для всех ИИ.
+"""Comparison dashboard (before → after) -> HTML for the Orca chat. The same for every AI.
 
-Вид: карточки с полосками «До / После», пары картинок рядом, сводная таблица
-«До / После / Разница», списки, примечание. Разницу, проценты и цвета программа считает сама.
-Другие виды: «Дашборд» — compare_dashboard.py, «Таблица-сравнение» — wide_table.py.
-Вне Orca печатает и текст для ответа; --text — текст ещё и в Orca.
+The look: cards with bars "Before / After", pairs of pictures side by side, a table
+"Before / After / Difference", lists, a note. The program works out the difference, percents and colours.
+Other looks: a dashboard — compare_dashboard.py, a comparison table — wide_table.py.
+Outside Orca it prints a text for the answer too; --text prints the text in Orca as well.
 
-Запуск (один вызов; данные — JSON-файл или «-» = прямо из команды):
-  Bash:        python -I compare_report.py [--open] [--out копия.html] - <<'EOF'
+Start (one call; the data is a JSON file or "-" = right from the command):
+  Bash:        python -I compare_report.py [--open] [--out copy.html] - <<'EOF'
                { …JSON… }
                EOF
   PowerShell:  $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); @'
                { …JSON… }
                '@ | python -I compare_report.py -
-Строку ::orca-visual из вывода вставить в ответ без правок. Пути к картинкам — через «/».
+Put the line ::orca-visual into the answer unchanged. Write paths to pictures with "/".
 
-Формат JSON (UTF-8). Обязателен только "title" и хотя бы один раздел. Незнакомый ключ — ошибка (защита от опечаток).
+The JSON (UTF-8). Only "title" and at least one section are required. An unknown key is an error (a guard against typos).
 {
-  "title": "Заголовок",
-  "labels": ["До", "После"],              # необязательно: свои подписи, например ["Образец", "Результат"]
-  "better": "lower",                      # "lower" меньше — лучше (по умолчанию), "higher", "none" — без цвета
-  "sections": [                           # карточки с полосками; эти же числа попадут в таблицу
-    {"heading": "Цены", "unit": "€", "scale": "shared",   # shared — общий масштаб полосок (по умолчанию), own — свой
+  "title": "Title",
+  "labels": ["Before", "After"],          # optional: labels of your own, for example ["Sample", "Result"]
+  "better": "lower",                      # "lower" less is better (the default), "higher", "none" — no colour
+  "sections": [                           # cards with bars; the same numbers go into the table
+    {"heading": "Prices", "unit": "€", "scale": "shared",   # shared — one scale for the bars (the default), own — each its own
      "better": "lower",
-     "items": [{"name": "Ноутбук А", "before": 1200, "after": 990,      # нет замера — null: клетка «—», без полоски
-                "unit": "€", "better": "lower", "approx": false}]}],    # approx: true — «≈» перед числами
-  "images": [                             # пары картинок рядом (png, jpg, webp, gif)
-    {"heading": "Голова", "height": 260,
-     "items": [{"name": "Спереди", "before": "папка/a.png", "after": "папка/b.png"}]}],
-  "rows": [                               # строки только для таблицы: числа или текст
-    {"name": "Волосы", "before": "есть", "after": "нет", "delta": "не начато", "tone": "bad"}],  # tone: good, bad, neutral
-  "table_heading": "Все цифры",
-  "lists": [{"heading": "Состав", "items": [{"title": "Выключено: 2", "tone": "bad", "points": ["а", "б"]}]}],
-  "note": "откуда числа (строка или список строк)"
+     "items": [{"name": "Laptop A", "before": 1200, "after": 990,       # no measurement — null: "—" in the cell, no bar
+                "unit": "€", "better": "lower", "approx": false}]}],    # approx: true — "≈" before the numbers
+  "images": [                             # pairs of pictures side by side (png, jpg, webp, gif)
+    {"heading": "Head", "height": 260,
+     "items": [{"name": "Front", "before": "folder/a.png", "after": "folder/b.png"}]}],
+  "rows": [                               # lines for the table only: numbers or text
+    {"name": "Hair", "before": "yes", "after": "no", "delta": "not started", "tone": "bad"}],  # tone: good, bad, neutral
+  "table_heading": "All numbers",
+  "lists": [{"heading": "What is inside", "items": [{"title": "Switched off: 2", "tone": "bad", "points": ["a", "b"]}]}],
+  "note": "where the numbers come from (a line or a list of lines)"
 }
 """
 import argparse
@@ -42,11 +42,13 @@ import math
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # под python -I папка скрипта не в пути
-import wide_table  # noqa: E402  (publish: сохранение в ORCA_CHAT_SCRATCH_DIR и строка ::orca-visual)
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the folder of the script out of the path
+import table_words  # noqa: E402  words in the language of the person
+import wide_table  # noqa: E402  (publish: saves to ORCA_CHAT_SCRATCH_DIR and prints ::orca-visual)
+from table_words import say  # noqa: E402
 try:
-    import table_theme  # noqa: E402  вид, который выбрал человек (table_theme.json)
-except ImportError:  # программу скопировали отдельно — обычный вид
+    import table_theme  # noqa: E402  the look the person chose (table_theme.json)
+except ImportError:  # the program was copied without it: the plain look
     table_theme = None
 
 DASH, MINUS = "—", "−"
@@ -96,34 +98,34 @@ def esc(v):
 
 def text(v, where):
     if not isinstance(v, str):
-        raise ValueError(f"{where}: нужен текст в кавычках, а не {type(v).__name__}")
+        raise ValueError(f"{where}: a text in quotation marks is needed, not {type(v).__name__}")
     return v
 
 
 def unique(pairs):
-    """Повтор ключа в JSON — ошибка: иначе первый раздел пропал бы молча."""
+    """A repeated key in the JSON is an error: otherwise the first section would vanish silently."""
     out = {}
     for k, v in pairs:
         if k in out:
-            raise ValueError(f"ключ «{k}» повторяется")
+            raise ValueError(f"the key \"{k}\" is repeated")
         out[k] = v
     return out
 
 
 def check(obj, where, allowed, required=()):
     if not isinstance(obj, dict):
-        raise ValueError(f"{where}: нужен объект {{…}}")
+        raise ValueError(f"{where}: an object {{…}} is needed")
     extra = sorted(set(obj) - set(allowed))
     if extra:
-        raise ValueError(f"{where}: незнакомый ключ {', '.join(extra)}; можно: {', '.join(allowed)}")
+        raise ValueError(f"{where}: unknown key {', '.join(extra)}; allowed: {', '.join(allowed)}")
     for key in required:
         if obj.get(key) in (None, ""):
-            raise ValueError(f"{where}: нет «{key}»")
+            raise ValueError(f"{where}: \"{key}\" is missing")
     for key in TEXT:
         if key in obj:
             text(obj[key], f"{where}.{key}")
     if not isinstance(obj.get("approx", False), bool):
-        raise ValueError(f"{where}.approx: только true или false")
+        raise ValueError(f"{where}.approx: only true or false")
 
 
 def items_of(obj, where, key="items", required=True):
@@ -131,22 +133,22 @@ def items_of(obj, where, key="items", required=True):
     if got is None and not required:
         return []
     if not isinstance(got, list) or (required and not got):
-        raise ValueError(f"{where}: «{key}» — непустой список")
+        raise ValueError(f"{where}: \"{key}\" must be a list that is not empty")
     return got
 
 
 def choice(value, options, where):
     if value not in options:
-        raise ValueError(f"{where}: {value!r}, а можно: {', '.join(options)}")
+        raise ValueError(f"{where}: {value!r}, allowed: {', '.join(options)}")
     return value
 
 
 def number(v, where):
-    """Число или None; текст, true/false, NaN — ошибка, чтобы замер не пропал молча."""
+    """A number or None; a text, true/false and NaN are errors, so that no measurement vanishes silently."""
     if v is None:
         return None
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not abs(v) <= LIMIT:  # NaN тоже сюда
-        raise ValueError(f"{where}: нужно число (до 10^15) или null, а не {str(v)[:40] if not isinstance(v, int) else type(v).__name__}")
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not abs(v) <= LIMIT:  # NaN lands here too
+        raise ValueError(f"{where}: a number (up to 10^15) or null is needed, not {str(v)[:40] if not isinstance(v, int) else type(v).__name__}")
     return v
 
 
@@ -154,20 +156,20 @@ def is_number(v):
     return isinstance(v, (int, float)) and not isinstance(v, bool)
 
 
-def fmt(v, approx=False):
+def fmt(v, approx=False, lang="en"):
     if v is None or v == "":
         return DASH
     if not is_number(v):
         return str(v)
     a = abs(v)
     if a >= 1_000_000:
-        for size, name in ((1e12, "трлн"), (1e9, "млрд"), (1e6, "млн")):
+        for size, name in ((1e12, "trillion"), (1e9, "billion"), (1e6, "million")):
             if a >= size:
                 break
-        body, exact = f"{a / size:.1f}".replace(".", ",") + " " + name, (a * 10 / size) == int(a * 10 / size)
+        body, exact = f"{a / size:.1f}".replace(".", ",") + " " + say(lang, name), (a * 10 / size) == int(a * 10 / size)
         approx = approx or not exact
     else:
-        # мелкие числа — три значащие цифры, иначе 0,004 стало бы нулём; округлили — ставим «≈»
+        # small numbers keep three significant digits, otherwise 0.004 would become zero; rounded — "≈"
         digits = 2 if a >= 0.1 or a == 0 else min(12, 2 - math.floor(math.log10(a)))
         raw = f"{a:,.{digits}f}"
         approx = approx or not math.isclose(float(raw.replace(",", "")), a, rel_tol=1e-9)
@@ -175,16 +177,16 @@ def fmt(v, approx=False):
     return ("≈" if approx else "") + (MINUS if v < 0 and body != "0" else "") + body
 
 
-def delta(before, after, better):
-    """(текст, цвет): −45%, +12,5%, ×7,3; от нуля и отрицательных чисел — разница числом."""
+def delta(before, after, better, lang="en"):
+    """(text, colour): −45%, +12,5%, ×7,3; from zero and negative numbers — the difference as a number."""
     if before is None or after is None:
         return DASH, "neutral"
     diff = after - before
     if diff == 0:
-        return "без изменений", "neutral"
+        return say(lang, "no change"), "neutral"
     sign = "+" if diff > 0 else MINUS
     if before <= 0 or after < 0:
-        shown = sign + fmt(abs(diff))
+        shown = sign + fmt(abs(diff), lang=lang)
     elif after >= 2 * before:
         shown = f"×{after / before:.1f}"
     else:
@@ -197,22 +199,22 @@ def delta(before, after, better):
     return shown.replace(".", ","), "good" if (diff < 0) == (better == "lower") else "bad"
 
 
-def bar_card(item, labels, top):
+def bar_card(item, labels, top, lang):
     rows = ""
     for label, value, css in zip(labels, (item["before"], item["after"]), ("old", "new")):
         bar = ""
         if value is not None and value > 0:
             bar = f'<div class="bar {css}" style="width:{value / top * 100:.1f}%"></div>'
         rows += (f'<div class="brow"><span class="lab">{esc(label)}</span><div class="track">{bar}</div>'
-                 f'<span class="val">{esc(fmt(value, item["approx"]))}</span></div>')
+                 f'<span class="val">{esc(fmt(value, item["approx"], lang))}</span></div>')
     unit = f', {esc(item["unit"])}' if item["unit"] else ""
     shown, tone = item["delta"]
     return (f'<div class="card"><div class="k"><b>{esc(item["name"])}</b>{unit}</div>{rows}'
             f'<div class="{tone}">{esc(shown)}</div></div>')
 
 
-def read_section(sec, n, better):
-    """Раздел из JSON -> (заголовок, масштаб, проверенные карточки)."""
+def read_section(sec, n, better, lang):
+    """A section of the JSON -> (heading, scale, checked cards)."""
     where = f"sections[{n}]"
     check(sec, where, ("heading", "unit", "scale", "better", "items"))
     better = choice(sec.get("better", better), BETTER, f"{where}.better")
@@ -222,17 +224,17 @@ def read_section(sec, n, better):
         w = f"{where}.items[{i}]"
         check(it, w, ("name", "before", "after", "unit", "better", "approx"), ("name",))
         if "before" not in it or "after" not in it:
-            raise ValueError(f"{w}: нужны «before» и «after» (нет замера — null)")
+            raise ValueError(f"{w}: \"before\" and \"after\" are needed (no measurement — null)")
         b, a = number(it["before"], w), number(it["after"], w)
         own = choice(it.get("better", better), BETTER, f"{w}.better")
         out.append({"name": it["name"], "before": b, "after": a, "approx": it.get("approx", False),
-                    "unit": it.get("unit", sec.get("unit", "")), "delta": delta(b, a, own)})
+                    "unit": it.get("unit", sec.get("unit", "")), "delta": delta(b, a, own, lang)})
     return sec.get("heading", ""), scale, out
 
 
-def section_html(heading, scale, items, labels):
+def section_html(heading, scale, items, labels, lang):
     top = lambda group: max([v for it in group for v in (it["before"], it["after"]) if v is not None and v > 0] or [1])
-    cards = "".join(bar_card(it, labels, top(items if scale == "shared" else [it])) for it in items)
+    cards = "".join(bar_card(it, labels, top(items if scale == "shared" else [it]), lang) for it in items)
     return title_html(heading) + f'<div class="grid">{cards}</div>'
 
 
@@ -243,13 +245,13 @@ def title_html(heading):
 def image_uri(path, where, budget):
     p = Path(str(path))
     if p.suffix.lower() not in MIME:
-        raise ValueError(f"{where}: картинка {p.name} — можно только {', '.join(MIME)}")
+        raise ValueError(f"{where}: the picture {p.name} — only {', '.join(MIME)} are allowed")
     if not p.is_file():
-        raise ValueError(f"{where}: нет картинки {p}")
+        raise ValueError(f"{where}: no picture {p}")
     size = p.stat().st_size
     budget[0] += size
     if size > MAX_IMAGE or budget[0] > MAX_IMAGES:
-        raise ValueError(f"{where}: {p.name} — слишком тяжело (до 5 МБ на картинку, до 20 МБ всего); уменьши картинки")
+        raise ValueError(f"{where}: {p.name} is too heavy (up to 5 MB for a picture, 20 MB in all); make the pictures smaller")
     return f"data:{MIME[p.suffix.lower()]};base64,{base64.b64encode(p.read_bytes()).decode()}"
 
 
@@ -258,7 +260,7 @@ def images_html(sec, n, labels, budget):
     check(sec, where, ("heading", "height", "items"))
     height = number(sec.get("height", 260), f"{where}.height")
     if height is None or not 40 <= height <= 1200:
-        raise ValueError(f"{where}.height: от 40 до 1200")
+        raise ValueError(f"{where}.height: from 40 to 1200")
     cards = ""
     for i, it in enumerate(items_of(sec, where)):
         w = f"{where}.items[{i}]"
@@ -270,9 +272,9 @@ def images_html(sec, n, labels, budget):
     return title_html(sec.get("heading", "")) + f'<div class="grid" style="--h:{height:g}px">{cards}</div>'
 
 
-def table_html(sections, rows, labels, better, heading):
-    lines = [(it["name"] + (f', {it["unit"]}' if it["unit"] else ""), fmt(it["before"], it["approx"]),
-              fmt(it["after"], it["approx"]), *it["delta"]) for _, _, items in sections for it in items]
+def table_html(sections, rows, labels, better, heading, lang):
+    lines = [(it["name"] + (f', {it["unit"]}' if it["unit"] else ""), fmt(it["before"], it["approx"], lang),
+              fmt(it["after"], it["approx"], lang), *it["delta"]) for _, _, items in sections for it in items]
     for i, r in enumerate(rows):
         w = f"rows[{i}]"
         check(r, w, ("name", "before", "after", "delta", "tone", "better"), ("name",))
@@ -281,16 +283,16 @@ def table_html(sections, rows, labels, better, heading):
         for v in (b, a):
             if v is not None and not isinstance(v, str):
                 number(v, w)
-        shown, tone = delta(b, a, own) if is_number(b) and is_number(a) else (DASH, "neutral")
+        shown, tone = delta(b, a, own, lang) if is_number(b) and is_number(a) else (DASH, "neutral")
         shown = r.get("delta", shown)
         tone = choice(r.get("tone", tone), TONES, f"{w}.tone")
-        lines.append((r["name"], fmt(b), fmt(a), shown, tone))
+        lines.append((r["name"], fmt(b, lang=lang), fmt(a, lang=lang), shown, tone))
     if not lines:
         return ""
     body = "".join(f'<tr><td>{esc(n)}</td><td>{esc(b)}</td><td>{esc(a)}</td><td class="{t}">{esc(d)}</td></tr>'
                    for n, b, a, d, t in lines)
-    return (title_html(heading) + '<div class="tbl"><table><thead><tr><th>Показатель</th>'
-            f'<th>{esc(labels[0])}</th><th>{esc(labels[1])}</th><th>Разница</th></tr></thead><tbody>{body}</tbody></table></div>')
+    return (title_html(heading) + f'<div class="tbl"><table><thead><tr><th>{esc(say(lang, "Measure"))}</th>'
+            f'<th>{esc(labels[0])}</th><th>{esc(labels[1])}</th><th>{esc(say(lang, "Difference"))}</th></tr></thead><tbody>{body}</tbody></table></div>')
 
 
 def lists_html(sec, n):
@@ -306,53 +308,59 @@ def lists_html(sec, n):
     return title_html(sec.get("heading", "")) + f'<div class="grid">{cards}</div>'
 
 
+def frame(spec):
+    """(language, labels, what is better) of the data."""
+    lang = spec.get("lang") or table_words.language(table_words.texts(spec))
+    return lang, spec.get("labels", [say(lang, "Before (report)"), say(lang, "After (report)")]), spec.get("better", "lower")
+
+
 def render(spec):
-    check(spec, "данные", ("title", "labels", "better", "sections", "images", "rows", "table_heading", "lists", "note"),
+    check(spec, "data", ("title", "lang", "labels", "better", "sections", "images", "rows", "table_heading", "lists", "note"),
           ("title",))
-    labels = spec.get("labels", ["До", "После"])
+    lang, labels, better = frame(spec)
     if not isinstance(labels, list) or len(labels) != 2 or not all(isinstance(x, str) and x for x in labels):
-        raise ValueError("labels: ровно две подписи, например [\"До\", \"После\"]")
-    better = choice(spec.get("better", "lower"), BETTER, "better")
-    sections = [read_section(s, n, better) for n, s in enumerate(items_of(spec, "данные", "sections", False))]
+        raise ValueError("labels: exactly two, for example [\"Before\", \"After\"]")
+    better = choice(better, BETTER, "better")
+    sections = [read_section(s, n, better, lang) for n, s in enumerate(items_of(spec, "data", "sections", False))]
     budget = [0]
-    parts = [images_html(s, n, labels, budget) for n, s in enumerate(items_of(spec, "данные", "images", False))]
-    parts += [section_html(*s, labels) for s in sections]
-    parts.append(table_html(sections, items_of(spec, "данные", "rows", False), labels, better,
-                            spec.get("table_heading", "Все цифры")))
-    parts += [lists_html(s, n) for n, s in enumerate(items_of(spec, "данные", "lists", False))]
+    parts = [images_html(s, n, labels, budget) for n, s in enumerate(items_of(spec, "data", "images", False))]
+    parts += [section_html(*s, labels, lang) for s in sections]
+    parts.append(table_html(sections, items_of(spec, "data", "rows", False), labels, better,
+                            spec.get("table_heading", say(lang, "All numbers")), lang))
+    parts += [lists_html(s, n) for n, s in enumerate(items_of(spec, "data", "lists", False))]
     if not any(parts):
-        raise ValueError("нет данных: нужен хотя бы один раздел sections, images, rows или lists")
+        raise ValueError("no data: at least one of sections, images, rows or lists is needed")
     note = spec.get("note") or []
     parts += [f'<p class="note">{esc(text(x, "note"))}</p>' for x in (note if isinstance(note, list) else [note])]
-    return ('<!doctype html><html lang="ru"><head><meta charset="utf-8">'
+    return (f'<!doctype html><html lang="{lang}"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">'
             f'<title>{esc(spec["title"])}</title><style>{CSS}{table_theme.current_css("report") if table_theme else ""}</style></head><body><div class="wrap">'
             f'<h2>{esc(spec["title"])}</h2>{"".join(parts)}</div></body></html>')
 
 
 def to_text(spec):
-    """Те же числа таблицей: для чата без картинок. Картинки называются словами. spec уже проверен в render()."""
+    """The same numbers as a table: for a chat without pictures. Pictures are named in words. render() has checked spec."""
     plain = lambda s: str(s).replace("|", "\\|").replace("\n", " ")
-    labels, better = spec.get("labels", ["До", "После"]), spec.get("better", "lower")
-    line = lambda it: (it["name"] + (f', {it["unit"]}' if it["unit"] else ""), fmt(it["before"], it["approx"]), fmt(it["after"], it["approx"]), it["delta"][0])
-    groups = []  # (заголовок раздела, строки): разделы не смешиваются
+    lang, labels, better = frame(spec)
+    line = lambda it: (it["name"] + (f', {it["unit"]}' if it["unit"] else ""), fmt(it["before"], it["approx"], lang), fmt(it["after"], it["approx"], lang), it["delta"][0])
+    groups = []  # (heading of the section, lines): the sections do not mix
     for n, s in enumerate(spec.get("sections") or []):
-        heading, _, items = read_section(s, n, better)
+        heading, _, items = read_section(s, n, better, lang)
         groups.append((heading, [line(it) for it in items]))
     other = []
     for r in spec.get("rows") or []:
         b, a = r.get("before"), r.get("after")
-        shown = delta(b, a, r.get("better", better))[0] if is_number(b) and is_number(a) else DASH
-        other.append((r["name"], fmt(b), fmt(a), r.get("delta", shown)))
+        shown = delta(b, a, r.get("better", better), lang)[0] if is_number(b) and is_number(a) else DASH
+        other.append((r["name"], fmt(b, lang=lang), fmt(a, lang=lang), r.get("delta", shown)))
     if other:
-        groups.append(("Ещё" if groups else "", other))
+        groups.append((say(lang, "More") if groups else "", other))
     out = [f'### {plain(spec["title"])}']
     for heading, rows in groups:
         out += ["", f"**{plain(heading)}**"] if heading else []
-        out += ["", f"| Показатель | {plain(labels[0])} | {plain(labels[1])} | Разница |", "|---|---|---|---|"]
+        out += ["", f"| {say(lang, 'Measure')} | {plain(labels[0])} | {plain(labels[1])} | {say(lang, 'Difference')} |", "|---|---|---|---|"]
         out += ["| " + " | ".join(plain(x) for x in row) + " |" for row in rows]
     for s in spec.get("images") or []:
-        out += ["", (plain(s["heading"]) if s.get("heading") else "Картинки рядом") + ": " + ", ".join(plain(it["name"]) for it in s["items"]) + "."]
+        out += ["", (plain(s["heading"]) if s.get("heading") else say(lang, "Pictures side by side")) + ": " + ", ".join(plain(it["name"]) for it in s["items"]) + "."]
     for s in spec.get("lists") or []:
         out += ["", f'**{plain(s["heading"])}**'] if s.get("heading") else [""]
         out += [f'- {plain(it["title"])}: ' + "; ".join(plain(p) for p in it["points"]) for it in s["items"]]
@@ -363,32 +371,32 @@ def to_text(spec):
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
-    ap = argparse.ArgumentParser(description="«Дашборд-сравнение» для чата Orca")
-    ap.add_argument("source", help="JSON-файл или «-» (данные из команды)")
-    ap.add_argument("--open", action="store_true", help="открыть в браузере")
-    ap.add_argument("--text", action="store_true", help="напечатать и текст для ответа")
-    ap.add_argument("--out", metavar="FILE", help="сохранить ещё и копию HTML сюда")
+    ap = argparse.ArgumentParser(description="Comparison dashboard for the Orca chat")
+    ap.add_argument("source", help="a JSON file or \"-\" (the data of the command)")
+    ap.add_argument("--open", action="store_true", help="open in the browser")
+    ap.add_argument("--text", action="store_true", help="print the text for the answer too")
+    ap.add_argument("--out", metavar="FILE", help="save a copy of the HTML here")
     args = ap.parse_args(argv)
     try:
         if args.source == "-":
             if sys.stdin is None or sys.stdin.isatty():
-                raise ValueError("после «-» нужны данные из команды (<<'EOF' … EOF)")
+                raise ValueError("\"-\" needs data from the command (<<'EOF' … EOF)")
             raw = sys.stdin.buffer.read()
         else:
             raw = Path(args.source).read_bytes()
         spec = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique)
         page = render(spec)
-        page.encode("utf-8")  # битые символы — ошибка здесь, а не при записи файла
+        page.encode("utf-8")  # broken letters are an error here, not while the file is written
         if args.out:
             out = Path(args.out)
             out.parent.mkdir(parents=True, exist_ok=True)
             out.write_bytes(page.encode("utf-8"))  # bytes: Python 3.9 has no newline option for text
             print(f"copy: {out}")
-    except (OSError, ValueError, RecursionError) as e:  # ValueError — и ошибки JSON, и кодировка
-        raise SystemExit(f"Ошибка: {e}")
+    except (OSError, ValueError, RecursionError) as e:  # ValueError covers JSON errors and the encoding
+        raise SystemExit(f"Error: {e}")
     scratch = wide_table.publish(page, str(spec["title"]), args.open, prefix="report")
     if not scratch or args.text:
-        print("----- ТЕКСТ ДЛЯ ОТВЕТА -----")
+        print("----- TEXT FOR THE ANSWER -----")
         print(to_text(spec))
     return 0
 

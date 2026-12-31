@@ -1,4 +1,4 @@
-﻿# Создать случайный пароль и сразу сохранить. Сам пароль не выводится. Помощнику — только после «да» человека.
+﻿# Makes a random password and saves it at once. The password itself is not shown. For the assistant only after a "yes" of the person.
 param(
     [Parameter(Mandatory)][string]$Name, [string]$Login = '',
     [ValidateRange(12, 64)][int]$Length = 16, [switch]$NoSymbols, [string]$VaultFile
@@ -7,13 +7,13 @@ param(
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 try {
     Assert-VaultPlatform
-    $sets = @('ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789')   # без похожих 0/O, 1/l/I
+    $sets = @('ABCDEFGHJKLMNPQRSTUVWXYZ', 'abcdefghijkmnopqrstuvwxyz', '23456789')   # without the similar 0/O, 1/l/I
     if (-not $NoSymbols) { $sets += '!@#$%^&*-_=+?' }
     $all = -join $sets
     $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
     function Get-Index([int]$Max) {
         $byte = New-Object byte[] 1
-        $limit = 256 - (256 % $Max)   # отбрасываем хвост, чтобы все символы были равновероятны
+        $limit = 256 - (256 % $Max)   # the tail is dropped, so that all characters are equally likely
         do { $rng.GetBytes($byte) } while ($byte[0] -ge $limit)
         return $byte[0] % $Max
     }
@@ -26,8 +26,8 @@ try {
     $chars.Clear()
     $Name = $Name.Trim()
     if ((Set-VaultEntry -Path (Get-VaultPath $VaultFile) -Name $Name -Login $Login -Secret $secure -Source 'generated') -eq 'EXISTS') {
-        Write-Output "Стоп: запись «$Name» уже есть. Заменить может только человек через «Добавить пароль.cmd»."
+        Write-Output "Stop: the entry `"$Name`" exists already. Only the person can replace it, with `"Add a password.cmd`"."
         exit 2
     }
-    Write-Output "Готово: «$Name», $Length символов, сохранён. Посмотреть — «Показать пароль.cmd»."
-} catch { Write-Output "Ошибка: $($_.Exception.Message)"; exit 1 }
+    Write-Output "Done: `"$Name`", $Length characters, saved. To see it: `"Show a password.cmd`"."
+} catch { Write-Output "Error: $($_.Exception.Message)"; exit 1 }

@@ -1,4 +1,4 @@
-﻿# Осмотр компьютера: программы, VPN, брандмауэр. Только чтение, ничего не меняет и никуда не отправляет.
+﻿# A look at the computer: programs, VPN, firewall. Only reads, changes nothing and sends nothing.
 param([switch]$Json)
 . (Join-Path $PSScriptRoot 'guard-common.ps1')
 . (Join-Path $PSScriptRoot 'bypass-common.ps1')
@@ -12,7 +12,7 @@ try {
     $state = Get-GuardState
     $bypass = Get-GuardBypass
     $other = @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName FirewallProduct -ErrorAction SilentlyContinue | ForEach-Object { "$($_.displayName)" } | Select-Object -Unique)
-} catch { Write-Host "Ошибка: $($_.Exception.Message)"; Exit-Guard 1 }
+} catch { Write-Host "Error: $($_.Exception.Message)"; Exit-Guard 1 }
 $whole = $state.Whole
 $ready = $net.Mode -ne 'none' -and -not $wall -and $programs.Count -gt 0
 if ($Json) {
@@ -22,16 +22,16 @@ if ($Json) {
             programs = @($programs | ForEach-Object { [ordered]@{ name = $_.Name; kind = $_.Kind; main = $_.Main; running = $_.Running; percent = $_.Percent; past_vpn = [bool]@($_.Paths | Where-Object { $_ -in $past }).Count } }) })
     Exit-Guard 0
 }
-$words = @{ tunnel = 'включён, весь трафик идёт через него'; proxy = 'включён как прокси: идут только программы, которые слушаются настроек Windows'; none = 'не найден' }
+$words = @{ tunnel = 'on, all traffic goes through it'; proxy = 'on as a proxy: only programs that obey the settings of Windows go through it'; none = 'not found' }
 Write-Host "VPN: $($words[$net.Mode])"
 if ($net.Problem) { Write-Host "  $($net.Problem)" }
-Write-Host "Брандмауэр Windows: $(if ($wall) { $wall } else { 'работает' })"
-if ($other) { Write-Host "Есть ещё брандмауэр: $($other -join ', '). Он может мешать, это покажет проверка при включении." }
-Write-Host "Программы обхода блокировок: $(Get-BypassText $bypass)."
-if ($bypass.Ask) { Write-Host '  Отключить с возможностью вернуть: «Отключить обход блокировок.cmd».' }
-Write-Host 'Программы:'
+Write-Host "Windows firewall: $(if ($wall) { $wall } else { 'works' })"
+if ($other) { Write-Host "There is another firewall: $($other -join ', '). It may be in the way, the check while turning on shows it." }
+Write-Host "Programs that get around blocking: $(Get-BypassText $bypass)."
+if ($bypass.Ask) { Write-Host '  To turn off so that it can be brought back: "Turn bypass off.cmd".' }
+Write-Host 'Programs:'
 foreach ($b in $programs) { Write-Host "  - $($b.Name): $((Get-GuardMarks $b $past $state.Programs) -join ', ')" }
-if (-not $programs) { Write-Host '  не нашёл' }
-Write-Host "Защита: $(if ($whole) { 'включена' } elseif ($state.Pending -and -not $state.Programs) { 'не подтверждена, правила скоро снимутся сами' } elseif ($state.Rules) { 'неполная, причину покажет «Состояние защиты.cmd»' } else { 'выключена' })"
-Write-Host $(if ($ready) { 'Можно включать.' } else { 'Включать пока нельзя, причина выше.' })
+if (-not $programs) { Write-Host '  not found' }
+Write-Host "Protection: $(if ($whole) { 'on' } elseif ($state.Pending -and -not $state.Programs) { 'not confirmed, the rules soon go away by themselves' } elseif ($state.Rules) { 'not complete, the reason is shown by "Protection status.cmd"' } else { 'off' })"
+Write-Host $(if ($ready) { 'It can be turned on.' } else { 'It cannot be turned on yet, the reason is above.' })
 Exit-Guard 0

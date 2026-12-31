@@ -13,6 +13,10 @@ import shutil
 import sys
 from typing import Any, Dict, List, Optional
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the folder of the script out of the path
+import table_words  # noqa: E402  words in the language of the person
+from table_words import say  # noqa: E402
+
 
 def find_visuals_dir() -> Path:
     root = Path(__file__).resolve().parent.parent
@@ -57,11 +61,8 @@ def _parse_actor(raw: str) -> List[str]:
     parts = [p.strip() for p in raw.split("·") if p.strip()]
     if len(parts) >= 3:
         company, model, effort = parts[0], parts[1], parts[2]
-        flag = ""
-        if any("лимит" in p.lower() or "limit" in p.lower() for p in parts[3:]):
-            flag = "limit"
-        elif any("независим" in p.lower() or "ind" in p.lower() for p in parts[3:]):
-            flag = "ind"
+        marks = table_words.DATA["marks"]
+        flag = next((mark for mark in ("limit", "ind") if any(w in p.lower() for p in parts[3:] for w in marks.get(mark, [mark]))), "")
         return [company, model, effort, flag] if flag else [company, model, effort]
     return ["Other", raw.strip(), "medium"]
 
@@ -120,9 +121,9 @@ def load_pipeline_data(input_path: Optional[Path], tickets_dir: Optional[Path] =
                        title: Optional[str] = None, user_name: Optional[str] = None) -> Dict[str, Any]:
     data: Dict[str, Any] = {}
     if input_path and not input_path.is_file():
-        raise SystemExit(f"Ошибка: нет файла {input_path}")
+        raise SystemExit(f"Error: no file {input_path}")
     if tickets_dir and not tickets_dir.is_dir():
-        raise SystemExit(f"Ошибка: нет папки {tickets_dir}")
+        raise SystemExit(f"Error: no folder {tickets_dir}")
     if input_path:
         data = json.loads(input_path.read_text(encoding="utf-8-sig"))
     if tickets_dir:
@@ -131,24 +132,27 @@ def load_pipeline_data(input_path: Optional[Path], tickets_dir: Optional[Path] =
             cid = str(ch.get("l", "1"))
             chapters_by_id[cid] = {**ch, "t": list(ch.get("t", []))}
         existing_ids = {t.get("id") for ch in chapters_by_id.values() for t in ch["t"]}
-        # 101 до 101.1, 9a до 101: по числам, а не по буквам
+        # 101 before 101.1, 9a before 101: by numbers, not by letters
         for md in sorted(tickets_dir.glob("*.md"), key=lambda p: ([int(n) for n in re.findall(r"\d+", p.stem.split("-", 1)[0])], p.stem)):
             ticket = parse_ticket_markdown(md)
             if ticket["id"] in existing_ids:
                 continue
             cid = str(ticket.pop("chapter", "1"))
             if cid not in chapters_by_id:
-                chapters_by_id[cid] = {"l": cid, "n": f"Глава {cid}", "gate": "", "open": True, "t": []}
+                chapters_by_id[cid] = {"l": cid, "n": "", "gate": "", "open": True, "t": []}
             chapters_by_id[cid]["t"].append(ticket)
         data["chapters"] = [chapters_by_id[k] for k in sorted(chapters_by_id, key=_by_number)]
     if title:
         data["title"] = title
-    elif "title" not in data:
-        data["title"] = "Пайплайн проекта"
+    chapters = data.get("chapters", [])
+    lang = data["lang"] = data.get("lang") or table_words.language("\n".join(
+        [str(data.get("title", "")), *(str(part.get("n", "")) for ch in chapters for part in (ch, *ch.get("t", [])))]))
+    for ch in chapters:
+        ch["n"] = ch.get("n") or say(lang, "Chapter {}", ch.get("l", ""))
+    data.setdefault("title", say(lang, "Project pipeline"))
     if user_name:
         data["user_name"] = user_name
-    elif "user_name" not in data:
-        data["user_name"] = "Пользователь"
+    data.setdefault("user_name", say(lang, "User"))
     data.setdefault("meta", {"created": "—", "ver": 1, "prev": 0, "upd": "—", "build": "—"})
     data.setdefault("chapters", [])
     data.setdefault("log", [])
@@ -156,12 +160,13 @@ def load_pipeline_data(input_path: Optional[Path], tickets_dir: Optional[Path] =
 
 
 def render_pipeline_html(data: Dict[str, Any], short: bool = False) -> str:
-    tpl = (find_visuals_dir() / "pipeline-template.html").read_text(encoding="utf-8-sig")
+    lang = data.get("lang", "en")
+    tpl = table_words.translate_html((find_visuals_dir() / "pipeline-template.html").read_text(encoding="utf-8-sig"), lang)
+    data = {**data, "words": table_words.table(lang)}
     try:
-        sys.path.insert(0, str(Path(__file__).resolve().parent))  # под python -I папка скрипта не в пути
-        import table_theme  # вид, который выбрал человек (table_theme.json)
+        import table_theme  # the look the person chose (table_theme.json)
         tpl = tpl.replace("</style>", table_theme.current_css("full") + "</style>", 1)
-    except ImportError:  # программу скопировали отдельно — обычный вид
+    except ImportError:  # the program was copied without it: the plain look
         pass
     if short:
         tpl = tpl.replace("<body>", '<body class="short">', 1)
@@ -169,18 +174,14 @@ def render_pipeline_html(data: Dict[str, Any], short: bool = False) -> str:
 
 
 def render_pipeline_markdown(data: Dict[str, Any]) -> str:
-    status_label = {
-        "new": "⚪ Новый",
-        "work": "🟡 В работе",
-        "rev": "🟣 Проверка",
-        "wait": "⏳ Ждёт",
-        "done": "🟢 Закрыт",
-    }
+    lang = data.get("lang", "en")
+    status_label = {code: f"{sign} {say(lang, word)}" for code, sign, word in (
+        ("new", "⚪", "New (step)"), ("work", "🟡", "In progress"), ("rev", "🟣", "Review"), ("wait", "⏳", "Waiting"), ("done", "🟢", "Closed"))}
     def cell(value: Any) -> str:
         return str(value).replace("|", "\\|").replace("\n", " ")
 
-    lines = [f"# {data.get('title', 'Пайплайн проекта')}", ""]
-    lines.append("| № | Глава | Тикет | Тип | Приоритет | Статус | Зависит от |")
+    lines = [f"# {data.get('title', say(lang, 'Project pipeline'))}", ""]
+    lines.append("| " + " | ".join(say(lang, w) for w in ("№", "Chapter", "Ticket", "Type", "Priority", "Status", "Depends on")) + " |")
     lines.append("|---|---|---|---|---|---|---|")
     for ch in data.get("chapters", []):
         ch_name = f"{ch.get('l', '')}. {ch.get('n', '')}".strip(". ")
@@ -192,7 +193,7 @@ def render_pipeline_markdown(data: Dict[str, Any]) -> str:
             )
     log = data.get("log", [])
     if log:
-        lines += ["", "## Изменения", ""]
+        lines += ["", f"## {say(lang, 'Changes')}", ""]
         for item in log:
             if len(item) >= 5:
                 lines.append(f"- `{item[0]}` · {item[1]}: ~~{item[2]}~~ -> **{item[3]}** — {item[4]}")
@@ -200,8 +201,9 @@ def render_pipeline_markdown(data: Dict[str, Any]) -> str:
 
 
 def render_audit_html(comparison: Dict[str, Any]) -> str:
-    tpl = (find_visuals_dir() / "audit-comparison-template.html").read_text(encoding="utf-8-sig")
-    return inject_json_into_template(tpl, "audit-data", comparison)
+    lang = comparison.get("lang") or table_words.language()
+    tpl = table_words.translate_html((find_visuals_dir() / "audit-comparison-template.html").read_text(encoding="utf-8-sig"), lang)
+    return inject_json_into_template(tpl, "audit-data", {**comparison, "lang": lang, "words": table_words.table(lang)})
 
 
 def _ascii_bar(val: int, max_val: int, width: int = 16) -> str:
@@ -211,9 +213,9 @@ def _ascii_bar(val: int, max_val: int, width: int = 16) -> str:
     return "█" * filled + "░" * (width - filled)
 
 
-def _pct_text(sign: str, pct: float, base: float) -> str:
-    """Percent of a zero base is undefined: show "н/д" instead of a misleading 0.0%."""
-    return f"{sign}{abs(pct):.1f}%" if base else "н/д"
+def _pct_text(sign: str, pct: float, base: float, lang: str) -> str:
+    """Percent of a zero base is undefined: show "n/a" instead of a misleading 0.0%."""
+    return f"{sign}{abs(pct):.1f}%" if base else say(lang, "n/a")
 
 
 def _signed(v: float, pct: bool = False) -> str:
@@ -222,7 +224,11 @@ def _signed(v: float, pct: bool = False) -> str:
 
 
 def render_audit_markdown(comparison: Dict[str, Any]) -> str:
-    title = comparison.get("title", "Аудит стартового контекста: Было -> Стало")
+    lang = comparison.get("lang") or table_words.language()
+
+    def w(key: str) -> str:
+        return say(lang, key)
+    title = comparison.get("title", w("Start of a chat: before → after"))
     totals = comparison.get("totals", {})
     tests = comparison.get("tests", {})
     dom = comparison.get("domain_status", {})
@@ -233,15 +239,15 @@ def render_audit_markdown(comparison: Dict[str, Any]) -> str:
     lines = [
         f"# {title}",
         "",
-        f"- **Стартовые токены (новый чат):** {totals.get('startup_tokens_before', 0)} -> "
-        f"{totals.get('startup_tokens_after', 0)} ({sign}{abs(saved)} ток., "
-        f"{_pct_text(sign, saved_pct, int(totals.get('startup_tokens_before', 0)))})",
-        f"- **Тесты:** {tests.get('summary', tests.get('status', 'не запускались'))}",
-        f"- **Доменные настройки:** {dom.get('badge', 'Сохранены')} — {dom.get('note', '')}".rstrip(" —"),
+        f"- **{w('Tokens at the start (new chat)')}:** {totals.get('startup_tokens_before', 0)} -> "
+        f"{totals.get('startup_tokens_after', 0)} ({sign}{abs(saved)} {w('tok.')}, "
+        f"{_pct_text(sign, saved_pct, int(totals.get('startup_tokens_before', 0)), lang)})",
+        f"- **{w('Checks')}:** {tests.get('summary', tests.get('status', w('the checks were not run')))}",
+        f"- **{w('Your own settings')}:** {dom.get('badge', w('Your own rules are kept'))} — {dom.get('note', '')}".rstrip(" —"),
         "",
-        "## Сравнение показателей",
+        f"## {w('All in one table')}",
         "",
-        "| Показатель | Было | Стало | Изменение |",
+        f"| {w('Measure')} | {w('Before')} | {w('After')} | {w('Change')} |",
         "|---|---:|---:|---:|",
     ]
     for row in comparison.get("metrics_table", []):
@@ -254,37 +260,37 @@ def render_audit_markdown(comparison: Dict[str, Any]) -> str:
         kc, ke = int(tp.get("kit_cost", 0)), int(tp.get("phase2_effect", 0))
         kcp, kep = float(tp.get("kit_cost_pct", 0.0)), float(tp.get("phase2_effect_pct", 0.0))
         lines += [
-            "", "## Шкала в 3 точках", "",
-            f"- До пакета:      `{_ascii_bar(b3, max3)}` {b3}",
-            f"- После этапа 1:  `{_ascii_bar(m3, max3)}` {m3}",
-            f"- После этапа 2:  `{_ascii_bar(a3, max3)}` {a3}",
+            "", f"## {w('Three measurements')}", "",
+            f"- {w('Before the kit')}: `{_ascii_bar(b3, max3)}` {b3}",
+            f"- {w('After phase 1')}: `{_ascii_bar(m3, max3)}` {m3}",
+            f"- {w('After phase 2')}: `{_ascii_bar(a3, max3)}` {a3}",
             "",
-            f"- **Цена пакета:** {_signed(kc)} ток. ({_signed(kcp, True) + '%' if b3 else 'н/д'})",
-            f"- **Эффект этапа 2:** {_signed(ke)} ток. ({_signed(kep, True) + '%' if m3 else 'н/д'})",
+            f"- **{w('Price of the kit')}:** {_signed(kc)} {w('tok.')} ({_signed(kcp, True) + '%' if b3 else w('n/a')})",
+            f"- **{w('Effect of phase 2')}:** {_signed(ke)} {w('tok.')} ({_signed(kep, True) + '%' if m3 else w('n/a')})",
         ]
 
     clients = comparison.get("clients", [])
     if clients:
         max_val = max(1, *(max(c.get("before", 0), c.get("after", 0)) for c in clients))
-        lines += ["", "## Шкала по клиентам", ""]
+        lines += ["", f"## {w('By program')}", ""]
         for c in clients:
             b, a = int(c.get("before", 0)), int(c.get("after", 0))
             sv = int(c.get("saved", b - a))
             sp = float(c.get("saved_pct", 0.0))
             csign = "-" if sv > 0 else ("+" if sv < 0 else "")
-            lines.append(f"- **{c['label']}** ({csign}{abs(sv)} ток., {_pct_text(csign, sp, b)})")
-            lines.append(f"  - Было:  `{_ascii_bar(b, max_val)}` {b}")
-            lines.append(f"  - Стало: `{_ascii_bar(a, max_val)}` {a}")
+            lines.append(f"- **{c['label']}** ({csign}{abs(sv)} {w('tok.')}, {_pct_text(csign, sp, b, lang)})")
+            lines.append(f"  - {w('Before')}: `{_ascii_bar(b, max_val)}` {b}")
+            lines.append(f"  - {w('After')}: `{_ascii_bar(a, max_val)}` {a}")
 
     p2 = comparison.get("phase2", {})
     if any(p2.get(k) for k in ("kept", "optimized", "declined")):
-        lines += ["", "## Фаза 2: итог оптимизации", ""]
+        lines += ["", f"## {w('Phase 2: the result')}", ""]
         if p2.get("kept"):
-            lines.append("- **Оставлено:** " + "; ".join(p2["kept"]))
+            lines.append(f"- **{w('Left as it was')}:** " + "; ".join(p2["kept"]))
         if p2.get("optimized"):
-            lines.append("- **Оптимизировано:** " + "; ".join(p2["optimized"]))
+            lines.append(f"- **{w('Made lighter')}:** " + "; ".join(p2["optimized"]))
         if p2.get("declined"):
-            lines.append("- **Отклонено:** " + "; ".join(p2["declined"]))
+            lines.append(f"- **{w('Declined by the person')}:** " + "; ".join(p2["declined"]))
 
     return "\n".join(lines) + "\n"
 
@@ -395,11 +401,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.command == "audit":
         for given in (args.comparison, args.before, args.after, args.tests_json, args.phase2_json):
             if given and not given.is_file():
-                raise SystemExit(f"Ошибка: нет файла {given}")
+                raise SystemExit(f"Error: no file {given}")
         if args.comparison:
             comp = json.loads(args.comparison.read_text(encoding="utf-8-sig"))
         elif args.before and args.after:
-            sys.path.insert(0, str(Path(__file__).resolve().parent))
             from context_audit import compute_comparison
             before = json.loads(args.before.read_text(encoding="utf-8-sig"))
             after = json.loads(args.after.read_text(encoding="utf-8-sig"))
@@ -412,7 +417,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             comp["title"] = args.title
         html = render_audit_html(comp)
         md = render_audit_markdown(comp)
-        out = emit_output(html, md, args.target, comp.get("title", "Аудит контекста"), args.html_out, "audit-comparison.html")
+        out = emit_output(html, md, args.target, comp.get("title", say(comp.get("lang", "en"), "Start of a chat: before → after")), args.html_out, "audit-comparison.html")
         sys.stdout.write(out)
         return 0
 

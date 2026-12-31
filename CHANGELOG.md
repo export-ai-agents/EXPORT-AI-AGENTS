@@ -1,136 +1,156 @@
-# Что нового
+# What is new
 
-`EAIA 1.0.1` — выпуск: глобальное обновление, большое изменение, исправления. Счёт начат заново: `EAIA 1.0.1` новее всех номеров без `EAIA`.
+`EAIA 1.0.1` is a release: a global update, a large change, fixes. The count began anew: `EAIA 1.0.1` is newer than every number without `EAIA`.
+
+## EAIA 1.3.0
+### New
+- End of a report | Before: three lines, the same for everybody | Now: headings with signs — problems, done, not done, needed from you — or three lines, or no fixed end; you choose the signs and whether "done" and "not done" are shown, problems and requests always stay | Setting: report_end
+- Tabs of Codex and Antigravity in Orca | Before: numbers and signs were set only for Claude Code | Now: Codex and Antigravity have them too, a tab you named yourself is left alone
+- `/clpages` in Orca | Before: finished tabs were closed one by one by hand | Now: one command closes the finished tabs of the project; the main tab, working ones, questions and tabs you named stay open. Tabs of Codex and Gemini are closed only with the sign "may be closed": these programs do not report work that goes on in the background. The look of Orca is on already: ask the AI to turn it on once more
+- Helpers in Orca | Before: a helper could start in the main copy of the project, beside the chat that leads | Now: every helper gets a workspace of its own under the project and knows where to read files that are not in Git; a start in the main copy is stopped
+- Decisions of a project | Before: they got lost in long chats | Now: `DECISIONS.md` keeps one line for each decision, the newest on top
+- Turned table | Before: options only stood side by side | Now: ask to turn the table and the options go in rows; a click on a path copies it, and links to the files stand under the table (in a chat with pictures)
+- "Install the new version" | Before: the former settings came back without a question | Now: one question — update and keep your settings, or set up anew
+### Changed
+- Git records by number have a new look: `SITE-A042 · P1/140 · what was done · Opus 5.6`. Every record has its own code, a round of fixes is `140-2`, a row of tasks is `979-993`. In projects where it is on the new look starts by itself, earlier records stay and are still found. Two computers may give the same code.
+- Depth of checking: a new level L0 for a text, a plan or an idea, where nothing is run. The AI advises the level with the reason and the price, you choose.
+- A file made for you is shown in the chat or given as a full path, not as the name of a folder.
+- Plans of a large project are called `SPEC.md`, `PLAN.md`, `PROGRESS.md`. A project with small letters keeps its names.
+- Not tried in a live window of Orca yet: `/clpages` and helpers in their own workspaces. They passed the tests with a pretended Orca.
+- The files you start with a double click have English names: "Update the kit.cmd", "Add a password.cmd", "Turn protection on.cmd" and others. The former ones go to the folder of copies. Your own shortcuts to the former names stop working: make them again.
+- Programs, modules and their windows write in English. The AI retells it in your language, the setup page, the tables and the comparison report speak your language as before.
+### Fixed
+- Codex on Windows: the checks before commands start when the path to Python has a space. Codex asks you to approve them once more with the command /hooks.
 
 ## EAIA 1.2.0
-### Новое
-- Мои настройки | Было: чтобы сменить один ответ, проходили все вопросы заново | Стало: страница открывается заполненной, вы меняете нужное и видите «было → стало» до записи
-- Новые вопросы после обновления | Было: о новых настройках надо было узнать самому | Стало: страница показывает только те вопросы, на которые вы ещё не отвечали
-- Кнопка обновления | Было: новую версию называл только ИИ | Стало: «Мои настройки» показывают новую версию и дают готовое сообщение для ИИ
-### Изменилось
-- Обновление сохраняет ваш выбор, выключенные проверки и строки, которые вы дописали в правила сами.
-- Правила набора и сообщение для ИИ теперь на английском. Страница открывается на вашем языке, и ИИ отвечает на языке, который вы выбрали.
-- Склад на GitHub открыт: для установки и обновления не нужны вход и приглашение.
-### Исправлено
-- Возврат прежней версии больше не останавливается, если программа дописала что-то в свои настройки.
-- Возврат прежней версии возвращает и страницу отчёта.
-- Щелчок на шаге с видом таблиц больше не теряется.
+### New
+- My settings | Before: to change one answer you went through all the questions again | Now: the page opens filled in, you change what you need and see "before → after" before anything is written
+- New questions after an update | Before: you had to find out about new settings yourself | Now: the page shows only the questions you have not answered yet
+- Update button | Before: only the AI named a new version | Now: "My settings" shows the new version and gives a ready message for the AI
+### Changed
+- An update keeps your choices, the checks you turned off and the lines you added to the rules yourself.
+- The rules of the kit and the message for the AI are now in English. The page opens in your language, and the AI answers in the language you chose.
+- The repository on GitHub is open: no sign-in and no invitation is needed to install or update.
+### Fixed
+- Going back to the former version no longer stops when a program has added something to its own settings.
+- Going back to the former version brings back the page of the report too.
+- A click on the step with the look of tables is no longer lost.
 
 ## EAIA 1.1.0
-### Новое
-- Набор для личных дел | Было: всем ставились правила для больших проектов и кода | Стало: выбор «Личные дела», «Проекты» или «Код», лишние правила не попадают в стартовый файл
-- Настройка Orca | Было: знаки вкладок одни для всех | Стало: на странице — свой знак для каждого состояния, пример вкладок меняется сразу
-- Сверка с вашими правилами до установки | Было: набор ставился рядом, и ваши правила повторялись | Стало: сначала видно, что уже есть, что новое и что противоречит, а вы выбираете: всё, только новое или ничего
-- Список изменений до установки | Было: длинный технический план | Стало: коротко — какой файл изменится, что добавится, где копия и как вернуть
-- Паспорт набора | Было: ИИ, которому дали архив на проверку, собирал факты по файлам сам | Стало: кому подходит, чего не делает, что меняет на компьютере и что не измерено — в README
-- Записи Git по номерам | Было: каждый ИИ подписывал записи по-своему | Стало: по желанию — `SITE/P1/140 · что сделано · Opus 5.6`, все записи задачи находятся по номеру
-### Изменилось
-- Знаки вкладок Orca (для Claude Code): ⭐ главная, ⏳ работает, 🔔 ждёт ответа, 🚨 работает и ждёт. Знак главной больше не пропадает, пока ИИ работает, и переходит туда, где вы пишете.
-- На вопрос или 1–3 простых действия ИИ отвечает сразу: без плана, таблицы и трёх строк в конце.
-- Простые просьбы идут быстрее: новую версию набора ИИ проверяет, только когда работает с файлами или командами, а ради правки в одну строку не пишет отдельный тест.
-- Стартовая страница называется START.html: русское имя портилось при распаковке некоторыми программами.
-- Помощник не закрывает без вашего «да» ваши программы: VPN, мессенджер, сам ИИ и его оболочку, даже если не хватает памяти.
-### Исправлено
-- Модуль закрытия Orca снова находит её фоновую службу: в Orca 1.4.321 у службы новое имя.
-- Вкладка, открытая после закрытия Orca посреди ответа, больше не показывает «работает».
-- Стартовая страница: свет под курсором больше не замирает после нажатия, если компьютер занят.
-- Claude Code в Windows: проверки перед командами не запускались, и запрет удаления держался только на словах. Теперь запускаются и видят ещё команды PowerShell. Обновление исправит старую запись само.
-- Antigravity: проверки были подключены, но не вызывались. Теперь вызываются.
-- Codex: установщик говорит, что новые проверки нужно одобрить командой /hooks, иначе Codex их пропускает.
+### New
+- A kit for personal matters | Before: everybody got the rules for large projects and code | Now: a choice of "Personal", "Projects" or "Code", rules you do not need stay out of the start file
+- Setup of Orca | Before: the signs of tabs were the same for everybody | Now: the page has its own sign for every state, the sample tabs change at once
+- Comparison with your rules before the installation | Before: the kit was installed beside them, and your rules were repeated | Now: first you see what is there already, what is new and what contradicts, and you choose: everything, only the new or nothing
+- List of changes before the installation | Before: a long technical plan | Now: in short — which file changes, what is added, where the copy is and how to go back
+- Passport of the kit | Before: an AI that was given the archive to check gathered the facts from the files itself | Now: whom it suits, what it does not do, what it changes on the computer and what is not measured — in the README
+- Git records by numbers | Before: every AI signed records in its own way | Now: if you wish — `SITE/P1/140 · what was done · Opus 5.6`, all records of a task are found by its number
+### Changed
+- Signs of Orca tabs (for Claude Code): ⭐ main, ⏳ works, 🔔 waits for an answer, 🚨 works and waits. The sign of the main tab no longer disappears while the AI works, and it moves to where you write.
+- To a question or 1–3 simple actions the AI answers at once: without a plan, a table and the three lines at the end.
+- Simple requests go faster: the AI checks for a new version of the kit only when it works with files or commands, and does not write a separate test for a change of one line.
+- The start page is called START.html: the Russian name was damaged by some unpacking programs.
+- Without your "yes" the assistant does not close your programs: the VPN, the messenger, the AI itself and its shell, even when memory is short.
+### Fixed
+- The module that closes Orca finds its background service again: in Orca 1.4.321 the service has a new name.
+- A tab opened after Orca was closed in the middle of an answer no longer shows "works".
+- Start page: the light under the pointer no longer freezes after a click when the computer is busy.
+- Claude Code on Windows: the checks before commands did not start, and the ban on deleting was held only by words. Now they start and see PowerShell commands as well. An update repairs the old entry by itself.
+- Antigravity: the checks were connected but not called. Now they are called.
+- Codex: the installer says that new checks have to be approved with the command /hooks, otherwise Codex skips them.
 
 ## EAIA 1.0.1
-### Новое
-- Страница «что изменилось» | Было: список строк в чате | Стало: страница сама открывается, когда вышла новая версия: новое, изменения и исправления отдельно
-- Пропущенные версии | Было: видно только последнюю | Стало: страница собирает изменения всех версий, которые вы пропустили
-- Вход в GitHub | Было: набор не говорил, что без входа новых версий не видно | Стало: пошаговая инструкция, а о проблеме со входом ИИ говорит сразу
-- Папка «TO DELETE» | Было: ИИ переносил ненужное и вёл журнал вручную | Стало: программа переносит, ничего не перезаписывает, пишет в журнал и умеет вернуть на место
-- Точки возврата Git | Было: только совет сделать копию | Стало: снимок проекта перед крупной правкой и возврат после вашего «да»
-- Программа для тех, у кого только сайт ИИ | Было: набор не помогал её поставить | Стало: ответ «Помогите поставить программу» и файл INSTALL_APP.md
-- Оформление Orca | Было: обычные названия вкладок | Стало: по желанию — номера, знаки и свои проекты
-- Языки страницы | Было: только русский | Стало: семь языков
-### Изменилось
-- Новые номера: EAIA 1.0.1, EAIA 1.0.2 и так далее. Счёт начат заново, поэтому они новее всех прежних номеров. Набор с прежним номером один раз обновляют из архива.
-- Папка для ненужного называется TO DELETE. Раньше ИИ мог стирать файлы внутри неё, теперь удаляет только человек.
-- Адрес склада на GitHub — export-ai-agents/Export-AI-Agents. Прежний адрес перенаправляет.
-- Новых версий нет — ИИ об обновлениях не говорит совсем.
-- Страница настройки листается плавно, показывает номера шагов и подсказки «i».
-- Модуль VPN 1.4.1: запасной вход, флаг страны, проверка голоса в Discord, поиск zapret и GoodbyeDPI.
-- Один проект ведёт один чат, второй остановится и спросит вас.
-### Исправлено
-- Сторож удаления закрывает больше обходов, в том числе зеркальные копии и rimraf, и не мешает справке и пробному запуску.
-- Нет программы gh или входа в GitHub — раньше об этом молчали неделю.
+### New
+- The page "what changed" | Before: a list of lines in the chat | Now: the page opens by itself when a new version is out: new things, changes and fixes apart
+- Skipped versions | Before: only the last one was seen | Now: the page gathers the changes of all versions you skipped
+- Sign-in to GitHub | Before: the kit did not say that new versions are not seen without a sign-in | Now: step-by-step instructions, and the AI names a problem with the sign-in at once
+- The folder "TO DELETE" | Before: the AI moved things not needed and kept the journal by hand | Now: a program moves them, overwrites nothing, writes the journal and can put them back
+- Git restore points | Before: only the advice to make a copy | Now: a snapshot of the project before a large change and the way back after your "yes"
+- A program for those who only have a website of an AI | Before: the kit did not help to install one | Now: the answer "Help me install a program" and the file INSTALL_APP.md
+- Look of Orca | Before: plain names of tabs | Now: if you wish — numbers, signs and your own projects
+- Languages of the page | Before: only Russian | Now: seven languages
+### Changed
+- New numbers: EAIA 1.0.1, EAIA 1.0.2 and so on. The count began anew, so they are newer than all former numbers. A kit with a former number is updated from the archive once.
+- The folder for things not needed is called TO DELETE. Before, the AI could erase files inside it, now only a person deletes.
+- The address of the repository on GitHub is export-ai-agents/Export-AI-Agents. The former address redirects.
+- When there is no new version, the AI does not speak about updates at all.
+- The setup page turns smoothly, shows the numbers of the steps and the "i" hints.
+- VPN module 1.4.1: a spare entry, the flag of the country, a check of voice in Discord, a search for zapret and GoodbyeDPI.
+- One project is led by one chat, a second one stops and asks you.
+### Fixed
+- The guard against deleting closes more ways around it, mirror copies and rimraf among them, and does not get in the way of help and of trial runs.
+- No gh program or no sign-in to GitHub: before, nothing was said about it for a week.
 
 ## VT 1.1.0.1
-- Шаг 8: подробная таблица, короткая и схема собраны в одной карточке, она открывает список. Пока он открыт, пример под ним гаснет.
-- Шаг 8: рядом с примером — «Как читать»: что такое AFK, HITL, полоски у модели, статусы, P и круг. Поле «Обозначения» со статусами есть и внизу самой таблицы, в подробной и в короткой.
-- Шаг 9: в списках шрифтов и угла таблицы каждая кнопка — в одну строку и одной высоты.
-- Шаги 7–9: размер текста и карточек не меняется, какую таблицу ни выбери.
-- «Сообщение скопировано» появляется на весь экран: страница под ним уходит в размытие и так же плавно возвращается. Число знаков написано под самим сообщением.
-- Остальные сообщения страницы — на полупрозрачном стекле снизу, тоже уходят плавно. Если файл ответов не подошёл, вместо зелёной галочки — жёлтый знак.
-- Анимация страницы включена у всех, даже если в Windows эффекты выключены. Выключить её можно ссылкой на первом экране, выбор запомнится.
-- Обращение пишется с большой буквы: «Ты» и «Вы».
-- ИИ на сайте начинает с готовых слов: распакуйте архив и откройте страницу.
-- Модуль VPN 1.2.0 по устройству VPN-проекта авторов 3.6.0, без их данных. Рядом с профилем лежит `profile-new.json` для новых программ: Xray 26.12.22 прежний вид не принимает.
-- Профиль XHTTP держит два соединения. Известные сайты «какой у меня адрес» идут через VPN, даже если сайты своей страны идут напрямую.
-- «Проверить VPN» подсказывает, что делать, если VPN включён, а сайты не открываются.
-- Модуль VPN 1.3.0 находит zapret и GoodbyeDPI: вместе с VPN zapret может ломать голос в Discord. Отключает их только после «да», вернуть можно в любой момент.
-- «Проверить VPN» проверяет и дорогу для голоса в Discord.
-- Модуль VPN 1.4.0 по VPN-проекту авторов 3.7.1, без их данных: в имя профиля можно добавить страну VPN, и программа покажет верный флаг.
-- Модуль VPN 1.4.1, выпущенная версия 3.7.1: окно предупредит, если у запасной ссылки те же адрес, порт и имя, что у основной. Такие входы замолкают вместе.
-- Шаг 5: рядом с вопросом — «Какие права у помощника»: что меняет ответ, о чём ИИ спрашивает всегда, как у автора и почему вам так не советуем.
-- Шаг 5: новый вопрос для тех, у кого есть Claude Code, — «Claude в браузере Chrome». По умолчанию «Не нужно»: расширение не ставится и не предлагается.
-- Новый необязательный модуль «Оформление Orca» (`modules/orca-look`): номера и знаки вкладок, проекты со своими именами, задачи в своих ветках, стартовый проект `HELLO WORLD`. По умолчанию — обычная Orca, вернуть её можно командой `off`.
-- Шаг 1: ответ «Через Orca». Для тех, кто его выбрал, есть новый шаг 10 «Как оформить Orca?»: базовая Orca или как у разработчика, с картинкой, знаками и порядком работы. Старые сохранённые ответы подходят.
-- Правила: новые задачи нумеруются сотнями, проверка — трёх уровней, длинный чат передаёт работу запиской в новый.
-- Сторож удаления закрывает ещё три обхода и реже мешает: пропускает `git rm --cached`, справку, пробный запуск `-WhatIf` и слова об удалении в обычном тексте. Сторож команд не даёт закрывать программы по имени, только по номеру процесса.
-- Один проект ведёт один чат: программа `tools/lead.py` помнит, какой. Второй чат остановится и спросит вас.
-- Правила: время задания — в минутах работы ИИ, полный набор тестов — в конце и после исправлений. Задачи, с которыми ИИ не справился, собираются в `IMPOSSIBLE.md`, новая модель пробует их снова.
+- Step 8: the detailed table, the short one and the diagram are gathered in one card, it opens a list. While it is open, the sample below it is dimmed.
+- Step 8: beside the sample stands "How to read it": what AFK, HITL, the bars beside a model, the statuses, P and a round are. The field "Signs" with the statuses is also at the bottom of the table itself, detailed and short.
+- Step 9: in the lists of fonts and of the table corner every button takes one line and has the same height.
+- Steps 7–9: the size of text and cards does not change, whichever table you choose.
+- "The message is copied" appears over the whole screen: the page under it goes into a blur and comes back just as smoothly. The number of characters stands under the message itself.
+- The other messages of the page stand on half-transparent glass at the bottom and also leave smoothly. If a file with answers does not fit, there is a yellow sign instead of the green tick.
+- The animation of the page is on for everybody, even when effects are off in Windows. You can turn it off with a link on the first screen, the choice is remembered.
+- The Russian forms of address are written with a capital letter.
+- An AI on a website begins with ready words: unpack the archive and open the page.
+- VPN module 1.2.0 follows the design of the authors' VPN project 3.6.0, without their data. Beside the profile lies `profile-new.json` for new programs: Xray 26.12.22 does not accept the former format.
+- An XHTTP profile keeps two connections. Known "what is my address" websites go through the VPN, even when the websites of your own country go directly.
+- "Check VPN" suggests what to do when the VPN is on but websites do not open.
+- VPN module 1.3.0 finds zapret and GoodbyeDPI: together with a VPN, zapret can break voice in Discord. It turns them off only after a "yes", and you can bring them back at any moment.
+- "Check VPN" also checks the road for voice in Discord.
+- VPN module 1.4.0 follows the authors' VPN project 3.7.1, without their data: the country of the VPN can be added to the name of the profile, and the program shows the right flag.
+- VPN module 1.4.1, the released version 3.7.1: a window warns when the spare link has the same address, port and name as the main one. Such entries go silent together.
+- Step 5: beside the question stands "What rights the assistant has": what the answer changes, what the AI always asks about, how the author has it and why we do not advise that to you.
+- Step 5: a new question for those who have Claude Code: "Claude in the Chrome browser". By default "Not needed": the extension is neither installed nor offered.
+- A new optional module "Look of Orca" (`modules/orca-look`): numbers and signs of tabs, projects with their own names, tasks in their own branches, the starting project `HELLO WORLD`. By default Orca stays as it is, the command `off` brings that back.
+- Step 1: the answer "Through Orca". Those who choose it get a new step 10, "How should Orca look?": plain Orca or as the developer has it, with a picture, signs and the way of working. Old saved answers fit.
+- Rules: new tasks are numbered in hundreds, checking has three levels, a long chat hands its work to a new one with a note.
+- The guard against deleting closes three more ways around it and gets in the way less often: it lets through `git rm --cached`, help, a trial run with `-WhatIf` and words about deleting in plain text. The guard of commands does not allow closing programs by name, only by the number of the process.
+- One project is led by one chat: the program `tools/lead.py` remembers which. A second chat stops and asks you.
+- Rules: the time of a task is in minutes of the AI's work, the full set of tests runs at the end and after fixes. Tasks the AI could not do are gathered in `IMPOSSIBLE.md`, a new model tries them again.
 
 ## VT 1.1.0.0
-- Отдали архив помощнику на компьютере — он сам открывает страницу настройки. Не хотите через неё — напишите «в чате».
-- На сайте ИИ честно говорит, что открыть страницу и поставить программу не может, и ведёт дальше по одному шагу.
-- Новый ответ на первом шаге: «Помогите поставить программу». Страница подбирает программу под ваш ИИ и даёт официальную ссылку.
-- Новый файл `INSTALL_APP.md`: какую программу поставить, откуда, что проверить. На каждую программу — отдельное «да».
-- Страница настройки листается медленно и плавно, анимацию можно включить и выключить. Все шаги помещаются на экран компьютера без прокрутки.
-- Язык страницы — справа сверху: русский, украинский, казахский, английский, немецкий, испанский, французский. Перевод сделал ИИ, о неточностях напишите в отзыве.
-- «Взять настройки разработчика» и экран «До и после» в конце.
-- Значок «i» у вопросов: что делает, пример, совет.
-- Pipeline: вернулся подробный вид с главами, исполнителем и проверяющим (`pipeline_style: full`).
-- Один щелчок колеса листает одну страницу. Если шаг не заполнен, страница показывает, чего не хватает.
-- Номера шагов: пройденные заполнены, следующие закрыты, пока до них не дошли.
-- Язык и тема переключаются круглыми значками справа сверху.
-- За мышкой идёт свет со следом, от нажатия расходятся круги, как на воде. Свет не пропадает при листании. Анимацию можно выключить.
-- Инструкция и словарик открываются поверх любой страницы кнопкой «?».
-- Новый вид «Дашборд-сравнение»: карточки «до → после», таблица с разницей, картинки рядом (`numbers_style: report`, программа `tools/compare_report.py`).
-- Понятные названия: «Обычная таблица», «Таблица-сравнение», «Дашборд», «Дашборд-сравнение», «Пайплайн». Любой вид можно попросить по имени.
-- Пайплайн: подробная таблица показана на странице полностью, появилась короткая (`pipeline_style: short`).
-- Шаг 9 идёт сверху вниз: какая таблица, её настройки, как она будет выглядеть. Настроить, сменить вид или выключить можно любую из трёх. Цвет и шрифт действуют и на подробную таблицу пайплайна.
-- Вид таблиц выбирается плитками, у каждой есть подсказка «i». Новое: знак оценки ИИ, цвета «Было» и «Станет», угол таблицы, вывод сверху.
-- Последняя страница — готовое сообщение с большой кнопкой «Скопировать».
-- Кнопки внизу — стеклянные, со стрелкой. Светлая тема — как матовое стекло. Тема меняется плавно, без рывков.
-- Проверка чужого навыка или плагина до установки: `tools/check_foreign.py`. Находит и скрытые команды в коротком виде.
-- Проверка работы ищет, где ещё используется изменённое, и отделяет подтверждённое от вероятного.
-- Быстрое колесо, двойные нажатия и любые клавиши больше не мешают листать.
+- Give the archive to an assistant on the computer, and it opens the setup page by itself. You do not want the page? Write "in the chat".
+- On a website the AI says honestly that it cannot open the page or install a program, and leads you on one step at a time.
+- A new answer on the first step: "Help me install a program". The page picks a program for your AI and gives the official link.
+- A new file `INSTALL_APP.md`: which program to install, from where, what to check. Every program needs a separate "yes".
+- The setup page turns slowly and smoothly, the animation can be turned on and off. All steps fit on a computer screen without scrolling.
+- The language of the page is at the top right: Russian, Ukrainian, Kazakh, English, German, Spanish, French. The translation was made by an AI, write about mistakes in your feedback.
+- "Take the developer's settings" and the screen "Before and after" at the end.
+- An "i" sign beside the questions: what it does, an example, advice.
+- Pipeline: the detailed view with chapters, executor and reviewer is back (`pipeline_style: full`).
+- One click of the wheel turns one page. If a step is not filled in, the page shows what is missing.
+- Numbers of steps: the ones you passed are filled, the next ones are closed until you reach them.
+- Language and theme are switched by round signs at the top right.
+- A light with a trail follows the mouse, a click makes circles as on water. The light does not disappear when pages turn. The animation can be turned off.
+- The instructions and the small dictionary open over any page with the "?" button.
+- A new view "Comparison dashboard": "before → after" cards, a table with the difference, pictures side by side (`numbers_style: report`, the program `tools/compare_report.py`).
+- Clear names: "Plain table", "Comparison table", "Dashboard", "Comparison dashboard", "Pipeline". Any view can be asked for by its name.
+- Pipeline: the detailed table is shown on the page in full, a short one has appeared (`pipeline_style: short`).
+- Step 9 goes from top to bottom: which table, its settings, how it will look. Any of the three can be set up, switched to another view or turned off. Colour and font also apply to the detailed pipeline table.
+- The look of tables is chosen with tiles, each has an "i" hint. New: the sign of the AI score, the colours of "Before" and "After", the corner of the table, the conclusion on top.
+- The last page is a ready message with a large "Copy" button.
+- The buttons at the bottom are of glass, with an arrow. The light theme looks like frosted glass. The theme changes smoothly, without jerks.
+- A check of a foreign skill or plugin before it is installed: `tools/check_foreign.py`. It also finds hidden commands in their short form.
+- The review of work looks for other places that use what was changed, and separates the confirmed from the likely.
+- A fast wheel, double clicks and any keys no longer disturb the turning of pages.
 
 ## V1.0.0
-Первый выпуск для всех. Собран из проверенной `VT 1.0.0.2`.
-- Страница настройки: вопросы по одному, готовое сообщение для ИИ. Работает в Chrome, Firefox и Safari, на компьютере и телефоне.
-- Набор сообщает о новой версии и ставит её только после «да». Прежнюю можно вернуть, ваши правки в правилах сохраняются.
-- Перед установкой делаются копии ваших файлов. Работает в Windows, macOS и Linux, нужен Python 3.9 или новее.
-- По желанию для Windows: хранилище паролей и Kill Switch — запрет выбранным программам выходить в интернет мимо VPN.
-- Отзыв автору: команда /exporttest. Набор ничего не отправляет сам.
+The first release for everybody. Built out of the checked `VT 1.0.0.2`.
+- Setup page: questions one at a time, a ready message for the AI. It works in Chrome, Firefox and Safari, on a computer and on a phone.
+- The kit tells about a new version and installs it only after a "yes". You can go back to the former one, your changes in the rules are kept.
+- Copies of your files are made before the installation. It works on Windows, macOS and Linux and needs Python 3.9 or newer.
+- Optional, for Windows: a password store and a Kill Switch, which forbids chosen programs to reach the internet past the VPN.
+- Feedback for the author: the command /exporttest. The kit sends nothing by itself.
 
 ## VT 1.0.0.2
-- Прерванная установка отменяется, даже если новый файл набора был занят другой программой.
+- An interrupted installation is undone, even when a new file of the kit was busy in another program.
 
 ## VT 1.0.0.1
-- Возврат прежней версии работает и после второй фазы настройки, и если файл был занят другой программой.
-- Модуль VPN 1.1.3: программы из папок с коротким именем Windows тоже находятся.
+- Going back to the former version also works after the second phase of the setup, and when a file was busy in another program.
+- VPN module 1.1.3: programs from folders with a short Windows name are found too.
 
 ## VT 1.0.0.0
-- Новые номера версий. Прежний номер этой линии — 5.5.0.
-- Набор сам сообщает о новой версии и ставит её только после «да». Прежнюю можно вернуть.
-- Короткий отзыв автору: программа не берёт имя, пути и тексты правил и показывает отзыв вам. Отправляете вы сами.
-- Установка работает на Python 3.9: раньше она на нём падала и откатывалась.
-- Страница проверена в Chrome, Firefox и на движке Safari, в том числе в размере телефона.
-- Модуль VPN 1.1.2: «включена» пишется, только когда защита полная.
+- New version numbers. The former number of this line is 5.5.0.
+- The kit itself tells about a new version and installs it only after a "yes". You can go back to the former one.
+- A short review for the author: the program takes no name, paths or texts of rules and shows the review to you. You send it yourself.
+- The installation works on Python 3.9: before, it crashed there and was rolled back.
+- The page was checked in Chrome, Firefox and on the engine of Safari, also at the size of a phone.
+- VPN module 1.1.2: "on" is written only when the protection is complete.

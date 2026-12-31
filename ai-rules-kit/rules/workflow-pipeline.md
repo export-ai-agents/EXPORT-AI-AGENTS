@@ -2,8 +2,12 @@
 1. Agree on the goal, the limits, the plan and the way to check.
 2. Write down the problem, the solution, the user scenario and the acceptance criteria.
 3. Split the work into tasks with a result that can be checked. Mark the dependencies.
-   For work of more than three tasks keep three files: `spec.md` (numbered signs that it is ready),
-   `plan.md` (order, dependencies, the check of every task), `progress.md` (what is done and what comes next).
+   For work of more than three tasks keep four files: `SPEC.md` (numbered signs that it is ready),
+   `PLAN.md` (order, dependencies, the check of every task), `PROGRESS.md` (what is done and what comes next), `DECISIONS.md`.
+   A project that has them in small letters keeps its names.
+   `DECISIONS.md` holds one line for each decision of the person, the newest on top: date · topic · decision. Mark a replaced one, do not erase it.
+   Do not load it into every chat, search it by topic. A prohibition needed in every chat goes into the rule file of the project too.
+   The name, the goal, the prohibitions or the sign of readiness are not known: ask for all of them in one message.
    Turn every sign of readiness into a test where possible.
 4. The executor does one task. If possible, writes the test first.
    Does what was asked. Lists other useful things in the report.
@@ -44,12 +48,17 @@ Do not make up records, do not write secrets or personal data there.
 
 ## Depth of checking
 Set the level in the task before the work starts. In doubt between two, take the higher one.
+The level goes by the risk of the edit, not by the project. The person chooses it. Advise in one line: the level, the reason, the price in time. No answer means your advice, say so in the report.
 
 | Level | When | What to prove |
 |---|---|---|
-| L1 simple | a text or one reversible edit | own checks passed |
+| L0 none | a text, a plan, a picture, an idea: there is nothing to break | run nothing, read the result once more yourself |
+| L1 simple | one reversible edit, a one-time script | own checks passed |
 | L2 ordinary | a program and settings in use | L1, bad and empty data, an independent reviewer |
-| L3 full | a release, a running service, shared settings, data without a backup | L2, a trial in a separate copy, a deliberate break, load, the way back proven in practice |
+| L3 full | a release, a program or service people use, hooks, shared settings, data without a backup | L2, a trial in a separate copy, a deliberate break, load, the way back proven in practice |
 
 A deliberate break must show an error: a check that catches nothing does not count.
 A part of the level does not fit — write down the reason. Do not skip it silently.
+L0 is not for code, settings, hooks, nor for a document that goes to other people: at least L1 there.
+Many tasks without the person: L1 for each, then one common L2 or L3 for the whole result before you show it. Hooks, shared settings and a program people use do not wait for the end, check them at once.
+Check only what the project has. No server — no load, write the reason. Name in the report what was not checked.

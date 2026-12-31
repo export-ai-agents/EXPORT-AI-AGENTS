@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Пайплайн проекта</title>
+<title>Project pipeline</title>
 <style>
 :root{
   --tk-bg:#ffffff;
@@ -120,7 +120,7 @@ body.nochg .was,body.nochg .row.chg::before{display:none}
 @media (min-width:721px){
   .row .info .stw{order:1}.row .pr{order:2}.row .info .rd{order:3}.row .info .tm{order:4}.row .info .dep{order:5}
 }
-/* Короткий вид: главы, кто делает и проверяет, статус, время. */
+/* The short look: chapters, who does and reviews it, status, time. */
 body.short .ty,body.short .chk,body.short .pr,body.short .rd,body.short .git,body.short .bars,body.short .warn,body.short .ind,body.short .tm small,body.short .log,body.short .tog,body.short .leg>div:not(.any){display:none}
 @media (min-width:721px){
   body.short .head,body.short .row{grid-template-columns:40px minmax(160px,1.7fr) minmax(110px,.8fr) minmax(110px,.8fr) 96px 72px 44px}
@@ -143,68 +143,71 @@ body.short .ty,body.short .chk,body.short .pr,body.short .rd,body.short .git,bod
 <div class="wrap">
   <p class="meta" id="meta"></p>
   <h3 id="title"></h3>
-  <label class="tog"><input type="checkbox" id="tg" checked> показывать изменения с прошлой версии</label>
+  <label class="tog"><input type="checkbox" id="tg" checked> show the changes since the last version</label>
   <details class="log" id="logbox" open><summary id="logt"></summary><ul id="logl"></ul></details>
   <div id="w"></div>
-  <div class="legt">Обозначения</div>
+  <div class="legt">Legend</div>
   <div class="leg">
-    <div class="any"><b>Статусы</b><br><span class="st s-new">Новый</span> ещё не начат<br><span class="st s-work">В работе</span> делают сейчас<br><span class="st s-rev">Проверка</span> смотрит другой ИИ<br><span class="st s-wait">Ждёт</span> нужен ответ или другой шаг<br><span class="st s-done">Закрыт</span> готово и проверено</div>
-    <div class="any"><b>Кто делает и проверяет</b><br><span class="dot" style="background:#d97757"></span>Claude · <span class="dot" style="background:#10a37f"></span>Codex, ChatGPT · <span class="dot" style="background:#4285f4"></span>Gemini<br>Последний столбец — какой шаг должен закончиться раньше.</div>
-    <div><b>Важность</b><br><span class="pr p1">P1</span> делать сейчас — без него стоит работа<br><span class="pr p2">P2</span> следующим, после P1<br><span class="pr p3">P3</span> когда будет время</div>
-    <div><b>Полоски у модели (effort)</b><br>Сколько она думает: больше полосок — глубже и дороже.<br><span id="efleg"></span></div>
-    <div><b>Тип</b><br><span class="ty afk" style="margin-left:0">AFK</span> исполнитель делает сам<br><span class="ty hitl" style="margin-left:0">HITL</span> нужен <span id="user_leg">{{USER_NAME}}</span>: <span class="chk" style="margin-left:0">☐ ждёт</span> <span class="chk ok">☑ проверено</span></div>
-    <div><b>Проверяющий</b><br>Модель другой компании. <span class="warn">⚠ лимит</span> — у других исчерпан лимит, проверяет та же компания.</div>
-    <div><b>Круг правок</b><br>1–2 — норма. <span class="rd hot">3+ ⚑</span> — стоп, <span class="ind">независимый проверяющий</span> вне контекста.</div>
-    <div><b>Изменения</b><br><span style="color:var(--tk-accent)">▍</span> синяя полоска — тикет менялся.<br><span class="was"><s>было</s> → стало</span><span class="up">▲</span> интеллект выше · <span class="dn">▼</span> ниже</div>
+    <div class="any"><b>Statuses</b><br><span class="st s-new">New</span> not started yet<br><span class="st s-work">In progress</span> being done now<br><span class="st s-rev">Review</span> another AI is looking<br><span class="st s-wait">Waiting</span> needs an answer or another step<br><span class="st s-done">Closed</span> done and checked</div>
+    <div class="any"><b>Who does it and who reviews it</b><br><span class="dot" style="background:#d97757"></span>Claude · <span class="dot" style="background:#10a37f"></span>Codex, ChatGPT · <span class="dot" style="background:#4285f4"></span>Gemini<br>The last column: which step must end first.</div>
+    <div><b>Importance</b><br><span class="pr p1">P1</span> do it now: the work stands without it<br><span class="pr p2">P2</span> next, after P1<br><span class="pr p3">P3</span> when there is time</div>
+    <div><b>Bars next to a model (effort)</b><br>How long it thinks: more bars — deeper and more expensive.<br><span id="efleg"></span></div>
+    <div><b>Type</b><br><span class="ty afk" style="margin-left:0">AFK</span> the executor does it alone<br><span class="ty hitl" style="margin-left:0">HITL</span> needs <span id="user_leg">{{USER_NAME}}</span>: <span class="chk" style="margin-left:0">☐ waiting</span> <span class="chk ok">☑ checked</span></div>
+    <div><b>Reviewer</b><br>A model of another company. <span class="warn">⚠ limit</span> — the others are out of their limit, the same company reviews.</div>
+    <div><b>Round of fixes</b><br>1–2 is normal. <span class="rd hot">3+ ⚑</span> — stop, <span class="ind">independent reviewer</span> outside the context.</div>
+    <div><b>Changes</b><br><span style="color:var(--tk-accent)">▍</span> blue stripe: the ticket has changed.<br><span class="was"><s>was</s> → after</span><span class="up">▲</span> higher intelligence · <span class="dn">▼</span> lower</div>
   </div>
 </div>
 <script id="pipeline-data" type="application/json">
 {
-  "title": "Пайплайн: Демо-проект",
-  "subtitle": "пример данных",
+  "title": "Pipeline: a demo project",
+  "subtitle": "sample data",
   "user_name": "{{USER_NAME}}",
-  "meta": {"created": "2026-01-15", "ver": 2, "prev": 1, "upd": "2026-01-15 12:00", "build": "1 с"},
+  "meta": {"created": "2026-01-15", "ver": 2, "prev": 1, "upd": "2026-01-15 12:00", "build": "1 s"},
   "chapters": [
     {
       "l": "1",
-      "n": "Базовая настройка",
-      "gate": "независимая глава",
+      "n": "Basic setup",
+      "gate": "an independent chapter",
       "open": true,
       "t": [
-        {"id": "1a", "n": "Конфигурация среды", "d": "Единый файл настроек и проверка схемы", "ty": "AFK", "ex": ["OpenAI", "gpt-5", "medium"], "rv": ["Anthropic", "Sonnet", "high"], "s": "done", "p": 1, "rd": 1, "pl": "20 мин", "sp": "16 мин", "dep": "—", "br": "feat-1a", "cm": "a1b2c3d"},
-        {"id": "1b", "n": "Проверка приёмки", "d": "Сверка критериев и запуск тестов", "ty": "HITL", "ok": 1, "ex": ["Google", "Gemini", "high"], "rv": ["OpenAI", "gpt-5", "high", "ind"], "s": "done", "p": 1, "rd": 2, "pl": "30 мин", "sp": "28 мин", "dep": "1a", "br": "feat-1b", "cm": "e4f5a6b"}
+        {"id": "1a", "n": "Configuration", "d": "One file of settings and a check of the scheme", "ty": "AFK", "ex": ["OpenAI", "gpt-5", "medium"], "rv": ["Anthropic", "Sonnet", "high"], "s": "done", "p": 1, "rd": 1, "pl": "20 min", "sp": "16 min", "dep": "—", "br": "feat-1a", "cm": "a1b2c3d"},
+        {"id": "1b", "n": "Acceptance", "d": "Compare the criteria and run the tests", "ty": "HITL", "ok": 1, "ex": ["Google", "Gemini", "high"], "rv": ["OpenAI", "gpt-5", "high", "ind"], "s": "done", "p": 1, "rd": 2, "pl": "30 min", "sp": "28 min", "dep": "1a", "br": "feat-1b", "cm": "e4f5a6b"}
       ]
     },
     {
       "l": "2",
-      "n": "Основной модуль",
-      "gate": "ворота: начинается после главы 1",
+      "n": "Main module",
+      "gate": "gate: starts after chapter 1",
       "open": true,
       "t": [
-        {"id": "2a", "n": "Обработка данных", "d": "Чтение, валидация и сохранение отчёта", "ty": "AFK", "ex": ["Anthropic", "Sonnet", "high"], "rv": ["Google", "Gemini", "medium"], "s": "work", "p": 1, "rd": 1, "pl": "35 мин", "sp": "14 мин", "dep": "1b", "br": "feat-2a", "cm": "—", "ch": {"ex": ["Anthropic", "Sonnet", "medium"], "s": "new"}},
-        {"id": "2b", "n": "Итоговая проверка", "d": "Сквозной тест на контрольном наборе", "ty": "HITL", "ok": 0, "ex": ["OpenAI", "gpt-5", "medium"], "rv": ["Anthropic", "Sonnet", "medium"], "s": "wait", "p": 2, "rd": 0, "pl": "20 мин", "sp": "—", "dep": "2a", "br": "—", "cm": "—"}
+        {"id": "2a", "n": "Data processing", "d": "Read, validate and save the report", "ty": "AFK", "ex": ["Anthropic", "Sonnet", "high"], "rv": ["Google", "Gemini", "medium"], "s": "work", "p": 1, "rd": 1, "pl": "35 min", "sp": "14 min", "dep": "1b", "br": "feat-2a", "cm": "—", "ch": {"ex": ["Anthropic", "Sonnet", "medium"], "s": "new"}},
+        {"id": "2b", "n": "Final check", "d": "An end-to-end test on the control set", "ty": "HITL", "ok": 0, "ex": ["OpenAI", "gpt-5", "medium"], "rv": ["Anthropic", "Sonnet", "medium"], "s": "wait", "p": 2, "rd": 0, "pl": "20 min", "sp": "—", "dep": "2a", "br": "—", "cm": "—"}
       ]
     }
   ],
   "log": [
-    ["2a", "интеллект", "medium", "high ▲", "усложнилась логика валидации"],
-    ["2a", "статус", "Новый", "В работе", "глава 1 завершена"]
+    ["2a", "intelligence", "medium", "high ▲", "the validation became harder"],
+    ["2a", "status", "New", "In progress", "chapter 1 is closed"]
   ]
 }
 </script>
 <script>
 (function(){
   const D=JSON.parse(document.getElementById('pipeline-data').textContent);
+  const WORDS=D.words||{};
+  // Words come from the program in the language of the person; without them the page is in English.
+  const t=(k,...v)=>{let s=Object.prototype.hasOwnProperty.call(WORDS,k)?WORDS[k]:k.replace(/ \((will be|report|step)\)$/,'');v.forEach(x=>{s=s.replace('{}',()=>x);});return s;};
   const META=D.meta||{};
   const UNAME=D.user_name||'{{USER_NAME}}';
   const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   const has=(obj,k)=>Object.prototype.hasOwnProperty.call(obj,k);
-  document.title=D.title||'Пайплайн';
-  document.getElementById('meta').textContent=`Пайплайн создан ${META.created||'—'} · версия ${META.ver||1} · обновлено ${META.upd||'—'} · сборка ${META.build||'—'}`;
-  document.getElementById('title').innerHTML=esc(D.title||'Пайплайн')+(D.subtitle?` <span class="sub">— ${esc(D.subtitle)}</span>`:'');
+  document.title=D.title||t('Pipeline');
+  document.getElementById('meta').textContent=t('Pipeline created {} · version {} · updated {} · built in {}',META.created||'—',META.ver||1,META.upd||'—',META.build||'—');
+  document.getElementById('title').innerHTML=esc(D.title||t('Pipeline'))+(D.subtitle?` <span class="sub">— ${esc(D.subtitle)}</span>`:'');
   document.getElementById('user_leg').textContent=UNAME;
   const CO={Anthropic:'#d97757',OpenAI:'#10a37f',Google:'#4285f4',DeepSeek:'#4d6bfe',Other:'#6b7280'};
-  const ST={new:['Новый','s-new'],work:['В работе','s-work'],rev:['Проверка','s-rev'],wait:['Ждёт','s-wait'],done:['Закрыт','s-done']};
+  const ST={new:[t('New (step)'),'s-new'],work:[t('In progress'),'s-work'],rev:[t('Review'),'s-rev'],wait:[t('Waiting'),'s-wait'],done:[t('Closed'),'s-done']};
   const EF={low:1,medium:2,high:3,xhigh:4};
   const bars=e=>'<span class="bars">'+[1,2,3,4].map(i=>`<i class="${i<=(EF[e]||0)?'on':''}"></i>`).join('')+'</span>';
   document.getElementById('efleg').innerHTML=['low','medium','high','xhigh'].map(e=>bars(e)+' '+e).join(' · ');
@@ -213,14 +216,14 @@ body.short .ty,body.short .chk,body.short .pr,body.short .rd,body.short .git,bod
     if(!x||!x.length)return `<span class="lbl">${esc(lbl)}</span>—`;
     const [c,m,e,f]=x;
     const dotColor=has(CO,c)?CO[c]:CO.Other;
-    let s=`<span class="lbl">${esc(lbl)}</span><span class="dot" style="background:${dotColor}"></span><span class="c">${esc(c)}</span> ${esc(m)}${EF[e]?bars(e):''}${f==='limit'?' <span class="warn">⚠ лимит</span>':''}${f==='ind'?' <span class="ind">независимый</span>':''}`;
+    let s=`<span class="lbl">${esc(lbl)}</span><span class="dot" style="background:${dotColor}"></span><span class="c">${esc(c)}</span> ${esc(m)}${EF[e]?bars(e):''}${f==='limit'?` <span class="warn">${esc(t('⚠ limit'))}</span>`:''}${f==='ind'?` <span class="ind">${esc(t('independent'))}</span>`:''}`;
     if(old&&!same(old,x)){
       let txt;
       if(old[0]===c&&old[1]===m){
         const up=(EF[e]||0)>(EF[old[2]]||0);
-        txt=`интеллект <s>${esc(old[2])}</s> → ${esc(e)} <span class="${up?'up':'dn'}">${up?'▲':'▼'}</span>`;
+        txt=`${esc(t('intelligence'))} <s>${esc(old[2])}</s> → ${esc(e)} <span class="${up?'up':'dn'}">${up?'▲':'▼'}</span>`;
       }else{
-        txt=`<s>${esc(old[0])} ${esc(old[1])}${old[3]==='limit'?' ⚠':''}</s> → сейчас`;
+        txt=`<s>${esc(old[0])} ${esc(old[1])}${old[3]==='limit'?' ⚠':''}</s> → ${esc(t('now'))}`;
       }
       s+=`<span class="was">${txt}</span>`;
     }
@@ -230,8 +233,8 @@ body.short .ty,body.short .chk,body.short .pr,body.short .rd,body.short .git,bod
   const logbox=document.getElementById('logbox');
   if(!LOG.length){logbox.style.display='none';}
   else{
-    document.getElementById('logt').textContent=`Что изменилось: версия ${META.prev||0} → ${META.ver||1} (${LOG.length})`;
-    document.getElementById('logl').innerHTML=LOG.map(([t,f,a,b,why])=>`<li><span class="tid">${esc(t)}</span> · ${esc(f)}: <s style="color:var(--muted-foreground,var(--tk-muted-fg))">${esc(a)}</s> → <b>${esc(b)}</b> <span class="why">— ${esc(why)}</span></li>`).join('');
+    document.getElementById('logt').textContent=t('What changed: version {} → {} ({})',META.prev||0,META.ver||1,LOG.length);
+    document.getElementById('logl').innerHTML=LOG.map(([id,f,a,b,why])=>`<li><span class="tid">${esc(id)}</span> · ${esc(f)}: <s style="color:var(--muted-foreground,var(--tk-muted-fg))">${esc(a)}</s> → <b>${esc(b)}</b> <span class="why">— ${esc(why)}</span></li>`).join('');
   }
   const w=document.getElementById('w');
   w.innerHTML=(D.chapters||[]).map(b=>{
@@ -239,23 +242,23 @@ body.short .ty,body.short .chk,body.short .pr,body.short .rd,body.short .git,bod
     const done=items.filter(x=>x.s==='done').length;
     const pct=items.length?Math.round(done/items.length*100):0;
     return `<details class="blk" ${b.open!==false?'open':''}><summary><span class="bl">${esc(b.l)}</span><span class="bn">${esc(b.n)}</span><span class="pw"><span class="prog"><b style="width:${pct}%"></b></span><span class="cnt">${done}/${items.length}</span></span><span class="gate">${esc(b.gate||'')}</span></summary>`+
-    '<div class="head"><span>№</span><span>Тикет</span><span>Исполнитель</span><span>Проверяющий</span><span>Статус</span><span>P</span><span>Круг</span><span>Время</span><span>←</span></div>'+
-    items.map(t=>{
-      const ch=t.ch||{};
-      const st=has(ST,t.s)?ST[t.s]:ST.new;
+    '<div class="head">'+['№','Ticket','Executor','Reviewer','Status','P','Round','Time','←'].map(x=>`<span>${esc(t(x))}</span>`).join('')+'</div>'+
+    items.map(k=>{
+      const ch=k.ch||{};
+      const st=has(ST,k.s)?ST[k.s]:ST.new;
       const oldSt=ch.s?(has(ST,ch.s)?ST[ch.s]:[ch.s,'s-new']):null;
-      const rd=Math.max(0,Math.floor(Number(t.rd)||0));
-      const prio=Math.min(3,Math.max(1,Math.floor(Number(t.p)||2)));
-      return `<div class="row ${t.s==='done'?'done':''} ${t.ch?'chg':''}">`+
-      `<span class="id">${esc(t.id)}</span>`+
-      `<div class="main"><div><span class="n">${esc(t.n)}</span><span class="ty ${t.ty==='HITL'?'hitl':'afk'}">${esc(t.ty||'AFK')}</span>${t.ty==='HITL'?(t.ok?'<span class="chk ok">☑ проверено</span>':`<span class="chk">☐ ждёт: ${esc(UNAME)}</span>`):''}</div><div class="d">${esc(t.d||'')}</div><div class="git">${!t.br||t.br==='—'?'ветки ещё нет':`ветка ${esc(t.br)} · коммит ${esc(t.cm||'—')}`}</div></div>`+
-      `<div class="who exe">${who(t.ex,'делает',ch.ex)}</div>`+
-      `<div class="who rev">${who(t.rv,'проверяет',ch.rv)}</div>`+
-      `<div class="info"><span class="stw"><span class="st ${st[1]}">${esc(st[0])}</span>${oldSt?`<span class="was">было <s>${esc(oldSt[0])}</s></span>`:''}</span><span class="rd ${rd>=3?'hot':''}"><span class="lbl">круг</span>${rd||'—'}${rd>=3?' ⚑':''}</span><span class="tm"><span class="lbl">время</span>${esc(t.sp||'—')}<small>план ${esc(t.pl||'—')}</small></span><span class="dep"><span class="lbl">ждёт</span>${esc(t.dep||'—')}</span></div>`+
+      const rd=Math.max(0,Math.floor(Number(k.rd)||0));
+      const prio=Math.min(3,Math.max(1,Math.floor(Number(k.p)||2)));
+      return `<div class="row ${k.s==='done'?'done':''} ${k.ch?'chg':''}">`+
+      `<span class="id">${esc(k.id)}</span>`+
+      `<div class="main"><div><span class="n">${esc(k.n)}</span><span class="ty ${k.ty==='HITL'?'hitl':'afk'}">${esc(k.ty||'AFK')}</span>${k.ty==='HITL'?(k.ok?`<span class="chk ok">${esc(t('☑ checked'))}</span>`:`<span class="chk">${esc(t('☐ waiting: {}',UNAME))}</span>`):''}</div><div class="d">${esc(k.d||'')}</div><div class="git">${!k.br||k.br==='—'?esc(t('no branch yet')):esc(t('branch {} · commit {}',k.br,k.cm||'—'))}</div></div>`+
+      `<div class="who exe">${who(k.ex,t('does it'),ch.ex)}</div>`+
+      `<div class="who rev">${who(k.rv,t('reviews it'),ch.rv)}</div>`+
+      `<div class="info"><span class="stw"><span class="st ${st[1]}">${esc(st[0])}</span>${oldSt?`<span class="was">${esc(t('was'))} <s>${esc(oldSt[0])}</s></span>`:''}</span><span class="rd ${rd>=3?'hot':''}"><span class="lbl">${esc(t('round'))}</span>${rd||'—'}${rd>=3?' ⚑':''}</span><span class="tm"><span class="lbl">${esc(t('time'))}</span>${esc(k.sp||'—')}<small>${esc(t('plan {}',k.pl||'—'))}</small></span><span class="dep"><span class="lbl">${esc(t('waits for'))}</span>${esc(k.dep||'—')}</span></div>`+
       `<span class="pr p${prio}">P${prio}</span></div>`;
     }).join('')+'</details>';
   }).join('');
-  document.getElementById('tg').addEventListener('change',e=>document.body.classList.toggle('nochg',!e.target.checked));
+  document.getElementById('tg').addEventListener('change',e=>document.body.classList.toggle('nochg',!e.targek.checked));
 })();
 </script>
 </body>

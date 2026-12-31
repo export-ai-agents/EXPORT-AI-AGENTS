@@ -1,30 +1,30 @@
 ﻿#Requires -Version 5.1
 <#
 .SYNOPSIS
-  Сторож «Выключение Claude Orca».
-  1) Orca: окно закрыто дольше GraceSec → закрыть фоновую службу Orca (daemon-entry.js) и агентов.
-  2) Приложения (Claude, ChatGPT/Codex, Antigravity): у приложения нет ни одного видимого окна
-     дольше GraceSec (крестик нажат, а оно ушло в фон или в значок у часов) → закрыть приложение полностью.
+  The watchdog of "Shutdown Claude Orca".
+  1) Orca: the window has been closed longer than GraceSec → close the background service of Orca (daemon-entry.js) and the agents.
+  2) Apps (Claude, ChatGPT/Codex, Antigravity): the app has had no visible window
+     longer than GraceSec (the cross was pressed and it went to the background or to the icon near the clock) → close the app completely.
 
 .DESCRIPTION
-  Приёмы из практики (Microsoft Job Objects, разборы «осиротевших» процессов):
-  - Отсрочка (GraceSec): перезапуск или обновление не считается закрытием.
-  - Учёт потомков, пока окно открыто: так ловятся «сироты», чей родитель уже умер.
-  - Защита от повторного номера процесса (PID): проверяем время запуска перед каждым закрытием.
-  - Белый список: закрываются только процессы самого приложения (по пути к файлу), агенты и их служебные программы.
-    Браузер, редакторы и другие программы вне списка сторож не трогает, только пишет в журнал.
-  - Свои фоновые задачи (боты, VPN, резервное копирование) добавьте в protect.txt рядом со скриптом:
-    одно регулярное выражение на строку, строки с # — комментарии.
-  - Процессы Orca и её агентов не считаются частью других приложений (Orca может запускать codex.exe и т.п.).
-  - Сначала закрывается главный процесс, через SettleSec — остатки.
-  - Перед закрытием в журнал пишутся сетевые соединения.
-  - Один экземпляр (именованный мьютекс), без прав администратора, без выхода в интернет.
+  Ways taken from practice (Microsoft Job Objects, studies of "orphaned" processes):
+  - A delay (GraceSec): a restart or an update does not count as closing.
+  - Descendants are recorded while the window is open: this catches "orphans" whose parent is dead already.
+  - Protection from a reused process number (PID): the start time is checked before every closing.
+  - A list of what is allowed: only processes of the app itself (by the path of the file), agents and their service programs are closed.
+    The watchdog does not touch browsers, editors and other programs outside the list, it only writes them to the log.
+  - Add your background tasks (bots, VPN, backups) to protect.txt beside the script:
+    one regular expression per line, lines with # are comments.
+  - Processes of Orca and its agents do not count as parts of other apps (Orca may start codex.exe and the like.).
+  - First the main process is closed, after SettleSec the rest.
+  - Network connections are written to the log before closing.
+  - One copy (a named mutex), without administrator rights, without going to the internet.
 
 .PARAMETER Apps
-  Список «Название=регулярное выражение пути к exe». Через -File — одной строкой, элементы через «;».
+  The list "Name=regular expression of the path to the exe". With -File as one line, items separated by ";".
 
 .PARAMETER DryRun
-  Только писать в журнал, что было бы закрыто. Ничего не закрывать.
+  Only write to the log what would be closed. Close nothing.
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -33,18 +33,18 @@ param(
     [int]$TrackEverySec = 15,
     [int]$SettleSec = 5,
     [switch]$DryRun,
-    [int]$MaxRunSec = 0,             # 0 = без ограничения (для тестов)
-    [switch]$ExitAfterCleanup,        # для тестов
-    [switch]$LoadOnly,                # для тестов
+    [int]$MaxRunSec = 0,             # 0 = no limit (for tests)
+    [switch]$ExitAfterCleanup,        # for tests
+    [switch]$LoadOnly,                # for tests
     [string]$OrcaImage = 'Orca.exe',
     [string[]]$OrcaExtraImages = @('orca-sidecar.exe'),
-    [string]$OrcaNameRegex = '^orca-(runtime|terminal-host)[\w-]*\.exe$',   # с Orca 1.4.321 служба — orca-runtime-<код>.exe
-    [string]$OrcaPathRegex = '\\orca[^\\]*\\',   # и лежит в папке Orca: чужая программа с похожим именем не подходит
+    [string]$OrcaNameRegex = '^orca-(runtime|terminal-host)[\w-]*\.exe$',   # since Orca 1.4.321 the service is orca-runtime-<code>.exe
+    [string]$OrcaPathRegex = '\\orca[^\\]*\\',   # and lies in the folder of Orca: a program of others with a similar name does not match
     [string]$DaemonRegex = 'daemon-entry(\.js)?(\s|"|$)',
     [string]$HelperRegex = '--type=|\.js(\s|"|$)',
     [string[]]$Apps = @(
-        'Claude (приложение)=\\WindowsApps\\Claude_',
-        'ChatGPT и Codex (приложение)=\\WindowsApps\\OpenAI\.Codex',
+        'Claude (app)=\\WindowsApps\\Claude_',
+        'ChatGPT and Codex (app)=\\WindowsApps\\OpenAI\.Codex',
         'Antigravity=\\Programs\\antigravity\\'
     ),
     [switch]$NoApps,
@@ -54,12 +54,12 @@ param(
         'powershell.exe', 'pwsh.exe', 'cmd.exe', 'conhost.exe', 'OpenConsole.exe',
         'bash.exe', 'sh.exe', 'git.exe', 'rg.exe'
     ),
-    # Командные строки, которые нельзя закрывать никогда (мосты браузера и песочница Codex).
-    # Свои задачи — в protect.txt; папка самого сторожа защищена всегда.
+    # Command lines that must never be closed (browser bridges and the sandbox of Codex).
+    # Tasks of the person go to protect.txt; the folder of the watchdog itself is always protected.
     [string[]]$ProtectRegex = @(
         'extension-host\.exe', 'chrome-native-host\.exe', 'codex-windows-sandbox'
     ),
-    [string]$TunnelAlias = '',   # имя сетевой карты туннеля VPN (если есть) — для подписи соединений в журнале
+    [string]$TunnelAlias = '',   # name of the network card of the VPN tunnel (if there is one), to label connections in the log
     [string]$LogPath = '',
     [string]$MutexName = 'Local\ClaudeOrcaShutdownWatchdog'
 )
@@ -67,17 +67,17 @@ $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $LogPath) { $LogPath = Join-Path $here 'watchdog.log' }
 . (Join-Path $here 'winvis.ps1')
-# При запуске через -File список приходит одной строкой — делим.
+# When started with -File the list comes as one line: it is split.
 $AgentImages     = @($AgentImages     | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
 $OrcaExtraImages = @($OrcaExtraImages | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-# Своя защита: папка сторожа + строки из protect.txt (одно регулярное выражение на строку).
+# Our own protection: the folder of the watchdog + the lines of protect.txt (one regular expression per line).
 if (-not $PSBoundParameters.ContainsKey('ProtectRegex')) { $ProtectRegex += [regex]::Escape($here) }
 $protectFile = Join-Path $here 'protect.txt'
 if (-not $LoadOnly -and (Test-Path -LiteralPath $protectFile)) {
     foreach ($line in (Get-Content -LiteralPath $protectFile -Encoding UTF8)) {
         $rx = $line.Trim()
         if (-not $rx -or $rx.StartsWith('#')) { continue }
-        try { [void][regex]::new($rx); $ProtectRegex += $rx } catch { }   # неверное выражение пропускаем
+        try { [void][regex]::new($rx); $ProtectRegex += $rx } catch { }   # a wrong expression is skipped
     }
 }
 $AppList = @()
@@ -88,7 +88,7 @@ if (-not $NoApps) {
     }
 }
 
-# ---------- журнал ----------
+# ---------- the log ----------
 function Write-Log([string]$Text) {
     try {
         if ((Test-Path -LiteralPath $LogPath) -and (Get-Item -LiteralPath $LogPath).Length -gt 1MB) {
@@ -98,7 +98,7 @@ function Write-Log([string]$Text) {
     } catch { }
 }
 
-# ---------- снимок процессов ----------
+# ---------- a snapshot of the processes ----------
 function Get-ProcSnapshot {
     @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, Name, CreationDate, CommandLine, ExecutablePath -ErrorAction SilentlyContinue | ForEach-Object {
         [pscustomobject]@{
@@ -123,7 +123,7 @@ function Test-OrcaName($P) {
     ($P.Name -ieq $OrcaImage) -or ($OrcaExtraImages -contains $P.Name) -or ($OrcaNameRegex -and $P.Name -match $OrcaNameRegex -and $P.Path -match $OrcaPathRegex)
 }
 
-# Член белого списка: процесс приложения (ключ в $Members) или известное имя. Защищённые — никогда.
+# Is it on the list of what is allowed: a process of the app (the key is in $Members) or a known name. Protected ones never.
 function Test-Allowed($P, $Members = $null) {
     if (Test-Protected $P) { return $false }
     if ($Members -and $Members.ContainsKey((Get-Key $P))) { return $true }
@@ -132,8 +132,8 @@ function Test-Allowed($P, $Members = $null) {
     return $false
 }
 
-# Потомки корней. Ребёнок засчитывается, только если запущен не раньше родителя (защита от повторного PID).
-# Защищённый процесс попадает в список (чтобы записать его как «оставлен»), но его потомков не берём.
+# Descendants of the roots. A child counts only if it started not earlier than the parent (protection from a reused PID).
+# A protected process gets into the list (to write it down as "left"), but its descendants are not taken.
 function Get-Descendants($Procs, $Roots) {
     $byParent = @{}
     foreach ($p in $Procs) {
@@ -155,7 +155,7 @@ function Get-Descendants($Procs, $Roots) {
             if (-not (Test-Protected $c)) { $queue.Enqueue($c) }
         }
     }
-    # Без запятой-обёртки: вызывающие пишут @(Get-Descendants ...) или foreach — так нет вложенного массива.
+    # Without the wrapping comma: callers write @(Get-Descendants ...) or foreach, so there is no nested array.
     $result.ToArray()
 }
 
@@ -171,22 +171,22 @@ function Get-OrcaAll($Procs) {
     @($Procs | Where-Object { Test-OrcaName $_ })
 }
 
-# Ключи всех процессов Orca и её потомков — их не считаем частью других приложений.
+# Keys of all processes of Orca and its descendants: they do not count as parts of other apps.
 function Get-OrcaTreeKeys($Procs, $Extra = $null) {
     $keys = @{}
-    if ($Extra) { foreach ($k in $Extra.Keys) { $keys[$k] = $true } }   # учтённые «сироты» Orca
+    if ($Extra) { foreach ($k in $Extra.Keys) { $keys[$k] = $true } }   # recorded orphans of" Orca
     $all = Get-OrcaAll $Procs
     foreach ($p in $all) { $keys[(Get-Key $p)] = $true }
     foreach ($p in (Get-Descendants $Procs $all)) { $keys[(Get-Key $p)] = $true }
     $keys
 }
 
-# ---------- приложения ----------
+# ---------- apps ----------
 function Test-AppPath($P, $App) { [bool]($P.Path -and $P.Path -match $App.Regex) }
 
-# Главные процессы приложения: путь приложения, без --type=, не из дерева Orca,
-# и родитель — не процесс того же приложения (иначе это помощник, а не главный).
-# Защищённые тоже считаются главными: их окна учитываются, но закрывать их нельзя.
+# The main processes of an app: the path of the app, without --type=, not from the tree of Orca,
+# and the parent is not a process of the same app (otherwise it is a helper, not the main one).
+# Protected ones count as main too: their windows are looked at, but they must not be closed.
 function Get-AppMains($Procs, $App, $OrcaKeys) {
     $byId = @{}
     foreach ($p in $Procs) { $byId[$p.Id] = $p }
@@ -199,22 +199,22 @@ function Get-AppMains($Procs, $App, $OrcaKeys) {
     })
 }
 
-# Дерево главного процесса (он сам + потомки), без процессов Orca.
+# The tree of a main process (itself + descendants), without processes of Orca.
 function Get-AppTree($Procs, $Main, $OrcaKeys) {
     @(@($Main) + @(Get-Descendants $Procs @($Main)) | Where-Object { -not $OrcaKeys.ContainsKey((Get-Key $_)) })
 }
 
-# ---------- сеть и закрытие ----------
-# Подпись соединения: через прокси (127.0.0.1), через туннель VPN (локальный адрес туннеля) или мимо VPN.
-# Если VPN не указан (-TunnelAlias пуст и адресов туннеля нет) — без подписей про VPN.
+# ---------- network and closing ----------
+# The label of a connection: through the proxy (127.0.0.1), through the VPN tunnel (the local address of the tunnel) or past the VPN.
+# If no VPN is given (-TunnelAlias is empty and there are no tunnel addresses), no labels about the VPN.
 function Get-ConnLabel([string]$Remote, [string]$Local, $TunAddrs) {
     if (-not $TunnelAlias -and @($TunAddrs).Count -eq 0) {
-        if ($Remote -match '^(127\.|::1$)') { return 'локально' }
-        return 'напрямую (VPN не указан)'
+        if ($Remote -match '^(127\.|::1$)') { return 'local' }
+        return 'direct (no VPN is given)'
     }
-    if ($Remote -match '^(127\.|::1$)') { return 'через прокси VPN' }
-    if ($TunAddrs -contains $Local) { return 'через туннель VPN' }
-    return '❗ МИМО VPN'
+    if ($Remote -match '^(127\.|::1$)') { return 'through the proxy of the VPN' }
+    if ($TunAddrs -contains $Local) { return 'through the tunnel of the VPN' }
+    return '❗ PAST the VPN'
 }
 
 function Get-NetNote($Ids) {
@@ -223,36 +223,36 @@ function Get-NetNote($Ids) {
         $tun = if ($TunnelAlias) { @(Get-NetIPAddress -InterfaceAlias $TunnelAlias -ErrorAction SilentlyContinue | ForEach-Object { ($_.IPAddress -split '%')[0] }) } else { @() }
         $conns = @(Get-NetTCPConnection -ErrorAction SilentlyContinue | Where-Object { $Ids -contains [int]$_.OwningProcess -and $_.State -eq 'Established' })
         $groups = $conns | Group-Object { "PID $($_.OwningProcess) -> $($_.RemoteAddress):$($_.RemotePort) [$(Get-ConnLabel $_.RemoteAddress $_.LocalAddress $tun)]" }
-        foreach ($g in $groups) { $lines += "    сеть: $($g.Name)$(if ($g.Count -gt 1) { " x$($g.Count)" })" }
+        foreach ($g in $groups) { $lines += "    network: $($g.Name)$(if ($g.Count -gt 1) { " x$($g.Count)" })" }
     } catch { }
-    if ($lines.Count -eq 0) { $lines = @('    сеть: активных соединений нет') }
+    if ($lines.Count -eq 0) { $lines = @('    network: no active connections') }
     $lines
 }
-# Закрыть процесс, только если это тот же процесс (PID и время запуска совпадают).
+# Close a process only if it is the same process (the PID and the start time match).
 function Stop-Exact($P) {
     $now = Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$($P.Id)" -ErrorAction SilentlyContinue
-    if (-not $now) { return 'уже закрыт' }
-    if ($P.Created -and $now.CreationDate -ne $P.Created) { return 'PID занят другим процессом — пропуск' }
-    if ($DryRun) { return 'DryRun — не закрываю' }
-    try { Stop-Process -Id $P.Id -Force -ErrorAction Stop; return 'закрыт' } catch { return "ошибка: $($_.Exception.Message)" }
+    if (-not $now) { return 'closed already' }
+    if ($P.Created -and $now.CreationDate -ne $P.Created) { return 'PID is taken by another process, skipped' }
+    if ($DryRun) { return 'DryRun — not closed' }
+    try { Stop-Process -Id $P.Id -Force -ErrorAction Stop; return 'closed' } catch { return "error: $($_.Exception.Message)" }
 }
 
-# Общая процедура: журнал, сначала «главные» (FirstIds), пауза, свежий снимок, остальное.
+# The common procedure: the log, first the "main" ones (FirstIds), a pause, a fresh snapshot, the rest.
 function Invoke-Kill([string]$Label, $Cand, $FirstIds, $Members, $OrcaKeys) {
     $targets = @($Cand.Values | Where-Object { Test-Allowed $_ $Members })
     $skipped = @($Cand.Values | Where-Object { -not (Test-Allowed $_ $Members) })
-    Write-Log ("{0} закрыто. Найдено: к закрытию {1}, оставляю {2}{3}" -f $Label, $targets.Count, $skipped.Count, $(if ($DryRun) { ' (DryRun)' } else { '' }))
+    Write-Log ("{0} is closed. Found: to close {1}, to leave {2}{3}" -f $Label, $targets.Count, $skipped.Count, $(if ($DryRun) { ' (DryRun)' } else { '' }))
     foreach ($l in (Get-NetNote @($targets | ForEach-Object { $_.Id }))) { Write-Log $l }
-    foreach ($s in $skipped) { Write-Log "    оставлен: $($s.Name) PID $($s.Id) (не в белом списке или под защитой)" }
+    foreach ($s in $skipped) { Write-Log "    left: $($s.Name) PID $($s.Id) (not on the list or protected)" }
 
     $first = @($targets | Where-Object { $FirstIds -contains $_.Id })
-    foreach ($t in $first) { Write-Log "    главный $($t.Name) PID $($t.Id): $(Stop-Exact $t)" }
+    foreach ($t in $first) { Write-Log "    main $($t.Name) PID $($t.Id): $(Stop-Exact $t)" }
     if ($first.Count -gt 0 -and -not $DryRun) { Start-Sleep -Seconds $SettleSec }
 
     $rest = @{}
     foreach ($t in @($targets | Where-Object { $FirstIds -notcontains $_.Id })) { $rest[(Get-Key $t)] = $t }
     if (-not $DryRun -and $rest.Count -gt 0) {
-        # Свежий снимок: добавляем потомков целей, появившихся за время паузы.
+        # A fresh snapshot: descendants of the targets that appeared during the pause are added.
         $fresh = Get-ProcSnapshot
         $freshByKey = @{}
         foreach ($p in $fresh) { $freshByKey[(Get-Key $p)] = $p }
@@ -260,25 +260,25 @@ function Invoke-Kill([string]$Label, $Cand, $FirstIds, $Members, $OrcaKeys) {
         foreach ($n in (Get-Descendants $fresh $liveRoots)) {
             $k = Get-Key $n
             if ($rest.ContainsKey($k) -or ($OrcaKeys -and $OrcaKeys.ContainsKey($k))) { continue }
-            if (Test-Allowed $n $Members) { $rest[$k] = $n } else { Write-Log "    оставлен: $($n.Name) PID $($n.Id) (появился за паузу, не в белом списке)" }
+            if (Test-Allowed $n $Members) { $rest[$k] = $n } else { Write-Log "    left: $($n.Name) PID $($n.Id) (appeared during the pause, not on the list)" }
         }
     }
     $closed = 0
     foreach ($t in $rest.Values) {
         $r = Stop-Exact $t
-        if ($r -eq 'закрыт') { $closed++ }
+        if ($r -eq 'closed') { $closed++ }
         Write-Log "    $($t.Name) PID $($t.Id): $r"
     }
-    Write-Log "Очистка завершена ($Label): закрыто $closed, главных: $($first.Count)"
+    Write-Log "Cleaning is finished ($Label): closed $closed, main ones: $($first.Count)"
 }
 
 function Invoke-Cleanup($Tracked) {
     $procs = Get-ProcSnapshot
     $state = Get-OrcaState $procs
-    if ($state.Main.Count -gt 0) { Write-Log 'Orca снова открыта — очистку отменяю'; return 0 }
+    if ($state.Main.Count -gt 0) { Write-Log 'Orca is open again, the cleaning is cancelled'; return 0 }
     $byKey = @{}
     foreach ($p in $procs) { $byKey[(Get-Key $p)] = $p }
-    foreach ($k in @($Tracked.Keys)) { if (-not $byKey.ContainsKey($k)) { $Tracked.Remove($k) } }   # умершие — из учёта
+    foreach ($k in @($Tracked.Keys)) { if (-not $byKey.ContainsKey($k)) { $Tracked.Remove($k) } }   # the dead ones go out of the record
     $orcaAll = @(Get-OrcaAll $procs)
     $cand = @{}
     foreach ($p in @($orcaAll) + @(Get-Descendants $procs $orcaAll)) { if ($p) { $cand[(Get-Key $p)] = $p } }
@@ -288,7 +288,7 @@ function Invoke-Cleanup($Tracked) {
     return 1
 }
 
-# Закрыть приложение: дерево главного процесса MainKey (если жив) + учтённые «сироты».
+# Close an app: the tree of the main process MainKey (if it is alive) + the recorded "orphans".
 function Invoke-AppCleanup($App, $MainKey, $Tracked) {
     $procs = Get-ProcSnapshot
     $orcaKeys = Get-OrcaTreeKeys $procs $orcaSt.Tracked
@@ -301,13 +301,13 @@ function Invoke-AppCleanup($App, $MainKey, $Tracked) {
     if ($main) {
         $tree = Get-AppTree $procs $main $orcaKeys
         if (@(Get-VisibleWindowPids @($tree | ForEach-Object { $_.Id })).Count -gt 0) {
-            Write-Log "$($App.Name): окно снова открыто — очистку отменяю"; return 0
+            Write-Log "$($App.Name): the window is open again, the cleaning is cancelled"; return 0
         }
-        if (Test-Protected $main) { Write-Log "$($App.Name): главный процесс PID $($main.Id) под защитой — не закрываю"; return 0 }
+        if (Test-Protected $main) { Write-Log "$($App.Name): the main process PID $($main.Id) is protected, not closed"; return 0 }
         foreach ($p in $tree) { $cand[(Get-Key $p)] = $p }
         $first = @($main.Id)
     }
-    # Процессы других живых главных процессов приложения (второе окно, самостоятельный CLI) не трогаем.
+    # Processes of other living main processes of the app (a second window, a separate CLI) are not touched.
     $otherKeys = @{}
     foreach ($om in @(Get-AppMains $procs $App $orcaKeys)) {
         if ((Get-Key $om) -eq $MainKey) { continue }
@@ -316,23 +316,23 @@ function Invoke-AppCleanup($App, $MainKey, $Tracked) {
     foreach ($k in $Tracked.Keys) { if (-not $orcaKeys.ContainsKey($k) -and -not $otherKeys.ContainsKey($k)) { $cand[$k] = $byKey[$k] } }
     if ($cand.Count -eq 0) { return 0 }
     $vis = @(Get-VisibleWindowPids @($cand.Values | ForEach-Object { $_.Id }))
-    if ($vis.Count -gt 0) { Write-Log "$($App.Name): у процессов есть видимое окно — очистку отменяю"; return 0 }
+    if ($vis.Count -gt 0) { Write-Log "$($App.Name): the processes have a visible window, the cleaning is cancelled"; return 0 }
     $memberKeys = @{}
     foreach ($k in $cand.Keys) { if (Test-AppPath $cand[$k] $App) { $memberKeys[$k] = $true } }
     Invoke-Kill $App.Name $cand $first $memberKeys $orcaKeys
     return 1
 }
-# ---------- главный цикл ----------
-if ($LoadOnly) { return }   # для тестов: только загрузить функции
+# ---------- the main loop ----------
+if ($LoadOnly) { return }   # for tests: only load the functions
 $mutex = New-Object System.Threading.Mutex($false, $MutexName)
 $owned = $false
 try { $owned = $mutex.WaitOne(0) } catch [System.Threading.AbandonedMutexException] { $owned = $true }
-if (-not $owned) { Write-Log 'Сторож уже запущен — второй экземпляр выходит'; exit 0 }
+if (-not $owned) { Write-Log 'The watchdog runs already, the second copy goes out'; exit 0 }
 
 try {
-    Write-Log ("Сторож запущен (PID $PID, отсрочка $GraceSec с, проверка каждые $IntervalSec с, приложения: {0}{1})" -f `
-        $(if ($AppList.Count) { ($AppList | ForEach-Object { $_.Name }) -join ', ' } else { 'нет' }), $(if ($DryRun) { ', DryRun' } else { '' }))
-    # Состояние: Orca + каждое приложение.
+    Write-Log ("The watchdog is started (PID $PID, delay $GraceSec s, a check every $IntervalSec s, apps: {0}{1})" -f `
+        $(if ($AppList.Count) { ($AppList | ForEach-Object { $_.Name }) -join ', ' } else { 'none' }), $(if ($DryRun) { ', DryRun' } else { '' }))
+    # The state: Orca + every app.
     $orcaSt = @{ Tracked = @{}; Closed = $null; LastTrack = [datetime]::MinValue }
     $appSt = @{}
     foreach ($a in $AppList) { $appSt[$a.Name] = @{ Tracked = @{}; Shown = @{}; Closed = @{}; OrphanSince = $null; LastTrack = [datetime]::MinValue } }
@@ -349,10 +349,10 @@ try {
         $state = Get-OrcaState $procs
         $st = $orcaSt
         if ($state.Main.Count -gt 0) {
-            if ($st.Closed) { Write-Log 'Orca снова открыта — отсчёт сброшен' }
+            if ($st.Closed) { Write-Log 'Orca is open again, the countdown is reset' }
             $st.Closed = $null
             if (((Get-Date) - $st.LastTrack).TotalSeconds -ge $TrackEverySec) {
-                # Накапливаем: «сирота» уже не потомок службы, но остаётся в учёте, пока жив.
+                # Collected: an "orphan" is no longer a descendant of the service, but stays in the record while it is alive.
                 $next = @{}
                 foreach ($k in $st.Tracked.Keys) { if ($alive.ContainsKey($k)) { $next[$k] = $true } }
                 foreach ($d in (Get-Descendants $procs $state.Daemons)) { $next[(Get-Key $d)] = $true }
@@ -361,16 +361,16 @@ try {
         } elseif ($state.Daemons.Count -gt 0 -or $st.Tracked.Count -gt 0 -or @(Get-OrcaAll $procs).Count -gt 0) {
             if (-not $st.Closed) {
                 $st.Closed = Get-Date
-                Write-Log "Окно Orca не найдено — жду $GraceSec с перед очисткой"
+                Write-Log "No Orca window is found, waiting $GraceSec s before the cleaning"
             } elseif (((Get-Date) - $st.Closed).TotalSeconds -ge $GraceSec) {
-                $did = Invoke-Cleanup $st.Tracked     # сама убирает умерших из учёта
-                if ($did) { $st.Tracked = @{} }       # учёт сбрасываем, только если очистка прошла
+                $did = Invoke-Cleanup $st.Tracked     # takes the dead ones out of the record itself
+                if ($did) { $st.Tracked = @{} }       # the record is reset only if the cleaning took place
                 $st.Closed = $null
                 if ($did -and $ExitAfterCleanup) { $stop = $true }
             }
         } else { $st.Closed = $null }
 
-        # --- приложения ---
+        # --- apps ---
         if ($AppList.Count -gt 0 -and -not $stop) {
             $orcaKeys = Get-OrcaTreeKeys $procs $orcaSt.Tracked
             foreach ($a in $AppList) {
@@ -385,14 +385,14 @@ try {
                     $tree = Get-AppTree $procs $m $orcaKeys
                     $vis = @(Get-VisibleWindowPids @($tree | ForEach-Object { $_.Id }))
                     if ($vis.Count -gt 0) {
-                        if ($st.Closed.ContainsKey($k)) { Write-Log "$($a.Name): окно снова открыто — отсчёт сброшен"; $st.Closed.Remove($k) }
+                        if ($st.Closed.ContainsKey($k)) { Write-Log "$($a.Name): the window is open again, the countdown is reset"; $st.Closed.Remove($k) }
                         $st.Shown[$k] = $true
                         if ($doTrack -and -not (Test-Protected $m)) { foreach ($p in $tree) { $st.Tracked[(Get-Key $p)] = $true } }
                     } elseif ($st.Shown.ContainsKey($k)) {
-                        # Окно показывалось, а теперь его нет — крестик нажат, приложение ушло в фон.
+                        # The window was shown and now it is gone: the cross was pressed, the app went to the background.
                         if (-not $st.Closed.ContainsKey($k)) {
                             $st.Closed[$k] = Get-Date
-                            Write-Log "$($a.Name): окно закрыто, процесс PID $($m.Id) остался в фоне ($($tree.Count) процессов) — жду $GraceSec с"
+                            Write-Log "$($a.Name): the window is closed, the process PID $($m.Id) stayed in the background ($($tree.Count) processes), waiting $GraceSec s"
                         } elseif (((Get-Date) - $st.Closed[$k]).TotalSeconds -ge $GraceSec) {
                             $did = Invoke-AppCleanup $a $k $st.Tracked
                             $st.Closed.Remove($k); $st.Shown.Remove($k)
@@ -400,7 +400,7 @@ try {
                             if ($did -and $ExitAfterCleanup) { $stop = $true; break }
                         }
                     }
-                    # Окна ещё не было (запуск, значок у часов при автозапуске, программа без окна) — не трогаем.
+                    # There was no window yet (starting, an icon near the clock at autostart, a program without a window): not touched.
                 }
                 if ($stop) { break }
                 if ($doTrack) {
@@ -409,12 +409,12 @@ try {
                 }
                 foreach ($k in @($st.Shown.Keys)) { if (-not $aliveMain.ContainsKey($k)) { $st.Shown.Remove($k); $st.Closed.Remove($k) } }
 
-                # «Сироты»: главного окна больше нет (приложение вышло само), а его процессы остались.
+                # "Orphans": the main window is gone (the app went out by itself), but its processes stayed.
                 $live = @($st.Tracked.Keys | Where-Object { $alive.ContainsKey($_) -and -not $orcaKeys.ContainsKey($_) })
                 if ($st.Shown.Count -eq 0 -and $live.Count -gt 0) {
                     if (-not $st.OrphanSince) {
                         $st.OrphanSince = Get-Date
-                        Write-Log "$($a.Name): приложение закрылось, остались процессы ($($live.Count)) — жду $GraceSec с"
+                        Write-Log "$($a.Name): the app is closed, processes stayed ($($live.Count)), waiting $GraceSec s"
                     } elseif (((Get-Date) - $st.OrphanSince).TotalSeconds -ge $GraceSec) {
                         $did = Invoke-AppCleanup $a $null $st.Tracked
                         $st.OrphanSince = $null
@@ -430,7 +430,7 @@ try {
         if (-not $stop) { Start-Sleep -Seconds $IntervalSec }
     }
 } finally {
-    Write-Log 'Сторож остановлен'
+    Write-Log 'The watchdog is stopped'
     if ($owned) { try { $mutex.ReleaseMutex() } catch { } }
     $mutex.Dispose()
 }

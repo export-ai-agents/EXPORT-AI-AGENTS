@@ -1,48 +1,48 @@
-"""«Таблица-сравнение» -> HTML для чата Orca. Общая для всех ИИ (Claude, Codex, Gemini).
+"""A comparison table -> HTML for the Orca chat. The same for every AI (Claude, Codex, Gemini).
 
-Вид — сравнение, как в магазине: пункты стоят рядом по горизонтали (каждый — свой столбец),
-графы (Суть, Решение, Оценка ИИ, Почему, …) — строками сверху вниз, подписи — в серой колонке слева.
-Над каждым пунктом — цветная полоса по решению. Все клетки в рамке, между ними линии.
-Много пунктов — таблица прокручивается вбок, колонка подписей стоит на месте.
+The look is a comparison in a shop: the items stand side by side (a column each), the features
+(What it is, Decision, AI score, Why, …) go in rows, their names are in the grey column on the left.
+Above every item is a stripe in the colour of the decision. Many items: the table scrolls, the names stay.
 
-Данные: markdown-таблица (дешевле, ≈на 20% меньше токенов) или JSON (начинается с «{»).
-  Markdown — графы строками, пункты столбцами: «| Графа | 1. А | 2. Б |», ниже «| Суть | … | … |» и т. д.
-  Английские графы и решения из rules/tables.md («What it is», «Decision», «Do it») узнаются так же, слова остаются как написаны.
-  Перед таблицей можно «### Заголовок» и «**Вывод:** …», после — подпись. Подробно — rules/tables.md.
-Вне Orca (нет ORCA_CHAT_SCRATCH_DIR) печатает текст для ответа; --open — открыть в браузере,
---text — ещё и текст в Orca, --blocks — текст блоками по пункту.
-Запуск (лучше — один вызов, данные прямо в команде, «закрытый» heredoc с кавычками):
+The data: a markdown table (cheaper, ≈20% fewer tokens) or JSON (begins with "{").
+  Markdown: features in rows, items in columns: "| Feature | 1. A | 2. B |", below "| What it is | … | … |" and so on.
+  The words of rules/tables.md are recognised in English and in the language of the table (table_words.json).
+  Before the table there may be "### Title" and "**Conclusion:** …", after it a caption. More in rules/tables.md.
+Outside Orca (no ORCA_CHAT_SCRATCH_DIR) it prints a text for the answer; --open opens the browser,
+--text prints the text in Orca too, --blocks makes the text a block for each item.
+--flip turns the table: the items go in rows, the features in columns (the data stays the same; good for steps in order).
+Start (one call is best, the data stands in the command, a quoted heredoc):
   Bash:        python -I wide_table.py - <<'EOF'
-               { …JSON… } или markdown-таблица
+               { …JSON… } or a markdown table
                EOF
   PowerShell:  $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); @'
                { …JSON… }
                '@ | python -I wide_table.py -
-               (без этого PowerShell 5.1 заменит русские буквы на «?»)
-  Пути в данных — всегда через «/» (в Bash «\\» становится «\», а «\n» «\t» в пути портят текст).
-Запасной способ: python -I wide_table.py <данные.json>
-Пишет HTML в ORCA_CHAT_SCRATCH_DIR (иначе в папку out рядом) и печатает строку ::orca-visual.
+               (without it PowerShell 5.1 turns letters outside English into "?")
+  Write paths in the data with "/" (in Bash "\\" becomes "\", and "\n" "\t" in a path spoil the text).
+Another way: python -I wide_table.py <data.json>
+It writes the HTML to ORCA_CHAT_SCRATCH_DIR (or the folder out next to it) and prints the line ::orca-visual.
 
-Формат JSON (UTF-8, BOM тоже можно):
+The JSON (UTF-8, a BOM is fine):
 {
-  "title": "Заголовок", "meta": "необязательно: тема · дата",
-  "answer": "вывод ИИ одной строкой; **жирное** выделяется зелёным",
+  "title": "Title", "meta": "optional: topic · date",
+  "answer": "the conclusion of the AI in one line; **bold** becomes green",
   "rows": [
-    {"name": "Название", "desc": "суть одной строкой",
-     "verdict": "do|later|no|done|part" или любой текст,
-     "score": 1-5, "why": "почему такая оценка",
-     "fields": [["Было", "...", "was"], ["Станет", "...", "now"],
-                ["Экономия", 4, "bars"], ["Сложность", 1, "dots"],
-                ["Источник", "docs/costs", "src"], ["Где", "video.txt", "mono"],
-                ["Подпись", "обычный текст"]],
-     "note": "необязательно"}
+    {"name": "Name", "desc": "what it is, in one line",
+     "verdict": "do|later|no|done|part" or any text,
+     "score": 1-5, "why": "why this score",
+     "fields": [["Before", "...", "was"], ["After", "...", "now"],
+                ["Savings", 4, "bars"], ["Difficulty", 1, "dots"],
+                ["Source", "docs/costs", "src"], ["Where", "video.txt", "mono"],
+                ["Name of a feature", "plain text"]],
+     "note": "optional"}
   ],
-  "foot": "необязательно: как оценивал"
+  "foot": "optional: how it was scored"
 }
-Порядок строк-граф: Суть, Решение, Оценка ИИ, Почему, затем подписи из fields (в порядке
-первого появления), затем Заметка. У пункта нет графы — в клетке «—».
-Виды графы: was (красный), now (зелёный), bars (1-5 полосок), dots (1-3 точки),
-src (рамка-ссылка), mono (моноширинный), без вида — обычный текст. Пусто/None -> «—».
+The order of the rows: What it is, Decision, AI score, Why, then the names from fields (as they
+first appear), then Note. An item has no such feature: "—" in the cell.
+Kinds of a feature: was (red), now (green), bars (1-5 bars), dots (1-3 dots),
+src (a framed link), mono (fixed width), no kind — plain text. Empty/None -> "—".
 """
 import html
 import json
@@ -52,19 +52,21 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # под python -I папка скрипта не в пути
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # python -I leaves the folder of the script out of the path
+import table_words  # noqa: E402  words in the language of the person
+from table_words import say  # noqa: E402
 try:
-    import table_theme  # вид, который выбрал человек (table_theme.json)
-except ImportError:  # программу скопировали отдельно — прежний вид
+    import table_theme  # the look the person chose (table_theme.json)
+except ImportError:  # the program was copied without it: the plain look
     table_theme = None
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.stderr.reconfigure(encoding="utf-8")
 
-VERDICTS = {  # код: (текст, класс метки, цвет полосы)
-    "do": ("Делать", "p-do", "#16a34a"), "later": ("Позже", "p-later", "#f59e0b"),
-    "no": ("Не нужно", "p-no", "#94a3b8"), "done": ("Сделано", "p-do", "#16a34a"),
-    "part": ("Частично", "p-later", "#f59e0b"),
+VERDICTS = {  # code: (word, class of the mark, colour of the stripe)
+    "do": ("Do it", "p-do", "#16a34a"), "later": ("Later (decision)", "p-later", "#f59e0b"),
+    "no": ("Not needed", "p-no", "#94a3b8"), "done": ("Done (decision)", "p-do", "#16a34a"),
+    "part": ("Partly", "p-later", "#f59e0b"),
 }
 ANY = ("p-any", "#3b82f6")
 NO_STRIP = "var(--border,#ddd)"
@@ -83,7 +85,7 @@ thead .lab{border-top-color:transparent;background:var(--muted,#f7f7f7)}
 .id{font-family:var(--font-mono,monospace);font-weight:800;color:var(--muted-foreground,#888);margin-right:6px}.n{font-weight:700;font-size:13px}
 .off{opacity:.5}
 .mut{color:var(--muted-foreground,#888)}.was{color:#dc2626}.now{color:#16a34a;font-weight:600}
-.mono{font-family:var(--font-mono,monospace);font-size:11px;color:var(--muted-foreground,#777);overflow-wrap:anywhere}
+.mono{font-family:var(--font-mono,monospace);font-size:11px;color:var(--muted-foreground,#777);overflow-wrap:anywhere;cursor:copy}.mono:hover{text-decoration:underline}
 .src{font-size:11px;border:1px solid var(--border,#ddd);border-radius:4px;padding:0 5px;color:#3b82f6}
 .bars{display:inline-flex;gap:2px;vertical-align:middle}.bars i{width:4px;height:10px;border-radius:1px;background:var(--border,#ccc)}
 .bars i.on{background:var(--foreground,#171717)}.bars.gr i.on{background:#16a34a}
@@ -91,7 +93,19 @@ thead .lab{border-top-color:transparent;background:var(--muted,#f7f7f7)}
 .dots{letter-spacing:2px;font-size:10px;white-space:nowrap}.dots s{text-decoration:none;color:var(--border,#ccc)}
 .pill{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;white-space:nowrap}
 .p-do{background:#16a34a22;color:#16a34a}.p-later{background:#f59e0b22;color:#d97706}.p-no{background:#64748b22;color:#64748b}.p-any{background:#3b82f622;color:#3b82f6}
+.flip tbody .lab{width:130px;min-width:130px;max-width:150px;font-size:13px;text-transform:none;letter-spacing:0;color:inherit;border-left:4px solid var(--border,#ddd)}
+.flip thead .lab{width:130px;min-width:130px}.flip thead th{border-top-width:0}.flip thead .lab::before{content:none}
 .foot{font-size:11px;color:var(--muted-foreground,#888);padding:6px 2px 0}"""
+# A click on a path in a cell copies it. Orca opens no files from a picture (only http), file_links() prints the links.
+COPY = """<script>document.addEventListener('click',function(e){var m=e.target.closest&&e.target.closest('.mono');if(!m)return;
+var t=m.dataset.t||m.textContent,a=document.createElement('textarea');m.dataset.t=t;a.value=t;document.body.appendChild(a);a.select();
+var ok=document.execCommand('copy');a.remove();m.textContent=ok?__DONE__:__FAILED__;setTimeout(function(){m.textContent=t},1200)})</script>"""
+
+
+def copy_script(lang):
+    def quoted(key):
+        return json.dumps(say(lang, key), ensure_ascii=False).replace("<", "\\u003c")
+    return COPY.replace("__DONE__", quoted("Copied")).replace("__FAILED__", quoted("Did not work: select it and press Ctrl+C"))
 
 DASH = '<span class="mut">—</span>'
 
@@ -106,15 +120,15 @@ def is_empty(v):
 
 def level(v, top):
     try:
-        return max(0, min(top, int(float(v) + 0.5)))  # 2,5 → 3: round() округлил бы до чётного
+        return max(0, min(top, int(float(v) + 0.5)))  # 2.5 → 3: round() would go to the even number
     except (TypeError, ValueError, OverflowError):
-        raise SystemExit(f"Ошибка: ждал число 0–{top}, получил {v!r}")
+        raise SystemExit(f"Error: expected a number 0–{top}, got {v!r}")
 
 
-def score_text(v, words=None):
-    """Оценка цифрами — как поставили: 4,5, а не округлённые 5. В английской таблице — 4.5."""
+def score_text(v, lang="en"):
+    """The score as it was given: 4.5, not a rounded 5. Every language but English writes 4,5."""
     level(v, 5)
-    return f"{max(0.0, min(5.0, float(v))):.1f}".replace(".0", "").replace(".", "." if words else ",")
+    return f"{max(0.0, min(5.0, float(v))):.1f}".replace(".0", "").replace(".", "." if lang in ("en", table_words.KEYS) else ",")
 
 
 def bars(v, green=False):
@@ -137,7 +151,7 @@ def cell(value, kind, off):
         return dots(value)
     if kind == "was":
         return f'<span class="was">{esc(value)}</span>'
-    if kind == "now":  # у пункта «Не нужно» зелёный вводил бы в заблуждение
+    if kind == "now":  # green would mislead on an item that is not needed
         return f'<span class="{"mut" if off else "now"}">{esc(value)}</span>'
     if kind == "src":
         return f'<span class="src">{esc(value)}</span>'
@@ -152,50 +166,56 @@ def verdict_style(verdict):
     return (str(verdict),) + ANY
 
 
-def words_of(data):
-    """Слова английской таблицы: {русское слово программы: слово на странице}. У русской таблицы пусто."""
-    words = data.get("words")
-    return words if isinstance(words, dict) else {}
+def language_of(data):
+    """The language of a markdown table is found while it is read; JSON tells it by its texts."""
+    return data.get("lang") or table_words.language(table_words.texts(data))
+
+
+def word(data, key):
+    """A word of the page: as the person wrote it in the table, otherwise in the language of the table."""
+    named = data.get("named")
+    return named[key] if isinstance(named, dict) and key in named else say(language_of(data), key)
 
 
 def title_of(data):
     t = data.get("title")
-    return words_of(data).get("Таблица", "Таблица") if is_empty(t) else str(t)
+    return word(data, "Table") if is_empty(t) else str(t)
 
 
-def verdict_text(r):
-    """Решение словами: у английской таблицы — как написал человек."""
-    return str(r.get("said") or verdict_style(r["verdict"])[0])
+def verdict_text(r, lang="en"):
+    """The decision in words: as the person wrote it, if they did."""
+    return str(r.get("said") or say(lang, verdict_style(r["verdict"])[0]))
 
 
-def collect(rows, words=None):
-    """Проверяет пункты и раскладывает их графы: [(подпись, {№ пункта: html})], виды, есть ли оценка."""
-    std = {k: {} for k in ("Суть", "Решение", "Оценка ИИ", "Почему")}
+def collect(rows, data):
+    """Checks the items and sorts their features: [(name, {number of the item: html})], kinds, is there a score."""
+    lang = language_of(data)
+    std = {k: {} for k in ("In short", "Decision", "AI rating", "Why")}
     extra, order, notes, kinds, strips = {}, [], {}, set(), []
     for i, r in enumerate(rows):
         if not isinstance(r, dict):
-            raise SystemExit(f"Ошибка: пункт {i + 1} должен быть объектом {{ ... }}, а не {r!r}")
+            raise SystemExit(f"Error: item {i + 1} must be an object {{ ... }}, not {r!r}")
         off = r.get("verdict") == "no"
         strip = NO_STRIP
         if not is_empty(r.get("desc")):
-            std["Суть"][i] = esc(r["desc"])
+            std["In short"][i] = esc(r["desc"])
         if not is_empty(r.get("verdict")):
             _, cls, strip = verdict_style(r["verdict"])
-            std["Решение"][i] = f'<span class="pill {cls}">{esc(verdict_text(r))}</span>'
+            std["Decision"][i] = f'<span class="pill {cls}">{esc(verdict_text(r, lang))}</span>'
         if not is_empty(r.get("score")):
-            std["Оценка ИИ"][i] = f'{bars(r["score"], green=True)}<span class="sc">{score_text(r["score"], words)}/5</span>'
+            std["AI rating"][i] = f'{bars(r["score"], green=True)}<span class="sc">{score_text(r["score"], lang)}/5</span>'
         if not is_empty(r.get("why")):
-            std["Почему"][i] = esc(r["why"])
+            std["Why"][i] = esc(r["why"])
         strips.append(strip)
         fields = r.get("fields") or []
         if not isinstance(fields, list):
-            raise SystemExit(f"Ошибка: fields в пункте {i + 1} должен быть списком")
+            raise SystemExit(f"Error: fields of item {i + 1} must be a list")
         for f in fields:
             if not isinstance(f, (list, tuple)) or len(f) < 2:
-                raise SystemExit(f"Ошибка: графа в пункте {i + 1} должна быть [подпись, значение, вид]: {f!r}")
+                raise SystemExit(f"Error: a feature of item {i + 1} must be [name, value, kind]: {f!r}")
             kind = f[2] if len(f) > 2 else ""
             if not isinstance(kind, str):
-                raise SystemExit(f"Ошибка: вид графы в пункте {i + 1} должен быть словом (was, now, bars…): {kind!r}")
+                raise SystemExit(f"Error: the kind of a feature of item {i + 1} must be a word (was, now, bars…): {kind!r}")
             label = str(f[0])
             if label not in extra:
                 extra[label] = {}
@@ -204,63 +224,70 @@ def collect(rows, words=None):
             extra[label][i] = cell(f[1], kind, off)
         if not is_empty(r.get("note")):
             notes[i] = f'<span class="mut">{esc(r["note"])}</span>'
-    said = (words or {}).get
-    lines = [(said(k, k), v) for k, v in std.items() if v] + [(k, extra[k]) for k in order]
+    lines = [(word(data, k), v) for k, v in std.items() if v] + [(k, extra[k]) for k in order]
     if notes:
-        lines.append((said("Заметка", "Заметка"), notes))
-    return lines, kinds, bool(std["Оценка ИИ"]), strips
+        lines.append((word(data, "Note"), notes))
+    return lines, kinds, bool(std["AI rating"]), strips
 
 
-def render(data):
+def render(data, flip=False):
     if not isinstance(data, dict):
-        raise SystemExit("Ошибка: JSON должен быть объектом { ... }")
+        raise SystemExit("Error: the JSON must be an object { ... }")
     rows = data.get("rows") or []
     if not isinstance(rows, list) or not rows:
-        raise SystemExit("Ошибка: в JSON нет списка rows")
-    words = words_of(data)
-    lines, kinds, has_score, strips = collect(rows, words)
+        raise SystemExit("Error: the JSON has no list rows")
+    lang = language_of(data)
+    lines, kinds, has_score, strips = collect(rows, data)
     offs = [isinstance(r, dict) and r.get("verdict") == "no" for r in rows]
 
     def td(i, inner):
         return f'<td{" class=off" if offs[i] else ""}>{inner}</td>'
 
+    def name_of(i):
+        return f'<span class="id">{i + 1}</span><span class="n">{esc(rows[i].get("name", "")) or DASH}</span>'
+
     head = "".join(
-        f'<th{" class=off" if offs[i] else ""} style="border-top-color:{strips[i]}">'
-        f'<span class="id">{i + 1}</span><span class="n">{esc(r.get("name", "")) or DASH}</span></th>'
-        for i, r in enumerate(rows))
+        f'<th{" class=off" if offs[i] else ""} style="border-top-color:{strips[i]}">{name_of(i)}</th>'
+        for i in range(len(rows)))
     body = "".join(
         f'<tr><th class="lab">{esc(label)}</th>{"".join(td(i, vals.get(i, DASH)) for i in range(len(rows)))}</tr>'
         for label, vals in lines)
-    table = (f'<div class="scroll"><table><thead><tr><th class="lab"></th>{head}</tr></thead>'
+    if flip:  # the same cells, an item is a row; the colour of the decision is a stripe on the left
+        head = "".join(f'<th>{esc(label)}</th>' for label, _ in lines)
+        body = "".join(
+            f'<tr><th class="lab" style="border-left-color:{strips[i]}">'
+            f'{"<div class=off>" if offs[i] else "<div>"}{name_of(i)}</div></th>'
+            f'{"".join(td(i, vals.get(i, DASH)) for _, vals in lines)}</tr>' for i in range(len(rows)))
+    table = (f'<div class="scroll{" flip" if flip else ""}"><table><thead><tr><th class="lab"></th>{head}</tr></thead>'
              f'<tbody>{body}</tbody></table></div>')
 
     ans = ""
     if not is_empty(data.get("answer")):
         a = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", esc(data["answer"]))
-        ans = f'<div class="ans"><span class="ai">{esc(words.get("ИИ", "ИИ"))}</span>{a}</div>'
+        ans = f'<div class="ans"><span class="ai">{esc(say(lang, "AI"))}</span>{a}</div>'
     foot = data.get("foot") or ""
     if not foot:
-        parts = ["Оценка ИИ — от 1 до 5"] if has_score else []
+        parts = ["AI rating: from 1 to 5"] if has_score else []
         if "bars" in kinds:
-            parts.append("чёрные полоски — 1–5")
+            parts.append("black bars — 1–5")
         if "dots" in kinds:
-            parts.append("● мало · ●●● много")
+            parts.append("● little · ●●● a lot")
         if any(isinstance(r, dict) and not is_empty(r.get("verdict")) for r in rows):
-            parts.append("полоса над пунктом — решение")
-        foot = " · ".join(words.get(p, p) for p in parts) + "." if parts else ""
+            parts.append("the stripe to the left of an item — the decision" if flip else "the stripe above an item — the decision")
+        foot = " · ".join(say(lang, p) for p in parts) + "." if parts else ""
     meta = f'<div class="meta">{esc(data["meta"])}</div>' if not is_empty(data.get("meta")) else ""
-    foot_html = f'<div class="foot">{esc(foot)}</div>' if foot else ""  # без вложенных f-строк: Python до 3.12
+    foot_html = f'<div class="foot">{esc(foot)}</div>' if foot else ""  # no nested f-strings: Python before 3.12
     return (f'<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
-            f'<style>{CSS}{table_theme.current_css("wide") if table_theme else ""}</style></head><body>{meta}<h3>{esc(title_of(data))}</h3>'
-            f'{ans}{table}{foot_html}</body></html>')
+            f'<style>{CSS}{table_theme.current_css("wide", lang) if table_theme else ""}</style></head><body>{meta}<h3>{esc(title_of(data))}</h3>'
+            f'{ans}{table}{foot_html}{copy_script(lang) if "mono" in kinds else ""}</body></html>')
 
 
-# Диск — одна заглавная буква, не часть слова («A:», но не «Note:»), потом путь и управляющий знак.
+# A drive is one capital letter that is not part of a word ("A:", but not "Note:"), then a path and a control sign.
 BROKEN_PATH = re.compile(r"(?<![A-Za-z])[A-Z]:(?:\\[^\s\"]*)?[\t\r\b\f\n]")
 
 
 def path_broken(obj):
-    """True, если в строке похоже путь Windows, где «\\n» «\\t» «\\b» превратились в управляющие знаки."""
+    """True if a text looks like a Windows path where "\\n", "\\t" or "\\b" turned into control signs."""
     if isinstance(obj, str):
         return bool(BROKEN_PATH.search(obj))
     if isinstance(obj, dict):
@@ -270,21 +297,35 @@ def path_broken(obj):
     return False
 
 
-# ---------- Ввод markdown: та же таблица, что ИИ написал бы в ответ (графы строками, пункты столбцами) ----------
-MD_VERDICTS = {"делать": "do", "позже": "later", "не нужно": "no", "не делать": "no", "сделано": "done",
-               "готово": "done", "частично": "part"}
-# Английская таблица из rules/tables.md: слова узнаются, а на странице остаются такими, как их написали.
-EN_VERDICTS = {"do it": "do", "do": "do", "later": "later", "not needed": "no", "do not do": "no", "don't do": "no", "don't do it": "no",
-               "done": "done", "partly": "part", "partially": "part"}
-EN_LABELS = {"what it is": "Суть", "decision": "Решение", "status": "Решение", "ai score": "Оценка ИИ", "ai score (1–5)": "Оценка ИИ",
-             "ai score (1-5)": "Оценка ИИ", "score": "Оценка ИИ", "why": "Почему", "note": "Заметка", "before": "Было", "after": "Станет", "source": "Источник"}
-EN_WORDS = {"Таблица": "Table", "Вывод": "Conclusion", "Графа": "Feature", "ИИ": "AI", "Оценка ИИ — от 1 до 5": "AI score — from 1 to 5",
-            "чёрные полоски — 1–5": "black bars — 1–5", "● мало · ●●● много": "● little · ●●● a lot", "полоса над пунктом — решение": "the stripe above an item — the decision"}
+# ---------- Markdown input: the same table the AI would write into an answer (features in rows, items in columns) ----------
+LABELS = ("In short", "Decision", "AI rating", "Why", "Note", "Before", "After (will be)", "Source")
+
+
+def known_words(lang):
+    """What is recognised in a table of this language: (names of features, decisions), both {word: meaning}.
+
+    English words are only text in a table with Cyrillic headings; a table with Latin letters may keep the English words of rules/tables.md."""
+    langs = {"en": ("en",), "ru": ("ru",)}.get(lang, ("ru", lang) if lang in table_words.CYRILLIC_LANGUAGES else ("en", lang))
+    labels, verdicts = {}, {}
+    for one in langs:
+        labels.update({say(one, key).lower(): key for key in LABELS})
+        verdicts.update({say(one, name).lower(): code for code, (name, _, _) in VERDICTS.items()})
+        for alias, meaning in table_words.DATA["aliases"].get(one, {}).items():
+            (verdicts if meaning in VERDICTS else labels)[alias] = meaning
+    return labels, verdicts
+
+
+def out_of(lang):
+    """How "4 of 5" is written: "/", the word of the language and "of" in a table with Latin letters."""
+    words = ["/", say(lang, "of (score)")] + ([] if lang in table_words.CYRILLIC_LANGUAGES else ["(?:out )?of"])
+    return "(?:" + "|".join(words) + ")"
+
+
 EMOJI = {"do": "🟢", "done": "🟢", "later": "🟡", "part": "🟡", "no": "⚪"}
 
 
 def md_cells(line):
-    """Клетки строки «| a | b |»; «\\|» внутри клетки — обычная черта."""
+    """The cells of "| a | b |"; "\\|" inside a cell is a plain bar."""
     s = line.strip()
     s = s[1:] if s.startswith("|") else s
     s = s[:-1] if s.endswith("|") and not s.endswith("\\|") else s
@@ -296,20 +337,11 @@ def md_plain(v):
 
 
 def md_verdict_words(v):
-    return re.sub(r"^[^\wА-Яа-яЁё]+|[^\wА-Яа-яЁё]+$", "", md_plain(v)).strip()  # убрать 🟢, скобки, точку
+    return re.sub(r"^\W+|\W+$", "", md_plain(v)).strip()  # without 🟢, brackets, a full stop
 
 
-def en_verdict(v):
-    return EN_VERDICTS.get(md_verdict_words(v).lower().replace("’", "'"))
-
-
-def md_verdict(v):
-    t = md_verdict_words(v)
-    return MD_VERDICTS.get(t.lower()) or t or None
-
-
-def md_score(v, english=False):
-    m = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:/|из" + ("|(?:out )?of" if english else "") + r")\s*5", v)
+def md_score(v, lang="en"):
+    m = re.search(r"(\d+(?:[.,]\d+)?)\s*" + out_of(lang) + r"\s*5", v)
     if m:
         return float(m.group(1).replace(",", "."))
     if re.search(r"[▮■★⭐]", v):
@@ -318,30 +350,28 @@ def md_score(v, english=False):
     return float(m.group().replace(",", ".")) if m else None
 
 
-def md_field(label, v, low=None, english=False):
-    """[подпись, значение, вид] по виду значения: ▮▮▯ — полоски, ●○ — точки, `x` — путь."""
-    low = low or label.lower()
+def md_field(label, v, key="", lang="en"):
+    """[name, value, kind] by the look of the value: ▮▮▯ — bars, ●○ — dots, `x` — a path."""
+    kind = {"Before": "was", "After (will be)": "now"}.get(key, "")
     if is_empty(v):
-        return [label, None, "was" if low == "было" else "now" if low == "станет" else ""]
-    if low == "было":
-        return [label, md_plain(v), "was"]
-    if low == "станет":
-        return [label, md_plain(v), "now"]
-    if re.fullmatch(r"[▮▯■□]+(\s*\d+(?:[.,]\d+)?\s*(/|из" + ("|(out )?of" if english else "") + r")\s*5)?", v):
+        return [label, None, kind]
+    if kind:
+        return [label, md_plain(v), kind]
+    if re.fullmatch(r"[▮▯■□]+(\s*\d+(?:[.,]\d+)?\s*" + out_of(lang) + r"\s*5)?", v):
         return [label, len(re.findall(r"[▮■]", v)), "bars"]
     if re.fullmatch(r"[●○]+", v):
         return [label, v.count("●"), "dots"]
     if re.fullmatch(r"`[^`]+`", v):
         return [label, v[1:-1], "mono"]
-    if low == "источник":
+    if key == "Source":
         return [label, md_plain(v), "src"]
     return [label, md_plain(v), ""]
 
 
 def parse_markdown(text):
     title = answer = None
-    words = {}
     table, after = [], []
+    conclusion = r"^\*\*(?:" + "|".join(re.escape(w) for w in ["Conclusion", *table_words.DATA["words"].get("Conclusion", [])]) + r"):?\*\*:?"
     for line in text.splitlines():
         s = line.strip()
         if s.startswith("|"):
@@ -350,54 +380,59 @@ def parse_markdown(text):
             after.append(s)
         elif not table and re.match(r"^#{1,6}\s+\S", s) and title is None:
             title = re.sub(r"^#{1,6}\s+", "", s)
-        elif not table and re.match(r"^\*\*(Вывод|Conclusion):?\*\*:?", s) and answer is None:
-            answer = re.sub(r"^\*\*(Вывод|Conclusion):?\*\*:?\s*", "", s)
+        elif not table and re.match(conclusion, s) and answer is None:
+            answer = re.sub(conclusion + r"\s*", "", s)
             answer = answer[:1].upper() + answer[1:]
-    # Вторая строка — разделитель и с одной чертой («|:-:|»); ниже одна черта в клетке значит «пусто».
+    # The second line is a divider even with one dash ("|:-:|"); lower down one dash in a cell means "empty".
     table = [r for i, r in enumerate(table) if not all(re.fullmatch(r":?-+:?" if i == 1 else r":?-{2,}:?", c) for c in md_cells(r))]
     if len(table) < 2:
-        raise SystemExit("Ошибка: нет таблицы — нужна строка «| Графа | 1. Пункт | … |» и строки граф ниже")
+        raise SystemExit("Error: no table. It needs a line \"| Feature | 1. Item | … |\" and lines of features below")
     names = [re.sub(r"^\d+[.)]\s*", "", md_plain(c)) for c in md_cells(table[0])[1:]]
     n = len(names)
     rows = [{"name": nm, "fields": []} for nm in names]
     warn, lost = [], []
     heads = [md_plain(md_cells(line)[0]).rstrip(":").strip() for line in table]
-    # В таблице с русскими графами английские слова — обычный текст, вид прежний.
-    chosen = [c for h, line in zip(heads[1:], table[1:]) if EN_LABELS.get(h.lower()) == "Решение" for c in md_cells(line)]
-    english = not re.search("[А-Яа-яЁё]", "".join(heads + chosen))
-    known = {EN_LABELS[h.lower()]: h for h in heads[1:] if h.lower() in EN_LABELS} if english else {}
-    if known or not re.search("[А-Яа-яЁё]", text):  # свои графы без единой русской буквы — тоже не русская таблица
-        words = {**EN_WORDS, **known, "Графа": heads[0] or EN_WORDS["Графа"]}
+    # The headings and the decisions tell the language, the names of the items do not.
+    latin = known_words(table_words.language(""))[0]
+    chosen = [c for h, line in zip(heads[1:], table[1:]) if latin.get(h.lower()) == "Decision" for c in md_cells(line)]
+    basis = "\n".join(heads + chosen)
+    if not table_words.CYRILLIC.search(basis) and not any(h.lower() in latin for h in heads[1:]):
+        basis = text  # only features of their own: the whole text tells
+    lang = table_words.language(basis)
+    russian = lang in table_words.CYRILLIC_LANGUAGES
+    labels, verdicts = known_words(lang)
+    named = {} if russian else {**{labels[h.lower()]: h for h in heads[1:] if h.lower() in labels}, **({"Feature": heads[0]} if heads[0] else {})}
     for line in table[1:]:
         cells = md_cells(line)
         label = md_plain(cells[0]).rstrip(":").strip()
-        low = (EN_LABELS.get(label.lower(), label) if english else label).lower()
+        key = labels.get(label.lower(), "")
         if len(cells) - 1 > n and any(c.strip() for c in cells[n + 1:]):
             warn.append(label)
         vals = (cells[1:] + [""] * n)[:n]
         for r, v in zip(rows, vals):
-            if low == "суть":
+            if key == "In short":
                 r["desc"] = None if is_empty(v) else md_plain(v)
-            elif low in ("решение", "статус"):
-                code = en_verdict(v) if english else None
-                r["verdict"] = None if is_empty(v) else code or md_verdict(v)
-                r["said"] = md_verdict_words(v) if code else None  # «Status» ниже «Decision» заменяет и слова
-            elif low in ("оценка", "оценка ии", "оценка ии (1–5)", "оценка ии (1-5)"):
-                r["score"] = None if is_empty(v) else md_score(v, english)
+            elif key == "Decision":
+                written = md_verdict_words(v)
+                code = verdicts.get(written.lower().replace("’", "'"))
+                r["verdict"] = None if is_empty(v) else code or written or None
+                r["said"] = written if code and not russian else None  # "Status" below "Decision" replaces the words too
+            elif key == "AI rating":
+                r["score"] = None if is_empty(v) else md_score(v, lang)
                 if r["score"] is None and not is_empty(v):
                     lost.append(v)
-            elif low == "почему":
+            elif key == "Why":
                 r["why"] = None if is_empty(v) else md_plain(v)
-            elif low == "заметка":
+            elif key == "Note":
                 r["note"] = None if is_empty(v) else md_plain(v)
             else:
-                r["fields"].append(md_field(label, v, low, english))
+                r["fields"].append(md_field(label, v, key, lang))
     if warn:
-        print(f"ВНИМАНИЕ: в графах {', '.join(warn)} клеток больше, чем пунктов — лишнее отброшено. "
-              "Черту «|» внутри клетки пиши как «\\|».")
+        print(f"WARNING: more cells than items in {', '.join(warn)}, the rest is left out. "
+              "Write a bar \"|\" inside a cell as \"\\|\".")
     if lost:
-        print(f"ВНИМАНИЕ: оценка не показана, нужно число от 0 до 5: {', '.join(lost)}.")
-    return {"title": title, "answer": answer, "rows": rows, "foot": " ".join(after) or None, "words": words}
+        print(f"WARNING: the score is not shown, it must be a number from 0 to 5: {', '.join(lost)}.")
+    return {"title": title, "answer": answer, "rows": rows, "foot": " ".join(after) or None, "lang": lang, "named": named}
 
 
 def parse_json(text, src):
@@ -406,19 +441,19 @@ def parse_json(text, src):
         try:
             return json.loads(text)
         except json.JSONDecodeError as e:
-            # Инструмент Bash превращает «\\» в «\»: путь «Диск:\Claude» приходит как недопустимый «\C».
-            # Удваиваем только недопустимые одиночные «\» (\C, \Т, \users) и пробуем ещё раз.
+            # The Bash tool turns "\\" into "\": a path "Drive:\Claude" arrives as the invalid "\C".
+            # Only the invalid single "\" are doubled (\C, \users), then it is read once more.
             if "Invalid \\escape" not in str(e) and "Invalid \\uXXXX escape" not in str(e):
                 raise
             fixed = True
             return json.loads(re.sub(r"\\(u[0-9a-fA-F]{4}|.)", lambda m: m.group(0) if m.group(1)[0] in '"\\/bfnrt'
                                      or len(m.group(1)) == 5 else "\\\\" + m.group(1), text, flags=re.S))
     except json.JSONDecodeError as e:
-        hint = " (место — после исправления одиночных «\\»)" if fixed else ""
-        raise SystemExit(f"Ошибка: {src} — не JSON в UTF-8 ({e}){hint}. Пути пиши через «/».")
+        hint = " (the place is counted after single \"\\\" were mended)" if fixed else ""
+        raise SystemExit(f"Error: {src} is not JSON in UTF-8 ({e}){hint}. Write paths with \"/\".")
 
 
-# ---------- Вывод текстом: для Codex, Claude Code, Telegram — где нет картинок Orca ----------
+# ---------- Text output: for Codex, Claude Code, a messenger, where Orca pictures are not shown ----------
 def md_value(value, kind):
     if is_empty(value):
         return "—"
@@ -433,112 +468,137 @@ def md_value(value, kind):
     return str(value)
 
 
-def text_lines(r, words=None):
-    """Пары (графа, значение) пункта — в том же порядке, что и в картинке."""
-    out = [("Суть", r.get("desc"))]
+def text_lines(r, lang="en"):
+    """Pairs (feature, value) of an item, in the order of the picture."""
+    out = [("In short", r.get("desc"))]
     v = r.get("verdict")
     if not is_empty(v):
-        out.append(("Решение", f"{EMOJI.get(str(v), '🔵')} {verdict_text(r)}"))
+        out.append(("Decision", f"{EMOJI.get(str(v), '🔵')} {verdict_text(r, lang)}"))
     if not is_empty(r.get("score")):
         k = level(r["score"], 5)
-        out.append(("Оценка ИИ", f"{'▮' * k}{'▯' * (5 - k)} {score_text(r['score'], words)}/5"))
-    out.append(("Почему", r.get("why")))
+        out.append(("AI rating", f"{'▮' * k}{'▯' * (5 - k)} {score_text(r['score'], lang)}/5"))
+    out.append(("Why", r.get("why")))
     for f in r.get("fields") or []:
-        out.append((str(f[0]), md_value(f[1], f[2] if len(f) > 2 else "")))
-    out.append(("Заметка", r.get("note")))
+        out.append((OWN + str(f[0]), md_value(f[1], f[2] if len(f) > 2 else "")))
+    out.append(("Note", r.get("note")))
     return [(k, "—" if is_empty(v) else str(v)) for k, v in out]
 
 
-def to_text(data, blocks=False):
-    rows = [r for r in data["rows"] if isinstance(r, dict)]
-    words = words_of(data)
+OWN = "\0"  # marks a feature the person named: it is shown as written, even if it reads like a word of the program
 
-    def say(k):
-        return words.get(k, k)
-    per = [dict(text_lines(r, words)) for r in rows]
-    fixed_top, fixed_end = ["Суть", "Решение", "Оценка ИИ", "Почему"], ["Заметка"]
-    labels = list(fixed_top)  # порядок как в картинке: основные графы, свои графы, «Заметка»
+
+def to_text(data, blocks=False, flip=False):
+    rows = [r for r in data["rows"] if isinstance(r, dict)]
+    lang = language_of(data)
+
+    def name(k):
+        return k[1:] if k.startswith(OWN) else word(data, k)
+    per = [dict(text_lines(r, lang)) for r in rows]
+    fixed_top, fixed_end = ["In short", "Decision", "AI rating", "Why"], ["Note"]
+    labels = list(fixed_top)  # the order of the picture: the main features, their own, the note
     for p in per:
         labels += [k for k in p if k not in labels and k not in fixed_end]
     labels += fixed_end
-    labels = [k for k in labels if any(p.get(k, "—") != "—" for p in per)]  # пустые графы не показываем
+    labels = [k for k in labels if any(p.get(k, "—") != "—" for p in per)]  # empty features are not shown
     head = [f"### {title_of(data)}"]
     if not is_empty(data.get("answer")):
-        head.append(f"**{say('Вывод')}:** {data['answer']}")
+        head.append(f"**{name('Conclusion')}:** {data['answer']}")
     cellx = lambda s: str(s).replace("|", "\\|").replace("\n", " ")
-    if blocks or len(rows) > 5:  # больше 5 пунктов не влезают в ширину — каждый пункт блоком
+    if flip and not blocks and len(labels) <= 5:
+        body = [f"| {name('Item')} | " + " | ".join(cellx(name(k)) for k in labels) + " |", "|---" * (len(labels) + 1) + "|"]
+        body += [f"| {i}. {cellx(r.get('name', '—'))} | " + " | ".join(cellx(p.get(k, "—")) for k in labels) + " |"
+                 for i, (r, p) in enumerate(zip(rows, per), 1)]
+    elif flip or blocks or len(rows) > 5:  # more than 5 items do not fit the width: a block for each
         body = []
         for i, (r, p) in enumerate(zip(rows, per), 1):
-            top = " · ".join(x for x in (p.get("Решение", "—"), say("ИИ") + " " + p["Оценка ИИ"] if "Оценка ИИ" in p else "—") if x != "—")
+            top = " · ".join(x for x in (p.get("Decision", "—"), name("AI") + " " + p["AI rating"] if "AI rating" in p else "—") if x != "—")
             body.append(f"**{i}. {r.get('name', '—')}**" + (f" — {top}" if top else ""))
-            body += [f"- {say(k)}: {p.get(k, '—')}" for k in labels if k not in ("Решение", "Оценка ИИ") and p.get(k, "—") != "—"]
+            body += [f"- {name(k)}: {p.get(k, '—')}" for k in labels if k not in ("Decision", "AI rating") and p.get(k, "—") != "—"]
             body.append("")
     else:
-        body = [f"| {say('Графа')} | " + " | ".join(f"{i}. {cellx(r.get('name', '—'))}" for i, r in enumerate(rows, 1)) + " |",
+        body = [f"| {name('Feature')} | " + " | ".join(f"{i}. {cellx(r.get('name', '—'))}" for i, r in enumerate(rows, 1)) + " |",
                 "|---" * (len(rows) + 1) + "|"]
-        body += [f"| {say(k)} | " + " | ".join(cellx(p.get(k, "—")) for p in per) + " |" for k in labels]
+        body += [f"| {name(k)} | " + " | ".join(cellx(p.get(k, "—")) for p in per) + " |" for k in labels]
     foot = [str(data["foot"])] if not is_empty(data.get("foot")) else []
     return "\n".join(head + [""] + body + ([""] + foot if foot else [])).strip()
 
 
+def file_links(data):
+    """Links to the files named in cells with a path: a click in the Orca chat opens them. Only full paths that exist."""
+    out = {}
+    for r in data["rows"]:
+        for f in r.get("fields") or []:
+            if len(f) > 2 and f[2] == "mono" and re.match(r"[A-Za-z]:[\\/]|/(?!/)", str(f[1])):
+                p = Path(str(f[1]))
+                try:
+                    if p.is_absolute() and p.exists():
+                        out[p.as_uri()] = re.sub(r"([\\\[\]`*_<>])", r"\\\1", p.name or str(p))
+                except (OSError, ValueError):
+                    continue
+    return " · ".join(f"[{name}](<{uri}>)" for uri, name in out.items())
+
+
 def publish(page, title, open_browser=False, prefix="table"):
-    """Сохранить HTML в ORCA_CHAT_SCRATCH_DIR (иначе в папку out рядом) и напечатать строку ::orca-visual.
-    Общая для wide_table.py и compare_dashboard.py. Возвращает ORCA_CHAT_SCRATCH_DIR (или None вне Orca)."""
+    """Saves the HTML to ORCA_CHAT_SCRATCH_DIR (or the folder out next to the program) and prints the line ::orca-visual.
+    All table programs use it. Returns ORCA_CHAT_SCRATCH_DIR (None outside Orca)."""
     scratch = os.environ.get("ORCA_CHAT_SCRATCH_DIR")
     folder = Path(scratch) if scratch else Path(__file__).with_name("out")
     folder.mkdir(parents=True, exist_ok=True)
     stamp = f"{datetime.now():%Y%m%d-%H%M%S}"
     path, k = folder / f"{prefix}-{stamp}.html", 1
-    while path.exists():  # два запуска в одну секунду не затирают друг друга
+    while path.exists():  # two runs within a second do not overwrite each other
         k += 1
         path = folder / f"{prefix}-{stamp}-{k}.html"
     path.write_text(page, encoding="utf-8")
     title = re.sub(r"\s+", " ", title).replace('"', "'").replace("\\", "/").replace("{", "(").replace("}", ")")
     print(f"saved: {path}")
-    if open_browser:  # полный вид в браузере — для Codex и Claude Code без картинок Orca
+    if open_browser:  # the full look in the browser, for programs without Orca pictures
         try:
             os.startfile(str(path)) if hasattr(os, "startfile") else __import__("webbrowser").open(path.as_uri())
-            print("Открыл в браузере.")
+            print("Opened in the browser.")
         except OSError as e:
-            print(f"ВНИМАНИЕ: браузер не открылся ({e}). Открой файл по пути выше.")
+            print(f"WARNING: the browser did not open ({e}). Open the file by the path above.")
     if scratch:
         print(f'::orca-visual{{file="{path.name}" title="{title}"}}')
     else:
-        print("ВНИМАНИЕ: это не чат Orca — картинка здесь не покажется. Вставь в ответ текст ниже без правок.")
+        print("WARNING: this is not an Orca chat, a picture is not shown here. Put the text below into the answer unchanged.")
     return scratch
 
 
 def main():
-    args = [a for a in sys.argv[1:] if a not in ("--open", "--text", "--blocks")]
+    args = [a for a in sys.argv[1:] if a not in ("--open", "--text", "--blocks", "--flip")]
     flags = set(sys.argv[1:]) - set(args)
     if len(args) != 1:
-        raise SystemExit("Запуск: python -I wide_table.py [--open] [--text] [--blocks] <файл | ->  "
-                         "(«-» — данные прямо в команде: <<'EOF' … EOF)")
-    # «-» — данные прямо из команды (stdin): один вызов вместо трёх, временного файла нет.
+        raise SystemExit("Usage: python -I wide_table.py [--open] [--text] [--blocks] [--flip] <file | ->  "
+                         "(\"-\" — the data stands in the command: <<'EOF' … EOF)")
+    # "-" — the data comes from the command (stdin): one call instead of three, no temporary file.
     from_stdin = args[0] == "-"
-    src = "данные из команды" if from_stdin else f"файл {args[0]}"
+    src = "the data of the command" if from_stdin else f"the file {args[0]}"
     if from_stdin and (sys.stdin is None or sys.stdin.isatty()):
-        raise SystemExit("Ошибка: после «-» нужны данные из команды (<<'EOF' … EOF или @' … '@ | …)")
-    try:  # utf-8-sig: PowerShell 5.1 пишет с BOM
+        raise SystemExit("Error: \"-\" needs data from the command (<<'EOF' … EOF or @' … '@ | …)")
+    try:  # utf-8-sig: PowerShell 5.1 writes a BOM
         raw = sys.stdin.buffer.read() if from_stdin else Path(args[0]).read_bytes()
         text = raw.decode("utf-8-sig")
     except FileNotFoundError:
-        raise SystemExit(f"Ошибка: нет файла {args[0]}")
+        raise SystemExit(f"Error: no file {args[0]}")
     except OSError as e:
-        raise SystemExit(f"Ошибка: не читается {src} ({e.strerror or e})")
+        raise SystemExit(f"Error: cannot read {src} ({e.strerror or e})")
     except UnicodeDecodeError as e:
-        raise SystemExit(f"Ошибка: {src} — не UTF-8 ({e})")
+        raise SystemExit(f"Error: {src} is not UTF-8 ({e})")
     if not text.strip():
-        raise SystemExit(f"Ошибка: {src} — пусто, нет данных")
-    # Начинается с «{» — JSON; иначе — markdown-таблица (дешевле: ≈на 20% меньше токенов).
+        raise SystemExit(f"Error: {src} is empty, there is no data")
+    # It begins with "{" — JSON; otherwise a markdown table (cheaper: ≈20% fewer tokens).
     data = parse_json(text, src) if text.lstrip().startswith("{") else parse_markdown(text)
     if path_broken(data):
-        print("ВНИМАНИЕ: в пути похоже «\\n», «\\t» или «\\b» стали переводом строки или табуляцией. "
-              "Пиши пути через «/» и запусти ещё раз.")
-    scratch = publish(render(data), title_of(data), "--open" in flags)
+        print("WARNING: it looks as if \"\\n\", \"\\t\" or \"\\b\" in a path became a line break or a tab. "
+              "Write paths with \"/\" and start again.")
+    scratch = publish(render(data, flip="--flip" in flags), title_of(data), "--open" in flags)
+    links = file_links(data) if scratch else ""
+    if links:
+        print(f"\n{say(language_of(data), 'Files')}: {links}")
     if not scratch or "--text" in flags or "--blocks" in flags:
-        print("----- ТЕКСТ ДЛЯ ОТВЕТА -----")
-        print(to_text(data, blocks="--blocks" in flags))
+        print("----- TEXT FOR THE ANSWER -----")
+        print(to_text(data, blocks="--blocks" in flags, flip="--flip" in flags))
 
 
 if __name__ == "__main__":
