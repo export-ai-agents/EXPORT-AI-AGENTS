@@ -25,6 +25,7 @@
   "updates": "no",
   "git_points": "no",
   "commit_titles": "no",
+  "long_memory": "no",
   "communication_style": "aviation",
   "autonomy_mode": "balanced",
   "workspace_root": "{{WORKSPACE_ROOT}}",

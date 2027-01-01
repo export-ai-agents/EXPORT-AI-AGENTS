@@ -134,6 +134,10 @@ To turn it on — the key `--vpn-module guard` (protection) or `--vpn-module pro
 After the installation: a look with `look.ps1`, the list of the person's programs (browsers, AI, messengers), their choice, then they start "Turn protection on.cmd" themselves. The look found zapret or GoodbyeDPI (`bypass.ask`) — ask about them first: together with a VPN they can break voice in Discord. Whether the VPN works is shown by "Check VPN.cmd". The procedure is in the `README.md` of the module.
 Do not ask for VPN and proxy keys in the chat. The module does not work in macOS and Linux.
 
+## Optional: long memory
+Off by default, the choice is `long_memory` in the profile. Short facts about the person in the folder `memory` of the working folder, read at the start of a chat. The folder appears with the first fact. The procedure is in `ai-rules/rules/memory.md`.
+The plan of the installation names the programs that have a memory of their own: tell the person that the two may repeat each other, and let them choose. Turned off later — the facts stay in the folder, but are not read.
+
 ## A new version of the kit
 The program is `ai-rules/tools/update_kit.py` in the working folder of the person.
 1. `--check` shows whether there is a new version. Code 10 — there is, 0 — there is not, 3 — could not find out. No news in the daily check — do not talk about updates.
@@ -142,6 +146,13 @@ The program is `ai-rules/tools/update_kit.py` in the working folder of the perso
 3. After "update" or the phrase "Yes, update the kit to <number>" sent by the person run the command that the check showed: `--install "<number>@<fingerprint>" --consent`. The fingerprint ties the consent to the archive that was shown. The program checks the archive, makes a copy and checks the installation. On a failure the previous version stays.
 4. To bring the previous one back — `--undo --consent`, also after a "yes". The program does not touch files the person changed.
 The number is `EAIA 1.0.1`: the second digit is a large update, the third a small one. The count was started anew, so `EAIA 1.0.1` is newer than any number without `EAIA`. A kit with such an earlier number will not see the new version by itself: install it once from the archive, by the section "An earlier kit is installed".
+
+### My settings
+The same program shows and changes the settings on any day, without an update. The person asks in any words and language: "my settings", "I want to change the settings".
+1. `--settings` opens a page filled in with what is really set now, the changes made by hand included. The person sends back a message with the changes only: go by it.
+2. The person named the change at once ("put 🏠 on the main tab"): do not open the page. `--settings --no-open` lists the keys in square brackets, `--settings --no-open --question <key>` shows the allowed values, `--settings --set <key>=<value>` shows "before → after". Not clear which setting is meant — open the page at it: `--settings --question <key>`.
+3. Show "before → after" and wait for a "yes", then repeat the command with `--consent`. It prints the command for going back. The new rules work in a new chat.
+The signs on the tabs of Orca belong to the kit; other settings of Orca, Windows or a website do not. In doubt ask one question.
 
 ### Access to GitHub
 The repository of the kit is open: new versions are seen and installed without signing in and without an invitation. The program could not reach it — check the internet and repeat later, do not ask the person for a login.

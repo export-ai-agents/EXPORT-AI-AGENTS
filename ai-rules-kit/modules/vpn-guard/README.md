@@ -76,6 +76,7 @@ zapret and GoodbyeDPI get around blocking without a VPN: they replace the first 
 6. Do not read the folder `%LOCALAPPDATA%\AiRulesKit\vpn-profile`: it holds keys. Only "Where everything goes.md" may be read.
 7. Do not turn off and do not restart the person's VPN without their "yes": the chat may go through it.
 8. Add a program that is not in the list with the key `-Program "full path"` and only on request. If you close the program where the chat runs, it stops without the VPN.
+9. A payment page refuses the VPN: ask for the name in the address bar of the page with the refusal, not for card data. Go by the section "A payment page refuses the VPN". Do not open the payment website yourself and do not advise names of your own.
 
 ## A VPN profile of your own
 - Links `vless://` with REALITY suit: the usual entry (`type=tcp`) and XHTTP (`type=xhttp`), which gathers requests into a few connections.
@@ -85,7 +86,16 @@ zapret and GoodbyeDPI get around blocking without a VPN: they replace the first 
 - The country of the VPN at the beginning of the name is optional: `AT My VPN v1`. Name the country where the server stands. Some programs draw the flag by the name, and without it by a database of addresses, which can be wrong. The name does not change the route or the protection.
 - Every profile has a number: `My VPN v1`, `v2`. The former one is kept whole in `%LOCALAPPDATA%\AiRulesKit\vpn-profile\Versions`. These files hold your keys.
 - After loading a new profile start "Check VPN.cmd". There is a fault — load the former version.
+- Payment websites that refuse the VPN can go directly: section "A payment page refuses the VPN".
 - The program asks whether to block ads. This needs a fresh file `geosite.dat` in the VPN program.
+
+### A payment page refuses the VPN
+- Often the payment service between the shop and the bank refuses, not the shop. Its name is in the address bar of the page with the refusal: take exactly this name.
+- Start "Enter VPN data.cmd". There is a profile already — choose 1: only the list of payment websites changes, the keys are not typed again. Then load the profile into the VPN program anew.
+- ❗ Such a website and its subdomains see your usual address. The program asks for a "yes" for every name. The list is empty until you fill it.
+- The program refuses AI services, Google, every `.ai` name, "what is my address" websites, whole zones like `co.uk` and names many websites share. It knows the common ones, not all: do not add a name you do not recognise.
+- Try to pay once. It did not work — look at the name in the address bar again, perhaps another service refuses. Do not repeat quickly many times: the service may stop answering for a while.
+- The names can be written in "My settings" beforehand. They start to work only after "Enter VPN data.cmd" and loading the profile.
 
 ### The program was updated and the profile does not start
 - Beside it is `profile-new.json`, the same profile in the new form. Load it if the program says `removed` or does not take `profile.json`.

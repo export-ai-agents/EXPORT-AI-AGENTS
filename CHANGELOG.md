@@ -2,6 +2,16 @@
 
 `EAIA 1.0.1` is a release: a global update, a large change, fixes. The count began anew: `EAIA 1.0.1` is newer than every number without `EAIA`.
 
+## EAIA 1.4.0
+### New
+- "My settings" in your own words | Before: the AI had no line about it in its start file and could miss the request | Now: write "my settings" or name the change at once, in any language, and the AI opens the filled page or shows "before → after"
+- Payment websites past the VPN | Before: a payment page that refuses a VPN did not open, or the VPN had to be turned off | Now: you name such a website, say "yes" to it, and only it goes directly; it sees your usual address, AI and Google are refused; Windows, only with your own profile | Setting: pay_sites
+- Long memory | Before: a new chat knew nothing about you except the settings | Now: short facts in plain files on your computer that every one of your AI programs reads; ask "what do you remember" or "forget this"; the usual forms of passwords, cards and passports are refused, but check what you ask to remember; off until you choose it | Setting: long_memory
+### Changed
+- The kit has a logo: it stands on the setup page and in the browser tab.
+- Not tried live yet: payment websites with a running VPN program, long memory in Codex and Antigravity (it was tried in Claude Code). They passed the tests.
+- Long memory with "ask": the AI may not offer to remember something by itself. Say "remember this".
+
 ## EAIA 1.3.1
 ### New
 - End of a report | Before: three lines, the same for everybody | Now: headings with signs — problems, done, not done, needed from you — or three lines, or no fixed end; you choose the signs and whether "done" and "not done" are shown, problems and requests always stay | Setting: report_end

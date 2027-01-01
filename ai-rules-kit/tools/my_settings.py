@@ -371,6 +371,8 @@ def state(kit, kit_dir, profile, home, setup=None):
                 saved = sorted(saved or []) if path == "skills" else saved or ""
             elif path == "user_name":
                 value, sure = name_in_block()
+            elif path == "pay_sites":
+                pass
             else:
                 value, sure = from_block(f, path)
             now[f["key"]] = value if sure else saved
@@ -698,6 +700,12 @@ def prepare(kit, kit_dir, profile, home, asked, was):
     for path, name in (("vpn_module", "VPN"), ("password_module", "passwords")):
         if path in wanted and to_page(path, wanted[path]) == "no" and to_page(path, get(base, path)) not in ("no", None):
             out["notes"].append(f"The files of the module {name} stay where they are, the person turns off a protection that is on")
+    if wanted.get("long_memory") == "no" and get(base, "long_memory") in ("ask", "auto"):
+        out["notes"].append(kit.MEMORY_OFF)
+    elif "long_memory" in wanted:
+        out["notes"] += kit.memory_notes({**base, "long_memory": wanted["long_memory"]}, home)
+    if "pay_sites" in wanted:
+        out["notes"].append("The VPN profile still has the former list of payment websites: a new name does not go directly yet, a removed one still does. The person starts \"Enter VPN data.cmd\" in modules/vpn-guard, goes through the list and loads the profile into the VPN program anew")
     title = str(json.loads((kit_dir / "manifest.json").read_text(encoding="utf-8")).get("title", ""))
     source = goal.get("answers_from") if isinstance(goal.get("answers_from"), dict) else {}
     source = {**source, **{p.split(".")[0]: {"from": "hand", "kit": title} for p in hand}, **{p.split(".")[0]: {"from": "page" if was else "chat", "kit": title} for p in wanted}}

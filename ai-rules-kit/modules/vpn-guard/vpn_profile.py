@@ -24,7 +24,19 @@ SITES = {
 # Known "what is my address" websites. The direct way to them would give the usual address to any program, so they go through the VPN.
 # There is no full list of such websites: the country rule lets any other server in the country of the person go directly.
 MY_IP = ["ipify.org", "checkip.amazonaws.com", "icanhazip.com", "ifconfig.me", "ifconfig.co", "ipinfo.io", "ident.me", "ip-api.com", "myip.com", "whatismyip.com", "2ip.ru", "2ip.io",
-         "ifconfig.io", "ipwho.is", "ipapi.co", "whoer.net", "ipleak.net", "browserleaks.com", "dnsleaktest.com", "cloudflare.com", "one.one.one.one"]
+         "ifconfig.io", "ip.sb", "2ip.ua", "checkip.dyndns.org", "ipwho.is", "ipapi.co", "whoer.net", "ipleak.net", "browserleaks.com", "dnsleaktest.com", "cloudflare.com", "one.one.one.one"]
+# Payment websites the person lets go directly. Never these: the AI services and Google (any part of the name), other AI, and names many websites share.
+PROTECTED = {"openai", "chatgpt", "anthropic", "claude", "claudeusercontent", "oaistatic", "oaiusercontent", "sora", "gemini", "google", "googleapis", "googleusercontent", "gstatic", "ggpht", "withgoogle", "antigravity", "youtube", "notebooklm",
+             "gmail", "googlevideo", "ytimg", "goog", "perplexity", "bing"}
+OTHER_AI = ["ai.com", "youtu.be", "goo.gl", "grok.com", "copilot.com", "copilot.microsoft.com", "deepseek.com", "midjourney.com", "huggingface.co", "poe.com", "cursor.com", "cursor.sh", "runwayml.com", "suno.com", "openrouter.com"]
+SHARED = ["cloudflare.net", "cloudflare-dns.com", "cloudfront.net", "amazonaws.com", "awsglobalaccelerator.com", "akamai.net", "akamaiedge.net", "akamaihd.net", "akamaized.net", "edgekey.net", "edgesuite.net", "fastly.net", "fastlylb.net",
+          "azureedge.net", "azurefd.net", "azurewebsites.net", "windows.net", "cloudapp.net", "b-cdn.net", "cdn77.org", "gcdn.co", "jsdelivr.net", "unpkg.com", "pages.dev", "workers.dev", "vercel.app", "netlify.app", "github.io", "herokuapp.com",
+          "web.app", "firebaseapp.com", "appspot.com", "run.app", "onrender.com", "fly.dev", "myshopify.com", "selcdn.ru", "yandexcloud.net",
+          "r2.dev", "trycloudflare.com", "blogspot.com", "wixsite.com", "weebly.com", "wordpress.com", "tilda.ws", "ngrok.io", "ngrok-free.app"]
+ZONES = {"com", "co", "net", "org", "gov", "edu", "ac", "mil", "or", "ne", "go", "gob", "nom", "biz", "info", "msk", "spb", "in", "me", "pp", "gouv", "gen", "ltd", "plc", "sch", "kiev", "kyiv"}  # com.tr, co.uk: thousands of websites, not one
+WHOLE = {"uk.com", "us.com", "eu.com", "de.com", "ru.com", "co.com", "eu.org", "web.tr", "web.id", "web.za"}
+PAY_TAG = "pay-sites"  # marks the rule of this program: direct rules the person wrote are not touched
+MANY = 20
 ADS = "geosite:category-ads-all"
 # XHTTP: two connections instead of dozens, each is renewed from time to time.
 FEW = {"maxConcurrency": 0, "maxConnections": 2, "cMaxReuseTimes": 0, "hMaxRequestTimes": "600-900", "hMaxReusableSecs": "1800-3000", "hKeepAlivePeriod": 0}
@@ -52,6 +64,65 @@ def _host(value, what):
         if re.fullmatch(r"(?=.{1,253}$)[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+", value):
             return value
     raise ProfileError(f"{what}: the address does not look like the address of a server")
+
+
+def pay_name(text):
+    """One payment website as a plain name. A refusal says why, and what to type instead."""
+    name = text.strip().lower().rstrip(".")
+    if re.search(r"[/:@*?\\]", name):
+        raise ProfileError("Only the name of the website is needed, like shop.example: without https://, slashes and signs")
+    try:
+        name = name.encode("idna").decode("ascii")
+    except UnicodeError:
+        raise ProfileError("This does not look like the name of a website") from None
+    labels = name.split(".")
+    if not re.fullmatch(r"(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?", name) or labels[-1].isdigit():
+        raise ProfileError("This does not look like the name of a website")
+    if len(labels) == 1 or len(labels) == 2 and (len(labels[1]) == 2 and labels[0] in ZONES or name in WHOLE):
+        raise ProfileError("This is a whole zone with thousands of websites. The full name of one website is needed")
+    family = lambda known: any(name == d or name.endswith("." + d) or d.endswith("." + name) for d in known)
+    if labels[-1] == "ai" or PROTECTED & set(labels) or family([*OTHER_AI, *(d for _, sites in SITES.values() for d in sites)]):
+        raise ProfileError("AI services and Google always go through the VPN: they must not see your usual address")
+    if family(MY_IP):
+        raise ProfileError("This website shows or passes on the address, it always goes through the VPN")
+    if family(SHARED):
+        raise ProfileError("Many websites share this name. Take the name from the address bar of the page with the refusal")
+    return name
+
+
+def pay_names(text, say=None):
+    """Names with a space, a comma or a semicolon between. say: a wrong name is named and left out, without it the first one stops."""
+    out = []
+    for number, part in enumerate(filter(None, re.split(r"[\s,;]+", text)), 1):
+        try:
+            name = pay_name(part)
+        except ProfileError as exc:
+            if not say:
+                raise
+            say(f"  Name {number} is left out. {exc}")  # not repeated: a link with a key may be pasted here by mistake
+            continue
+        if name not in out:
+            out.append(name)
+    if len(out) > MANY:
+        raise ProfileError(f"At most {MANY} names: every one of them sees your usual address")
+    return out
+
+
+def with_pay(profile, names):
+    """The same profile with this list of payment websites. Only the rule of this program changes."""
+    try:
+        rules = [r for r in profile["routing"]["rules"] if r.get("ruleTag") != PAY_TAG]
+        if not rules or not any(o.get("tag") == "direct" for o in profile["outbounds"]):
+            raise KeyError
+    except (KeyError, TypeError, AttributeError):
+        raise ProfileError("The former profile is not clear. Enter the data anew") from None
+    if names:  # after AI, proxies and ads, before the last rule: the country or "everything else"
+        rules.insert(len(rules) - 1, {"type": "field", "ruleTag": PAY_TAG, "domain": [f"domain:{n}" for n in names], "outboundTag": "direct"})
+    return {**profile, "routing": {**profile["routing"], "rules": rules}}
+
+
+def pay_line(names):
+    return "- Payment websites: " + (f"directly, they see your usual address: {', '.join(names)}" if names else "none go directly")
 
 
 def _extra(text):
@@ -129,8 +200,8 @@ def _stream(vpn):
     return stream
 
 
-def build(vpn, proxies=(), assign=None, country="", ads=False):
-    """assign: a website from SITES -> number of the proxy from 1. A website without a number goes through the VPN. ads — block ads."""
+def build(vpn, proxies=(), assign=None, country="", ads=False, pay=()):
+    """assign: a website from SITES -> number of the proxy from 1. A website without a number goes through the VPN. ads — block ads. pay — names that go directly."""
     assign = dict(assign or {})
     if any(k not in SITES or not 1 <= n <= len(proxies) for k, n in assign.items()):
         raise ProfileError("The number of the proxy is wrong")
@@ -166,11 +237,12 @@ def build(vpn, proxies=(), assign=None, country="", ads=False):
     else:
         rules.append({"type": "field", "network": "tcp,udp", "outboundTag": "vpn"})
     sniff = {"enabled": True, "destOverride": ["http", "tls", "quic"], "routeOnly": True}
-    return {"remarks": NAME, "log": {"loglevel": "warning"},
+    profile = {"remarks": NAME, "log": {"loglevel": "warning"},
             "dns": {"servers": ["https://1.1.1.1/dns-query", "https://8.8.8.8/dns-query"]},
             "inbounds": [{"tag": "socks", "listen": "127.0.0.1", "port": 10808, "protocol": "socks", "settings": {"udp": True}, "sniffing": sniff},
                          {"tag": "http", "listen": "127.0.0.1", "port": 10809, "protocol": "http", "sniffing": sniff}],
             "outbounds": outbounds, "routing": {"domainStrategy": "IPIfNonMatch", "rules": rules}}
+    return with_pay(profile, pay_names(" ".join(pay)))
 
 
 def flat(profile):
@@ -185,18 +257,21 @@ def flat(profile):
     return new
 
 
-def summary(proxies, assign, country, ads=False, spare=False):
+def summary(proxies, assign, country, ads=False, spare=False, pay=()):
     """Without addresses, logins and keys: this text may be shown to the assistant."""
     lines = ["# Where everything goes", ""]
     for key, (title, _) in SITES.items():
         lines.append(f"- {title}: " + (f"proxy {assign[key]}, up to it through the VPN" if key in assign else "through the VPN"))
-    lines += [f"- Servers in the country {country.upper()}, even of foreign websites: directly, they see your usual address. The main addresses of Claude, ChatGPT and Gemini never go directly" if country else "- No direct websites", "- Home network: directly",
+    lines += [f"- Servers in the country {country.upper()}, even of foreign websites: directly, they see your usual address. The main addresses of Claude, ChatGPT and Gemini never go directly" if country else NO_COUNTRY, pay_line(pay), "- Home network: directly",
               "- Ads and counters: " + ("blocked" if ads else "not blocked"), "- Everything else: through the VPN",
               "- Known \"what is my address\" websites: through the VPN" + (". Another such website with a server in your country sees the usual address" if country else ""),
               "- The program says that the format is removed (`removed`) or does not start the profile after an update: load `profile-new.json`"
               + (". In it websites of your country go through the VPN too: new programs have no list of countries" if country else ""),
               "- Spare profile: " + ("`profile-spare.json`, load it if the main one does not connect. For new programs `profile-spare-new.json`" if spare else "none"), ""]
     return "\n".join(lines)
+
+
+NO_COUNTRY = "- Websites of your country: through the VPN"
 
 
 def output_dir():
@@ -254,14 +329,46 @@ def save(profile, text, folder, spare=None, new=None, spare_new=None, place=""):
     return folder / "profile.json"
 
 
-def ask(secret=getpass.getpass, plain=input, say=print):
+def _again(question, check, reader, say):
+    for _ in range(3):
+        try:
+            return check(reader(question))
+        except ProfileError as exc:
+            say(f"  {exc}")
+    raise ProfileError("Three failed attempts. Nothing is written")
+
+
+def yes(text):
+    if text.strip().lower() not in ("", "нет", "н", "no", "n", "0", "да", "д", "yes", "y", "1"):
+        raise ProfileError("Type yes or no")
+    return text.strip().lower() in ("да", "д", "yes", "y", "1")
+
+
+def chosen_before():
+    """Names from the setup page or "My settings": the installer puts them beside this program. They are only offered, the "yes" is given here."""
+    try:
+        text = json.loads((Path(__file__).resolve().parent / "pay-sites.json").read_text(encoding="utf-8"))
+        return text if isinstance(text, str) else ""
+    except (OSError, ValueError):
+        return ""
+
+
+def ask_pay(plain=input, say=print, offered="", now=()):
+    """The list of payment websites, a "yes" for each name."""
+    say("\nSome payment websites refuse a payer who comes through a VPN. Such a website can go directly, it sees your usual address then.\n"
+        "Often it is not the shop that refuses but the payment service: take the name from the address bar of the page with the refusal.")
+    if now:
+        say(f"Now they go directly: {', '.join(now)}. The new list takes the place of this one.")
+    if offered.strip():
+        say(f"From your settings: {offered.strip()}")
+    hint = "Enter — these names, 0 — none" if offered.strip() else "None — Enter"
+    typed = _again(f"Names with a space between, for example shop.example. {hint}: ", lambda t: pay_names("" if t.strip() == "0" else t.strip() or offered, say), plain, say)
+    return [name for name in typed if _again(f"{name} and its subdomains will see your usual address. Let it go directly? yes or no, Enter — no: ", yes, plain, say)]
+
+
+def ask(secret=getpass.getpass, plain=input, say=print, offered=""):
     def again(question, check, reader):
-        for _ in range(3):
-            try:
-                return check(reader(question))
-            except ProfileError as exc:
-                say(f"  {exc}")
-        raise ProfileError("Three failed attempts. Nothing is written")
+        return _again(question, check, reader, say)
 
     def number(low, high):
         def check(text):
@@ -274,11 +381,6 @@ def ask(secret=getpass.getpass, plain=input, say=print):
         if text.strip() and not re.fullmatch(r"[A-Za-z]{2}", text.strip()):
             raise ProfileError("Two Latin letters or an empty answer are needed")
         return text.strip()
-
-    def yes(text):
-        if text.strip().lower() not in ("", "нет", "н", "no", "n", "0", "да", "д", "yes", "y", "1"):
-            raise ProfileError("Type yes or no")
-        return text.strip().lower() in ("да", "д", "yes", "y", "1")
 
     say("The link and the proxies are not shown while you type. To paste: the right mouse button, then Enter.\n")
     vpn = again("Link of the VPN (vless://…): ", parse_vpn, secret)
@@ -298,18 +400,63 @@ def ask(secret=getpass.getpass, plain=input, say=print):
     country = again("Code of the country (two letters, for example DE). Not needed — Enter: ", place, plain)
     if country:
         say("This rule works if the VPN program has the full list of countries geoip.dat. The program does not take the profile — use profile-new.json: it has no such rule.")
+    pay = ask_pay(plain, say, offered)
     say("\nBlocking ads works if the VPN program has a fresh file geosite.dat. Without it the profile does not start.")
     ads = again("Block ads? yes or no, Enter — no: ", yes, plain)
-    return {"vpn": vpn, "spare": spare, "proxies": proxies, "assign": assign, "country": country, "ads": ads, "vpn_place": vpn_place}
+    return {"vpn": vpn, "spare": spare, "proxies": proxies, "assign": assign, "country": country, "ads": ads, "vpn_place": vpn_place, "pay": pay}
 
 
 def make(answers, folder):
     a = answers
-    one = lambda link, country: build(link, a["proxies"], a["assign"], country, a["ads"]) if link else None
+    one = lambda link, country: build(link, a["proxies"], a["assign"], country, a["ads"], a.get("pay", ())) if link else None
     main_, spare = one(a["vpn"], a["country"]), one(a["spare"], a["country"])
     # The new Xray cores have no full list of countries: a profile with the country rule would not start.
     new, spare_new = (flat(p) if p else None for p in (one(a["vpn"], ""), one(a["spare"], "")))
-    return save(main_, summary(a["proxies"], a["assign"], a["country"], a["ads"], bool(a["spare"])), folder, spare, new, spare_new, a.get("vpn_place", ""))
+    return save(main_, summary(a["proxies"], a["assign"], a["country"], a["ads"], bool(a["spare"]), a.get("pay", ())), folder, spare, new, spare_new, a.get("vpn_place", ""))
+
+
+def _read(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    except (OSError, ValueError):
+        raise ProfileError("The former profile cannot be read. Enter the data anew") from None
+
+
+def pay_now(profile):
+    """The names that go directly in a ready profile."""
+    rules = profile.get("routing", {}).get("rules", []) if isinstance(profile, dict) else []
+    return [d.removeprefix("domain:") for r in rules if r.get("ruleTag") == PAY_TAG for d in r.get("domain", [])]
+
+
+def change_pay(folder, names):
+    """Only the payment websites, in every ready file. The keys are not typed again, the former version is kept."""
+    files = [_read(folder / name) for name in ("profile.json", "profile-spare.json", "profile-new.json", "profile-spare-new.json")]
+    if not files[0]:
+        raise ProfileError("There is no profile yet. Enter the data of the VPN")
+    names = pay_names(" ".join(names))
+    main_, spare, new, spare_new = (with_pay(p, names) if p else None for p in files)
+    note = folder / "Where everything goes.md"
+    if not note.exists():
+        note = folder / next(was for was, now in FORMER.items() if now == note.name)
+    lines = note.read_text(encoding="utf-8").splitlines() if note.exists() else ["# Where everything goes", ""]
+    lines = [NO_COUNTRY if x == "- No direct websites" else x for x in lines if not x.startswith("- Payment websites:") and not re.search(r": v\d+$", x)]  # the number is written anew, in the former Russian text too
+    at = next((n for n, x in enumerate(lines) if x.startswith("- Home network")), len(lines))
+    lines.insert(at, pay_line(names))
+    place = re.match(r"([A-Z]{2}) " + NAME, str(files[0].get("remarks", "")))
+    return save(main_, "\n".join(lines).rstrip() + "\n", folder, spare, new, spare_new, place.group(1) if place else "")
+
+
+def work(folder, secret=getpass.getpass, plain=input, say=print):
+    """A ready profile: the person may change only the payment websites."""
+    offered = chosen_before()
+    if (folder / "profile.json").exists():
+        def which(text):
+            if text.strip() not in ("1", "2"):
+                raise ProfileError("Type 1 or 2")
+            return text.strip()
+        if _again("You have a profile already. 1 — change only the payment websites, 2 — enter everything anew: ", which, plain, say) == "1":
+            return change_pay(folder, ask_pay(plain, say, offered, pay_now(_read(folder / "profile.json"))))
+    return make(ask(secret, plain, say, offered), folder)
 
 
 def main():
@@ -319,7 +466,7 @@ def main():
         print("Start \"Enter VPN data.cmd\" with a double click. The person types the data, not the assistant.")
         return 2
     try:
-        path = make(ask(), output_dir())
+        path = work(output_dir())
     except ProfileError as exc:
         print(f"Error: {exc}")
         return 2

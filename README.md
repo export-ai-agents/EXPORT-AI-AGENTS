@@ -8,13 +8,13 @@ A kit of rules and settings for your AI assistant: Codex, Claude, Antigravity or
 You answer questions on a page, and the AI adjusts to you: how it talks, when it asks for permission, how it shows tables and progress.
 Nothing changes without your "yes".
 
-**Current version: EAIA 1.3.1** · [Download](../../releases/latest) · [What is new](../../releases) · [Leave feedback](../../issues/new/choose)
+**Current version: EAIA 1.4.0** · [Download](../../releases/latest) · [What is new](../../releases) · [Leave feedback](../../issues/new/choose)
 
 ## How it works
 ![Answer the questions, copy the message, paste it into your AI chat, say yes](images/steps.png)
 
 ## What is inside
-![The nine parts of the kit](images/inside.png)
+![The main parts of the kit](images/inside.png)
 
 | Part | What it is responsible for | On by default |
 |---|---|---|
@@ -23,6 +23,7 @@ Nothing changes without your "yes".
 | **Tables** | How options, results in numbers and the progress of a big job look: a plain table or cards with colour | plain table |
 | **Skills** | Ready instructions: plan first, research with sources, handoff to a new chat, splitting into tasks, review | no |
 | **Restore points** | A Git snapshot of your project before a big change, and the way back | yes, if you have Git |
+| **Long memory** | Short facts about you and your work in plain files on your computer. A new chat reads the list, "forget this" takes a fact away | no |
 | **Updates** | Finds out the number of the latest version once a day and shows what changed | yes |
 | **Look of Orca** | Numbers and signs on the tabs of the Orca app: working, waiting for you, done | no |
 | **Kill Switch** | Windows: the chosen apps cannot go online outside your VPN. There is no VPN in the kit | no |
@@ -58,6 +59,10 @@ Every version has a page in [Releases](../../releases). On top is a cover with t
 - With updates switched on the kit opens the page "what changed" by itself. No news — it stays silent.
 - It installs only after your "yes". The previous version can be brought back.
 - No data about you is sent. GitHub, like any website, sees the address of your computer.
+
+## How to change the settings
+Write "my settings" to your AI. A page opens, already filled in with what is set now. You change what you need and see "before → after", and nothing is written without your "yes".
+You can also name the change at once: "answer me briefly". An update keeps your choices and the lines you edited by hand.
 
 ## Feedback
 Write `/exporttest` to your AI and choose the quick feedback. It makes a file without your name, paths and the texts of your rules and shows it to you. Read it again before sending, then open [a new issue](../../issues/new/choose).

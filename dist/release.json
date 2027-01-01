@@ -1,91 +1,47 @@
 {
- "title": "EAIA 1.3.1",
+ "title": "EAIA 1.4.0",
  "file": "Export-AI-Agents.zip",
- "bytes": 1433454,
- "sha256": "69b068d680230810c821447e28508f99384271def6a2cb44c05cde13cfd072f6",
+ "bytes": 1457177,
+ "sha256": "7b751bc7480e3912dc0264ecc9a7f4ab207876b888f88f53998b1ab84ef90964",
  "notes": [
-  "End of a report. Before: three lines, the same for everybody. Now: headings with signs — problems, done, not done, needed from you — or three lines, or no fixed end; you choose the signs and whether \"done\" and \"not done\" are shown, problems and requests always stay",
-  "Tabs of Codex and Antigravity in Orca. Before: numbers and signs were set only for Claude Code. Now: Codex and Antigravity have them too, a tab you named yourself is left alone",
-  "`/clpages` in Orca. Before: finished tabs were closed one by one by hand. Now: one command closes the finished tabs of the project; the main tab, working ones, questions and tabs you named stay open. Tabs of Codex and Gemini are closed only with the sign \"may be closed\": these programs do not report work that goes on in the background. The look of Orca is on already: ask the AI to turn it on once more",
-  "Helpers in Orca. Before: a helper could start in the main copy of the project, beside the chat that leads. Now: every helper gets a workspace of its own under the project and knows where to read files that are not in Git; a start in the main copy is stopped",
-  "Decisions of a project. Before: they got lost in long chats. Now: `DECISIONS.md` keeps one line for each decision, the newest on top",
-  "Turned table. Before: options only stood side by side. Now: ask to turn the table and the options go in rows; a click on a path copies it, and links to the files stand under the table (in a chat with pictures)",
-  "\"Install the new version\". Before: the former settings came back without a question. Now: one question — update and keep your settings, or set up anew",
-  "Git records by number have a new look: `SITE-A042 · P1/140 · what was done · Opus 5.6`. Every record has its own code, a round of fixes is `140-2`, a row of tasks is `979-993`. In projects where it is on the new look starts by itself, earlier records stay and are still found. Two computers may give the same code.",
-  "Depth of checking: a new level L0 for a text, a plan or an idea, where nothing is run. The AI advises the level with the reason and the price, you choose.",
-  "A file made for you is shown in the chat or given as a full path, not as the name of a folder.",
-  "Plans of a large project are called `SPEC.md`, `PLAN.md`, `PROGRESS.md`. A project with small letters keeps its names.",
-  "Not tried in a live window of Orca yet: `/clpages` and helpers in their own workspaces. They passed the tests with a pretended Orca.",
-  "The files you start with a double click have English names: \"Update the kit.cmd\", \"Add a password.cmd\", \"Turn protection on.cmd\" and others. The former ones go to the folder of copies. Your own shortcuts to the former names stop working: make them again.",
-  "Programs, modules and their windows write in English. The AI retells it in your language, the setup page, the tables and the comparison report speak your language as before.",
-  "Codex on Windows: the checks before commands start when the path to Python has a space. Codex asks you to approve them once more with the command /hooks."
+  "\"My settings\" in your own words. Before: the AI had no line about it in its start file and could miss the request. Now: write \"my settings\" or name the change at once, in any language, and the AI opens the filled page or shows \"before → after\"",
+  "Payment websites past the VPN. Before: a payment page that refuses a VPN did not open, or the VPN had to be turned off. Now: you name such a website, say \"yes\" to it, and only it goes directly; it sees your usual address, AI and Google are refused; Windows, only with your own profile",
+  "Long memory. Before: a new chat knew nothing about you except the settings. Now: short facts in plain files on your computer that every one of your AI programs reads; ask \"what do you remember\" or \"forget this\"; the usual forms of passwords, cards and passports are refused, but check what you ask to remember; off until you choose it",
+  "The kit has a logo: it stands on the setup page and in the browser tab.",
+  "Not tried live yet: payment websites with a running VPN program, long memory in Codex and Antigravity (it was tried in Claude Code). They passed the tests.",
+  "Long memory with \"ask\": the AI may not offer to remember something by itself. Say \"remember this\"."
  ],
  "changes": {
   "new": [
    {
-    "title": "End of a report",
-    "was": "three lines, the same for everybody",
-    "now": "headings with signs — problems, done, not done, needed from you — or three lines, or no fixed end; you choose the signs and whether \"done\" and \"not done\" are shown, problems and requests always stay",
-    "setting": "report_end"
+    "title": "\"My settings\" in your own words",
+    "was": "the AI had no line about it in its start file and could miss the request",
+    "now": "write \"my settings\" or name the change at once, in any language, and the AI opens the filled page or shows \"before → after\""
    },
    {
-    "title": "Tabs of Codex and Antigravity in Orca",
-    "was": "numbers and signs were set only for Claude Code",
-    "now": "Codex and Antigravity have them too, a tab you named yourself is left alone"
+    "title": "Payment websites past the VPN",
+    "was": "a payment page that refuses a VPN did not open, or the VPN had to be turned off",
+    "now": "you name such a website, say \"yes\" to it, and only it goes directly; it sees your usual address, AI and Google are refused; Windows, only with your own profile",
+    "setting": "pay_sites"
    },
    {
-    "title": "`/clpages` in Orca",
-    "was": "finished tabs were closed one by one by hand",
-    "now": "one command closes the finished tabs of the project; the main tab, working ones, questions and tabs you named stay open. Tabs of Codex and Gemini are closed only with the sign \"may be closed\": these programs do not report work that goes on in the background. The look of Orca is on already: ask the AI to turn it on once more"
-   },
-   {
-    "title": "Helpers in Orca",
-    "was": "a helper could start in the main copy of the project, beside the chat that leads",
-    "now": "every helper gets a workspace of its own under the project and knows where to read files that are not in Git; a start in the main copy is stopped"
-   },
-   {
-    "title": "Decisions of a project",
-    "was": "they got lost in long chats",
-    "now": "`DECISIONS.md` keeps one line for each decision, the newest on top"
-   },
-   {
-    "title": "Turned table",
-    "was": "options only stood side by side",
-    "now": "ask to turn the table and the options go in rows; a click on a path copies it, and links to the files stand under the table (in a chat with pictures)"
-   },
-   {
-    "title": "\"Install the new version\"",
-    "was": "the former settings came back without a question",
-    "now": "one question — update and keep your settings, or set up anew"
+    "title": "Long memory",
+    "was": "a new chat knew nothing about you except the settings",
+    "now": "short facts in plain files on your computer that every one of your AI programs reads; ask \"what do you remember\" or \"forget this\"; the usual forms of passwords, cards and passports are refused, but check what you ask to remember; off until you choose it",
+    "setting": "long_memory"
    }
   ],
   "changed": [
    {
-    "title": "Git records by number have a new look: `SITE-A042 · P1/140 · what was done · Opus 5.6`. Every record has its own code, a round of fixes is `140-2`, a row of tasks is `979-993`. In projects where it is on the new look starts by itself, earlier records stay and are still found. Two computers may give the same code."
+    "title": "The kit has a logo: it stands on the setup page and in the browser tab."
    },
    {
-    "title": "Depth of checking: a new level L0 for a text, a plan or an idea, where nothing is run. The AI advises the level with the reason and the price, you choose."
+    "title": "Not tried live yet: payment websites with a running VPN program, long memory in Codex and Antigravity (it was tried in Claude Code). They passed the tests."
    },
    {
-    "title": "A file made for you is shown in the chat or given as a full path, not as the name of a folder."
-   },
-   {
-    "title": "Plans of a large project are called `SPEC.md`, `PLAN.md`, `PROGRESS.md`. A project with small letters keeps its names."
-   },
-   {
-    "title": "Not tried in a live window of Orca yet: `/clpages` and helpers in their own workspaces. They passed the tests with a pretended Orca."
-   },
-   {
-    "title": "The files you start with a double click have English names: \"Update the kit.cmd\", \"Add a password.cmd\", \"Turn protection on.cmd\" and others. The former ones go to the folder of copies. Your own shortcuts to the former names stop working: make them again."
-   },
-   {
-    "title": "Programs, modules and their windows write in English. The AI retells it in your language, the setup page, the tables and the comparison report speak your language as before."
+    "title": "Long memory with \"ask\": the AI may not offer to remember something by itself. Say \"remember this\"."
    }
   ],
-  "fixed": [
-   {
-    "title": "Codex on Windows: the checks before commands start when the path to Python has a space. Codex asks you to approve them once more with the command /hooks."
-   }
-  ]
+  "fixed": []
  }
 }

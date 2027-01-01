@@ -11,12 +11,12 @@
     "project files",
     "local settings"
   ],
-  "exported_at": "2026-12-31T08:40:53+03:00",
+  "exported_at": "2027-01-01T17:54:51+03:00",
   "files": [
     {
-      "bytes": 17018,
+      "bytes": 17508,
       "path": "CHAT_QUESTIONS.md",
-      "sha256": "d3a92a72a9bf477e70229212d22b2f27a74c806e3cf7c84518c6b7c4d127a2ea"
+      "sha256": "a6724d591b397af612d0d143d121ea9c40e1e863ddc8a8543ab76b6114771c6d"
     },
     {
       "bytes": 7939,
@@ -34,9 +34,9 @@
       "sha256": "74406fb70214100e49718b0345de2ee3cfa645a81bdcafd777e738b95b62da47"
     },
     {
-      "bytes": 7113,
+      "bytes": 7387,
       "path": "ONBOARDING.md",
-      "sha256": "eb5b91f5052781aa5bde4120f9499f7609cfa8627a376f59e1871a9ca5a369f6"
+      "sha256": "7b6d173416b61507603c0eb4b694964d890b063a96ad481f72e6247106f3d183"
     },
     {
       "bytes": 4247,
@@ -49,19 +49,19 @@
       "sha256": "9c62c8873f0c4df31a8f4df485c609d2eb8f9952a6aaefd6b81a3102ff8bc4ac"
     },
     {
-      "bytes": 9661,
+      "bytes": 9751,
       "path": "README.md",
-      "sha256": "a6b4fff0ba0af7f349be1fc95129001664f6c0a520633f2315f9e89b1d55cb9a"
+      "sha256": "ae5461108f4998977a8de4030abf25c10f313297aed4b197d2d90d6a086954fb"
     },
     {
-      "bytes": 1015388,
+      "bytes": 1028776,
       "path": "START.html",
-      "sha256": "eead17164728c03d59b8c6e693ec46a353f7802f12c29e12fc0c00f0bc9ab174"
+      "sha256": "12d8a347abd135c6cdde598343f2bd624b4ededbc88e9356874c75ecdad8a12b"
     },
     {
-      "bytes": 21038,
+      "bytes": 22549,
       "path": "START_HERE.md",
-      "sha256": "b499a58b51a595ac11b426aa3a916771902f7e43d8d8af2dd54884092204b0ac"
+      "sha256": "010676dfbd33e61677c17eae88682f5e203e04f7ece6952d356f7a1f6a546015"
     },
     {
       "bytes": 5276,
@@ -144,9 +144,9 @@
       "sha256": "b0f1f15685e4c39c2a3be46f30402dfa553a8c2a18d0df197304ba30cf1b37d7"
     },
     {
-      "bytes": 11883,
+      "bytes": 12162,
       "path": "modules/orca-look/README.md",
-      "sha256": "7c62016e5272d0f570f06883db5d4993bc5f5b8d0952e092c3199a372d3f4f81"
+      "sha256": "cb78d689eb362988ebff806af265ac4e1eb5de7c4107d1c089e1ef135a4d8336"
     },
     {
       "bytes": 7353,
@@ -289,9 +289,9 @@
       "sha256": "f17d4a1bb9f9f0db12fa59aeda4b26030a994d18bd6a745e934f7e970c52b928"
     },
     {
-      "bytes": 12873,
+      "bytes": 14310,
       "path": "modules/vpn-guard/README.md",
-      "sha256": "421d9fd9fe60e41628b66c684ccdb8f969fa5197e8db19b2d20a1b63197d46b6"
+      "sha256": "6298a14c98d57401e04abda919a478706e2852965c4d5926a6b6a3473dbcd631"
     },
     {
       "bytes": 100,
@@ -311,7 +311,7 @@
     {
       "bytes": 6,
       "path": "modules/vpn-guard/VERSION",
-      "sha256": "acb57a7135b2d7d6e665f67f056e21353023b93835f54def1ae523bf76f1bfb3"
+      "sha256": "cb1d9a30bc4ab8a397f39b7d786bb82aca0b816077eefc35d7c822017d75f6a5"
     },
     {
       "bytes": 14125,
@@ -344,19 +344,19 @@
       "sha256": "9e4cd3de03306d7c55c82db7b82e4b47cc98d064558b0d9bac531f8c2953508e"
     },
     {
-      "bytes": 7498,
+      "bytes": 7742,
       "path": "modules/vpn-guard/vpn-check.ps1",
-      "sha256": "7024139cbf2311267bd1cf0649d1626aa360e259319c3203b05a6e515f930505"
+      "sha256": "1ac16b6242dd1235de5d046d99abc0e8a2fddcc92dff812e0b3a595594d97650"
     },
     {
-      "bytes": 20691,
+      "bytes": 30253,
       "path": "modules/vpn-guard/vpn_profile.py",
-      "sha256": "e57c61d8a41e860cf192cdd2882383c81e54adcc5e83e5d017a544690349ddc2"
+      "sha256": "00fdbecc2395c1740552813bdb3dac9efee3364748d019ab01c96bb05d281794"
     },
     {
-      "bytes": 919,
+      "bytes": 942,
       "path": "profile.template.json",
-      "sha256": "122efbe7512e3f4f141c704fd3ad817cb03f09c76e8244919086cb5d44b7d243"
+      "sha256": "6ca9c87d908b1f231019cecbf4b02fde83d5719faf7e9b4605a676119300b077"
     },
     {
       "bytes": 2287,
@@ -382,6 +382,11 @@
       "bytes": 2287,
       "path": "rules/handoff-protocol.md",
       "sha256": "45b0257cbf485af4e32158e7b226f3f191224cfd60c8036736ceecbfd7bd7103"
+    },
+    {
+      "bytes": 2739,
+      "path": "rules/memory.md",
+      "sha256": "c7a01e63dc190b41bf92bdcf90d4ecc6fbe70c7b2abd35d353be75f4b0638d7e"
     },
     {
       "bytes": 2853,
@@ -514,9 +519,9 @@
       "sha256": "c27271643d4d8c041c2db35a082a3f97a099b6ff2421c42cc1b10e186b224406"
     },
     {
-      "bytes": 183870,
+      "bytes": 188297,
       "path": "tools/install_kit.py",
-      "sha256": "4ce8fc7dbf0aa03b26bf2105709d1f0b2444afb72d59d70d994fd2684dca3f16"
+      "sha256": "6d5e4f19b82f61f6fdd8aff973e881712028c9968f13294c56f5d184048e7f19"
     },
     {
       "bytes": 9978,
@@ -529,9 +534,14 @@
       "sha256": "7b46f7ac1317298379874fe4839a0da52cd6f6b7a1af592d0d8e96095c45b81d"
     },
     {
-      "bytes": 45079,
+      "bytes": 16562,
+      "path": "tools/memory.py",
+      "sha256": "4099e35607c04ef85df0a9d31ce765daa3069d3ccb70de915cbd395f53a71d14"
+    },
+    {
+      "bytes": 45721,
       "path": "tools/my_settings.py",
-      "sha256": "141caeecbe6f833e19ae0df46b1a6a0a58e46a0366b9536ee28c8f9454804a3f"
+      "sha256": "1f91ccbf7efead59d0d39418a39ec7e60ea52a1f67a53c5bee2a849b2f80f7ab"
     },
     {
       "bytes": 12606,
@@ -604,6 +614,6 @@
     "{{WORKSPACE_ROOT}}"
   ],
   "schema_version": "1.0",
-  "title": "EAIA 1.3.1",
-  "version": "1.3.1"
+  "title": "EAIA 1.4.0",
+  "version": "1.4.0"
 }

@@ -108,4 +108,5 @@ if ($bad) {
 }
 if ($voice -eq 'broken') { Write-Host 'Result: the VPN works, but the voice in Discord may not go through.'; Exit-Guard 5 }
 Write-Host 'Result: the VPN works.'
+if (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'vpn_profile.py')) { Write-Host 'A payment page refuses the VPN? Often it is the payment service, not the shop: its name is in the address bar of that page. Add it in "Enter VPN data.cmd".' }
 Exit-Guard 0

@@ -49,6 +49,7 @@ A browser for Claude Code — `chrome_extension`: `no` or `ask`. The person inst
 The look of Orca — `orca_look`: `basic` (Orca as it is) or `kit` (the module `orca-look`). The signs of the tabs are `orca_marks`, the options are in `CHAT_QUESTIONS.md`.
 Restore points with Git — `git_points`: `no` or `ask`. With `ask` the procedure is in `rules/git.md`. There is no Git — install it only after a separate "yes".
 Git records by numbers — `commit_titles`: `no` or `ask`. With `ask` ask separately in every project, the procedure is there too.
+Long memory — `long_memory`: `no`, `ask` (write after a "yes") or `auto` (write and say so). The procedure is in `rules/memory.md`. Warn: the chosen AI programs read these facts. Claude Code and Codex may have a memory of their own, the plan of the installation names it.
 Telling about new versions — `updates`: `ask` or `no`. With `ask` the AI finds out the number of the latest version on GitHub once a day, when it works with files or commands. Nothing is installed without a "yes".
 
 ## Step 3. Fixing the state (once)

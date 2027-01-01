@@ -24,7 +24,8 @@ The sign of the main tab comes first, then the state: `003 · ⭐⏳ Site`.
 | no sign | `--ready` | the answer is ready, no questions |
 | ❌ may be closed | `--closed` | the work was handed over to a new tab |
 
-The person chooses the signs on the setup page. To change them later: `marks --main 🏠 --ready ✅`.
+The person chooses the signs on the setup page. To change them later — "My settings": `ai-rules/tools/update_kit.py --settings --no-open --set orca_marks.main=🏠` shows "before → after", after a "yes" repeat it with `--consent`. The program may name one more command `marks` — run it too.
+To try a sign without writing it into the settings: `marks --main 🏠 --ready ✅`.
 - **What fits:** one emoji, a different one for each state. Only `--ready` can have no sign: `--ready none`.
 - **When it changes:** in open tabs at once, in empty ones after the first message. Tabs the person has named do not change.
 - **To go back:** `marks --reset`, as chosen in the setup.

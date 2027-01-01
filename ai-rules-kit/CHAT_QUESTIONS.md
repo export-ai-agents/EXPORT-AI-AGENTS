@@ -244,13 +244,15 @@ Warn: the installation only copies files. The person switches the module on late
   - d) 💤 `💤`
 
 ## 12. Need protection when the VPN drops? (only for a program on the computer)
-A Kill Switch stops apps from going online outside the VPN. The kit has no VPN itself. Module 1.5.0, Windows only. Based on the VPN project of the kit's authors, version 3.7.1, 25.12.2026.
+A Kill Switch stops apps from going online outside the VPN. The kit has no VPN itself. Module 1.6.0, Windows only. Based on the VPN project of the kit's authors, version 3.7.1, 25.12.2026.
 First ask whether there is a VPN. If not, the answer is `no`, go on. Do not ask for a VPN link, a proxy or passwords in the chat.
 Warn: the installation does not change the network, the person switches the protection on and off themselves. The look `look.ps1` shows the programs after the installation.
+Payment websites: only names the person gives, no advice of your own. They see the usual address of the person, who says "yes" to each name later in "Enter VPN data.cmd".
 - **VPN and Kill Switch** → `vpn_module`
   - a) Not needed `no` — You have no VPN, or your VPN app already has a Kill Switch — **default**
   - b) Kill Switch for apps `guard` — Your VPN already works. AI finds browsers, Claude, ChatGPT, Discord and others, you tick the ones you need
   - c) Kill Switch and your own profile `profile` — You have a vless:// link, a proxy is optional. You type them into a window yourself, AI doesn't see them
+- **Do payment websites refuse the VPN?** (only if "Kill Switch and your own profile", may be skipped) → `pay_sites`
 
 ## 13. What would you like to add? (only for a program on the computer)
 AI deletes nothing: it moves what is not needed to the “TO DELETE” folder, and only you delete. This protection and the protection of keys are always installed.
@@ -266,6 +268,10 @@ AI deletes nothing: it moves what is not needed to the “TO DELETE” folder, a
 - **Restore points (Git)** → `git_points`
   - a) Save `ask` — Before a big change AI saves a snapshot of the project and, with your “yes”, brings it back. Git is free and is not installed without asking — **default**
   - b) Not needed `no`
+- **Long memory** → `long_memory`
+  - a) Not needed `no` — **default**
+  - b) Ask me first `ask` — AI offers a fact, you say “yes”
+  - c) Write by itself `auto` — AI tells you in one line
 - **New versions of the kit** → `updates`
   - a) Tell me `ask` — Once a day, when AI works with files, it checks the latest version number on GitHub. If there is a new one, it opens a page with the changes. Installs nothing without your “yes” — **default**
   - b) Don't check `no` — See new ones in “My settings”
